@@ -1,0 +1,348 @@
+import { getSupabaseServer } from "@/lib/supabase/server";
+import { createDraftSchema, updateListingSchema, validateAttributesAgainstCategory } from "@/schemas/listing.schema";
+import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
+import type { Listing, ListingImage, ListingStatusHistory } from "@/types/listing.types";
+import type { CategoryAttribute } from "@/types/category.types";
+import type { Database } from "@/types/database.types";
+import type { Session } from "@/types/auth.types";
+import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { getCategoryWithAttributes } from "@/services/category.service";
+import { canTransition, InvalidTransitionError } from "@/lib/listing-state-machine";
+
+type ListingInsert = Database["public"]["Tables"]["listing"]["Insert"];
+type ListingUpdate = Database["public"]["Tables"]["listing"]["Update"];
+type StatusHistoryInsert = Database["public"]["Tables"]["listing_status_history"]["Insert"];
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+async function generateUniqueSlug(supabase: ReturnType<typeof getSupabaseServer> extends Promise<infer T> ? T : never, baseSlug: string): Promise<string> {
+  let slug = baseSlug || "listing";
+  let suffix = 0;
+  for (;;) {
+    const { data } = await supabase.from("listing").select("id").eq("slug", slug).maybeSingle();
+    if (!data) return slug;
+    suffix++;
+    slug = `${baseSlug}-${suffix}`;
+    if (suffix > 100) return `${baseSlug}-${Date.now()}`;
+  }
+}
+
+async function generateReference(supabase: ReturnType<typeof getSupabaseServer> extends Promise<infer T> ? T : never): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const seq = String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+    const reference = `AGL-${seq}`;
+    const { data } = await supabase.from("listing").select("id").eq("reference", reference).maybeSingle();
+    if (!data) return reference;
+  }
+  return `AGL-${Date.now()}`;
+}
+
+export async function createDraft(session: Session, input: CreateDraftInput): Promise<Listing> {
+  if (!session.profile) throw new AuthorizationError("Profile required to create listings", 400);
+  const parsed = createDraftSchema.parse(input);
+
+  const categoryWithAttrs = await getCategoryWithAttributes(parsed.category_id);
+  const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
+  if (!attrValidation.valid) {
+    throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
+  }
+
+  const supabase = await getSupabaseServer();
+  const baseSlug = slugify(parsed.title);
+  const slug = await generateUniqueSlug(supabase, baseSlug);
+  const reference = await generateReference(supabase);
+
+  const insertValue: ListingInsert = {
+    seller_profile_id: session.profile.id,
+    category_id: parsed.category_id,
+    title: parsed.title,
+    slug,
+    reference,
+    description: parsed.description ?? null,
+    price: parsed.price,
+    price_unit: parsed.price_unit ?? null,
+    quantity_available: parsed.quantity_available ?? null,
+    quantity_unit: parsed.quantity_unit ?? null,
+    condition: parsed.condition,
+    location_id: parsed.location_id ?? session.profile.county_id ?? null,
+    attributes: parsed.attributes,
+    status: "draft",
+    moderation_status: "pending_review",
+    contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
+  };
+
+  const { data, error } = await supabase
+    .from("listing")
+    .insert(insertValue)
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to create draft: ${error?.message ?? "unknown"}`);
+  return data as Listing;
+}
+
+export async function updateListing(session: Session, listingId: string, input: UpdateListingInput): Promise<Listing> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const parsed = updateListingSchema.parse(input);
+
+  const supabase = await getSupabaseServer();
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("listing")
+    .select("*")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  if (fetchError || !existing) throw new NotFoundError("Listing not found");
+  const listing = existing as Listing;
+
+  if (listing.seller_profile_id !== session.profile.id) {
+    throw new AuthorizationError("You do not own this listing", 403);
+  }
+
+  if (parsed.attributes && parsed.category_id) {
+    const categoryWithAttrs = await getCategoryWithAttributes(parsed.category_id);
+    const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
+    if (!attrValidation.valid) {
+      throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
+    }
+  } else if (parsed.attributes) {
+    const categoryWithAttrs = await getCategoryWithAttributes(listing.category_id);
+    const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
+    if (!attrValidation.valid) {
+      throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
+    }
+  }
+
+  const updateValue: ListingUpdate = { ...parsed };
+  if (parsed.status && parsed.status !== "draft") {
+    throw new AuthorizationError("Cannot set status from browser", 422);
+  }
+
+  const { data, error } = await supabase
+    .from("listing")
+    .update(updateValue)
+    .eq("id", listingId)
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to update listing: ${error?.message ?? "unknown"}`);
+  return data as Listing;
+}
+
+export async function getListingById(session: Session, listingId: string): Promise<Listing> {
+  const supabase = await getSupabaseServer();
+  const { data, error } = await supabase
+    .from("listing")
+    .select("*")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  if (error || !data) throw new NotFoundError("Listing not found");
+  const listing = data as Listing;
+
+  if (listing.seller_profile_id !== session.profile?.id) {
+    throw new AuthorizationError("You do not own this listing", 403);
+  }
+  return listing;
+}
+
+export async function getListingImages(listingId: string): Promise<ListingImage[]> {
+  const supabase = await getSupabaseServer();
+  const { data } = await supabase
+    .from("listing_image")
+    .select("*")
+    .eq("listing_id", listingId)
+    .order("display_order", { ascending: true });
+  return (data as ListingImage[] | null) ?? [];
+}
+
+export async function deleteListing(session: Session, listingId: string): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const supabase = await getSupabaseServer();
+
+  const { data: existing } = await supabase
+    .from("listing")
+    .select("*")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  if (!existing) throw new NotFoundError("Listing not found");
+  const listing = existing as Listing;
+
+  if (listing.seller_profile_id !== session.profile.id) {
+    throw new AuthorizationError("You do not own this listing", 403);
+  }
+
+  const { error } = await supabase.from("listing").delete().eq("id", listingId);
+  if (error) throw new Error(`Failed to delete listing: ${error.message}`);
+}
+
+export async function recordStatusChange(
+  listingId: string,
+  fromStatus: Listing["status"] | null,
+  toStatus: Listing["status"],
+  changedBy: string,
+  reason?: string,
+): Promise<void> {
+  const supabase = await getSupabaseServer();
+  const historyEntry: StatusHistoryInsert = {
+    listing_id: listingId,
+    from_status: fromStatus,
+    to_status: toStatus,
+    changed_by: changedBy,
+    reason: reason ?? null,
+  };
+  const { error } = await supabase.from("listing_status_history").insert(historyEntry);
+  if (error) throw new Error(`Failed to record status change: ${error.message}`);
+}
+
+export async function getSellerListings(session: Session): Promise<Listing[]> {
+  if (!session.profile) return [];
+  const supabase = await getSupabaseServer();
+  const { data } = await supabase
+    .from("listing")
+    .select("*")
+    .eq("seller_profile_id", session.profile.id)
+    .order("created_at", { ascending: false });
+  return (data as Listing[] | null) ?? [];
+}
+
+export async function getStatusHistory(listingId: string): Promise<ListingStatusHistory[]> {
+  const supabase = await getSupabaseServer();
+  const { data } = await supabase
+    .from("listing_status_history")
+    .select("*")
+    .eq("listing_id", listingId)
+    .order("created_at", { ascending: false });
+  return (data as ListingStatusHistory[] | null) ?? [];
+}
+export async function transitionStatus(
+  session: Session,
+  listingId: string,
+  to: Listing["status"],
+  reason?: string,
+): Promise<Listing> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const supabase = await getSupabaseServer();
+
+  const { data: existing } = await supabase
+    .from("listing")
+    .select("*")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  if (!existing) throw new NotFoundError("Listing not found");
+  const listing = existing as Listing;
+
+  if (listing.seller_profile_id !== session.profile.id) {
+    throw new AuthorizationError("You do not own this listing", 403);
+  }
+
+  if (!canTransition(listing.status, to)) {
+    throw new InvalidTransitionError(listing.status, to);
+  }
+
+  const { data, error } = await supabase
+    .from("listing")
+    .update({ status: to })
+    .eq("id", listingId)
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to transition status: ${error?.message ?? "unknown"}`);
+
+  await recordStatusChange(listingId, listing.status, to, session.clerkUserId, reason);
+  return data as Listing;
+}
+
+export async function markSold(session: Session, listingId: string): Promise<Listing> {
+  const listing = await transitionStatus(session, listingId, "sold", "Marked as sold");
+  const supabase = await getSupabaseServer();
+  await supabase
+    .from("listing")
+    .update({ sold_at: new Date().toISOString() })
+    .eq("id", listingId);
+  return listing;
+}
+
+export async function pauseListing(session: Session, listingId: string): Promise<Listing> {
+  return transitionStatus(session, listingId, "suspended", "Paused by seller");
+}
+
+export async function reactivateListing(session: Session, listingId: string): Promise<Listing> {
+  return transitionStatus(session, listingId, "active", "Reactivated by seller");
+}
+
+export async function renewListing(session: Session, listingId: string): Promise<Listing> {
+  return transitionStatus(session, listingId, "awaiting_payment", "Renewal requested");
+}
+
+export async function confirmAvailability(session: Session, listingId: string): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const supabase = await getSupabaseServer();
+
+  const { data: existing } = await supabase
+    .from("listing")
+    .select("*")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  if (!existing) throw new NotFoundError("Listing not found");
+  const listing = existing as Listing;
+
+  if (listing.seller_profile_id !== session.profile.id) {
+    throw new AuthorizationError("You do not own this listing", 403);
+  }
+
+  const { error } = await supabase
+    .from("listing")
+    .update({ last_availability_confirmed_at: new Date().toISOString() })
+    .eq("id", listingId);
+
+  if (error) throw new Error(`Failed to confirm availability: ${error.message}`);
+}
+
+export type PublicationCheck = {
+  passed: boolean;
+  reasons: string[];
+};
+
+export async function evaluatePublicationConditions(
+  listing: Listing,
+  session: Session,
+): Promise<PublicationCheck> {
+  const reasons: string[] = [];
+
+  if (!session.profile?.is_active) reasons.push("Seller account is not active");
+  if (!listing.title || listing.title.length < 3) reasons.push("Title is incomplete");
+  if (!listing.description) reasons.push("Description is missing");
+  if (listing.price <= 0) reasons.push("Price must be positive");
+  if (listing.status === "suspended") reasons.push("Listing is suspended");
+  if (listing.status === "sold") reasons.push("Listing is already sold");
+  if (listing.status === "expired") reasons.push("Listing has expired");
+
+  const supabase = await getSupabaseServer();
+  const { data: payment } = await supabase
+    .from("payment")
+    .select("id")
+    .eq("listing_id", listing.id)
+    .eq("payment_purpose", "listing_fee")
+    .eq("status", "successful")
+    .maybeSingle();
+
+  if (!payment) reasons.push("Listing fee has not been paid");
+
+  return {
+    passed: reasons.length === 0,
+    reasons,
+  };
+}

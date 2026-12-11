@@ -1,0 +1,170 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4) 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-page-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--color-text-secondary);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 600;
+  font-size: var(--text-body-sm);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}
+
+.cta:hover {
+  background-color: var(--color-primary-deep);
+  text-decoration: none;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-sm);
+}
+
+.table th {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background-color: var(--color-ivory);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  vertical-align: top;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.productCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.productLink {
+  font-weight: 600;
+  color: var(--color-primary-deep);
+  text-decoration: none;
+}
+
+.productLink:hover {
+  text-decoration: underline;
+}
+
+.reference {
+  font-size: var(--text-metadata);
+  color: var(--color-text-secondary);
+}
+
+.statusBadge {
+  display: inline-block;
+  font-size: var(--text-metadata);
+  font-weight: 600;
+  text-transform: capitalize;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-secondary-light);
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.status_active {
+  color: var(--color-success);
+}
+
+.status_pending_review,
+.status_awaiting_payment,
+.status_payment_processing {
+  background-color: var(--color-ivory);
+  color: var(--color-warning);
+}
+
+.status_expired,
+.status_sold,
+.status_suspended,
+.status_rejected {
+  background-color: var(--color-ivory);
+  color: var(--color-text-secondary);
+}
+
+.actionsCell {
+  white-space: nowrap;
+}
+
+.actionLink {
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.actionLink:hover {
+  text-decoration: underline;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12);
+  text-align: center;
+  background-color: var(--color-ivory);
+  border-radius: var(--radius-lg);
+}
+
+.emptyTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 600;
+  color: var(--color-primary-deep);
+  margin: 0;
+}
+
+.emptyText {
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  margin: 0;
+}

@@ -1,0 +1,92 @@
+export type ListingStatus =
+  | "draft"
+  | "awaiting_payment"
+  | "payment_processing"
+  | "pending_review"
+  | "active"
+  | "rejected"
+  | "sold"
+  | "expired"
+  | "suspended";
+
+export type ModerationStatus =
+  | "pending_review"
+  | "approved"
+  | "rejected"
+  | "corrections_requested";
+
+export type ListingCondition = "new" | "used" | "refurbished" | "not_applicable";
+
+export type Listing = {
+  id: string;
+  seller_profile_id: string;
+  business_profile_id: string | null;
+  category_id: string;
+  location_id: string | null;
+  title: string;
+  slug: string;
+  reference: string;
+  description: string | null;
+  price: number;
+  currency: string;
+  price_unit: string | null;
+  quantity_available: number | null;
+  quantity_unit: string | null;
+  condition: ListingCondition;
+  attributes: Record<string, unknown>;
+  status: ListingStatus;
+  moderation_status: ModerationStatus;
+  is_featured: boolean;
+  published_at: string | null;
+  expires_at: string | null;
+  sold_at: string | null;
+  last_availability_confirmed_at: string | null;
+  views_count: number;
+  contact_preferences: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ListingImage = {
+  id: string;
+  listing_id: string;
+  storage_path: string;
+  image_url: string | null;
+  thumbnail_url: string | null;
+  display_order: number;
+  is_primary: boolean;
+  created_at: string;
+};
+
+export type ListingStatusHistory = {
+  id: string;
+  listing_id: string;
+  from_status: ListingStatus | null;
+  to_status: ListingStatus;
+  changed_by: string;
+  reason: string | null;
+  created_at: string;
+};
+
+export type ListingWithRelations = Listing & {
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  images: ListingImage[];
+  seller: {
+    id: string;
+    full_name: string | null;
+    profile_image_url: string | null;
+  };
+  location: {
+    id: string;
+    name: string;
+  } | null;
+};
+
+export type ContactPreferences = {
+  telephone: boolean;
+  whatsapp: boolean;
+};

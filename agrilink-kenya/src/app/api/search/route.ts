@@ -1,0 +1,41 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { searchListings } from "@/services/search.service";
+import { searchParamsSchema } from "@/schemas/search.schema";
+
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const params: Record<string, string | string[]> = {};
+
+  for (const [key, value] of url.searchParams.entries()) {
+    params[key] = value;
+  }
+
+  const parsed = searchParamsSchema.safeParse(params);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: parsed.error.issues },
+      { status: 422 },
+    );
+  }
+
+  try {
+    const result = await searchListings({
+      q: parsed.data.q,
+      category: parsed.data.category,
+      subcategory: parsed.data.subcategory,
+      county: parsed.data.county,
+      locality: parsed.data.locality,
+      minPrice: parsed.data.minPrice,
+      maxPrice: parsed.data.maxPrice,
+      sellerType: parsed.data.sellerType,
+      condition: parsed.data.condition,
+      sort: parsed.data.sort,
+      page: parsed.data.page,
+      pageSize: parsed.data.pageSize,
+    });
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Search failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

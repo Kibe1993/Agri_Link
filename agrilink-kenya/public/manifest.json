@@ -1,0 +1,32 @@
+{
+  "name": "Agrilink Kenya",
+  "short_name": "Agrilink",
+  "description": "Agricultural marketplace connecting Kenyan farmers, traders and buyers.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F7F0",
+  "theme_color": "#174C3C",
+  "lang": "en",
+  "categories": ["agriculture", "marketplace", "shopping"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

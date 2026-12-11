@@ -1,0 +1,156 @@
+.page {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.header {
+  margin-bottom: var(--space-6);
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-page-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0 0 var(--space-2) 0;
+}
+
+.subtitle {
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12);
+  background-color: var(--color-ivory);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-secondary);
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.queueItem {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+@media (min-width: 1024px) {
+  .queueItem {
+    grid-template-columns: 120px 1fr auto;
+  }
+}
+
+.itemImage {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--color-ivory);
+}
+
+.thumbnail {
+  object-fit: cover;
+}
+
+.noImage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--text-metadata);
+  color: var(--color-text-secondary);
+}
+
+.itemContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.itemTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 600;
+  color: var(--color-primary-deep);
+  margin: 0;
+}
+
+.itemMeta {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.itemRef {
+  font-size: var(--text-metadata);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.itemDesc {
+  font-size: var(--text-body-sm);
+  color: var(--color-text);
+  margin: 0;
+  line-height: var(--line-height-normal);
+}
+
+.itemActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.actionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.approveButton,
+.rejectButton,
+.correctionsButton,
+.suspendButton {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.approveButton {
+  background-color: var(--color-success);
+  color: var(--color-surface);
+}
+
+.rejectButton {
+  background-color: var(--color-error);
+  color: var(--color-surface);
+}
+
+.correctionsButton {
+  background-color: var(--color-warning);
+  color: var(--color-surface);
+}
+
+.suspendButton {
+  background-color: var(--color-text-secondary);
+  color: var(--color-surface);
+}

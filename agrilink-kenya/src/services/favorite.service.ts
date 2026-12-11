@@ -1,0 +1,249 @@
+import { getSupabaseServer, getSupabaseServiceRole } from "@/lib/supabase/server";
+import type { Favorite, ContactEvent, ListingView } from "@/types/buyer-request.types";
+import type { ListingSummary } from "@/types/search.types";
+import type { Database } from "@/types/database.types";
+import type { Session } from "@/types/auth.types";
+import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+
+type FavoriteInsert = Database["public"]["Tables"]["favorite"]["Insert"];
+type ContactEventInsert = Database["public"]["Tables"]["contact_event"]["Insert"];
+type ListingViewInsert = Database["public"]["Tables"]["listing_view"]["Insert"];
+
+export async function addFavorite(session: Session, listingId: string): Promise<Favorite> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const supabase = await getSupabaseServer();
+
+  const insertValue: FavoriteInsert = {
+    profile_id: session.profile.id,
+    listing_id: listingId,
+  };
+
+  const { data, error } = await supabase
+    .from("favorite")
+    .upsert(insertValue, { onConflict: "profile_id,listing_id" })
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to add favorite: ${error?.message ?? "unknown"}`);
+  return data as Favorite;
+}
+
+export async function removeFavorite(session: Session, listingId: string): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const supabase = await getSupabaseServer();
+
+  const { error } = await supabase
+    .from("favorite")
+    .delete()
+    .eq("profile_id", session.profile.id)
+    .eq("listing_id", listingId);
+
+  if (error) throw new Error(`Failed to remove favorite: ${error.message}`);
+}
+
+export async function getFavorites(session: Session): Promise<Favorite[]> {
+  if (!session.profile) return [];
+  const supabase = await getSupabaseServer();
+  const { data } = await supabase
+    .from("favorite")
+    .select("*")
+    .eq("profile_id", session.profile.id)
+    .order("created_at", { ascending: false });
+  return (data as Favorite[] | null) ?? [];
+}
+
+export async function isFavorited(session: Session, listingId: string): Promise<boolean> {
+  if (!session.profile) return false;
+  const supabase = await getSupabaseServer();
+  const { data } = await supabase
+    .from("favorite")
+    .select("id")
+    .eq("profile_id", session.profile.id)
+    .eq("listing_id", listingId)
+    .maybeSingle();
+  return !!data;
+}
+
+export async function recordContactEvent(
+  listingId: string,
+  contactMethod: "telephone" | "whatsapp",
+  visitorIdentifier: string,
+  buyerProfileId?: string,
+): Promise<void> {
+  const supabase = await getSupabaseServiceRole();
+
+  const insertValue: ContactEventInsert = {
+    listing_id: listingId,
+    buyer_profile_id: buyerProfileId ?? null,
+    contact_method: contactMethod,
+    visitor_identifier: visitorIdentifier,
+  };
+
+  const { error } = await supabase.from("contact_event").insert(insertValue);
+  if (error) throw new Error(`Failed to record contact event: ${error.message}`);
+}
+
+export async function recordListingView(
+  listingId: string,
+  visitorIdentifier: string,
+  viewerProfileId?: string,
+): Promise<void> {
+  const supabase = await getSupabaseServiceRole();
+
+  const { data: existing } = await supabase
+    .from("listing_view")
+    .select("id")
+    .eq("listing_id", listingId)
+    .eq("visitor_identifier", visitorIdentifier)
+    .gt("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
+    .maybeSingle();
+
+  if (existing) return;
+
+  const insertValue: ListingViewInsert = {
+    listing_id: listingId,
+    viewer_profile_id: viewerProfileId ?? null,
+    visitor_identifier: visitorIdentifier,
+  };
+
+  const { error } = await supabase.from("listing_view").insert(insertValue);
+  if (error) return;
+
+  const { data: current } = await supabase
+    .from("listing")
+    .select("views_count")
+    .eq("id", listingId)
+    .maybeSingle();
+  if (current) {
+    await supabase
+      .from("listing")
+      .update({ views_count: (current.views_count ?? 0) + 1 })
+      .eq("id", listingId);
+  }
+}
+
+export async function getContactEvents(session: Session, listingId: string): Promise<ContactEvent[]> {
+  if (!session.profile) return [];
+  const supabase = await getSupabaseServer();
+
+  const { data: listing } = await supabase
+    .from("listing")
+    .select("seller_profile_id")
+    .eq("id", listingId)
+    .maybeSingle();
+
+  if (!listing || (listing as { seller_profile_id: string }).seller_profile_id !== session.profile.id) {
+    throw new AuthorizationError("You do not own this listing", 403);
+  }
+
+  const { data } = await supabase
+    .from("contact_event")
+    .select("*")
+    .eq("listing_id", listingId)
+    .order("created_at", { ascending: false });
+
+  return (data as ContactEvent[] | null) ?? [];
+}
+export async function getSavedListings(session: Session): Promise<ListingSummary[]> {
+  if (!session.profile) return [];
+  const supabase = await getSupabaseServer();
+
+  const { data } = await supabase
+    .from("favorite")
+    .select(
+      `
+        listing:listing_id (
+          id,
+          slug,
+          title,
+          price,
+          price_unit,
+          condition,
+          is_featured,
+          created_at,
+          category:category_id ( id, name, slug ),
+          seller:seller_profile_id ( id, account_type ),
+          location:location_id ( name ),
+          listing_image!left ( image_url, is_primary, display_order )
+        )
+      `,
+    )
+    .eq("profile_id", session.profile.id)
+    .order("created_at", { ascending: false });
+
+  if (!data) return [];
+
+  const results: ListingSummary[] = [];
+  for (const row of data as unknown[]) {
+    const r = row as Record<string, unknown>;
+    const listing = r.listing as Record<string, unknown> | null;
+    if (!listing) continue;
+    const category = listing.category as { id: string; name: string; slug: string } | null;
+    const seller = listing.seller as { id: string; account_type: string } | null;
+    const location = listing.location as { name: string } | null;
+    const images =
+      (listing.listing_image as Array<{ image_url: string | null; is_primary: boolean; display_order: number }>) ?? [];
+    const primaryImage = images.find((img) => img.is_primary) ?? images[0];
+
+    results.push({
+      id: listing.id as string,
+      slug: listing.slug as string,
+      title: listing.title as string,
+      price: Number(listing.price),
+      price_unit: listing.price_unit as string | null,
+      category_id: category?.id ?? "",
+      category_name: category?.name ?? "",
+      category_slug: category?.slug ?? "",
+      county_name: location?.name ?? null,
+      locality: null,
+      seller_type: seller?.account_type ?? "individual",
+      seller_profile_id: seller?.id ?? "",
+      is_featured: listing.is_featured as boolean,
+      primary_image_url: primaryImage?.image_url ?? null,
+      condition: listing.condition as string,
+      created_at: listing.created_at as string,
+    });
+  }
+  return results;
+}
+
+export type ContactedSeller = {
+  listing_id: string;
+  listing_slug: string;
+  listing_title: string;
+  contact_method: "telephone" | "whatsapp";
+  created_at: string;
+};
+
+export async function getContactedSellers(session: Session): Promise<ContactedSeller[]> {
+  if (!session.profile) return [];
+  const supabase = await getSupabaseServer();
+
+  const { data } = await supabase
+    .from("contact_event")
+    .select(
+      `
+        listing_id,
+        contact_method,
+        created_at,
+        listing:listing_id ( slug, title )
+      `,
+    )
+    .eq("buyer_profile_id", session.profile.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (!data) return [];
+
+  return (data as unknown[]).map((row) => {
+    const r = row as Record<string, unknown>;
+    const listing = r.listing as { slug: string; title: string } | null;
+    return {
+      listing_id: r.listing_id as string,
+      listing_slug: listing?.slug ?? "",
+      listing_title: listing?.title ?? "Listing removed",
+      contact_method: r.contact_method as "telephone" | "whatsapp",
+      created_at: r.created_at as string,
+    };
+  });
+}

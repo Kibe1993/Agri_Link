@@ -1,0 +1,119 @@
+import { searchListings } from "@/services/search.service";
+import { getCategoryTree } from "@/services/category.service";
+import { getCounties } from "@/services/profile.service";
+import { ListingCard } from "@/components/listing-card";
+import { FilterSidebar } from "@/components/filter-sidebar";
+import type { ListingSummary } from "@/types/search.types";
+import type { CategoryTreeNode } from "@/types/category.types";
+import type { County } from "@/types/auth.types";
+import styles from "./page.module.css";
+
+type SearchParams = {
+  q?: string;
+  category?: string;
+  county?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  condition?: string;
+  sort?: string;
+  page?: string;
+};
+
+export default async function MarketplacePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const page = parseInt(params.page ?? "1", 10) || 1;
+
+  const [searchResult, categoryTree, counties] = await Promise.all([
+    searchListings({
+      q: params.q,
+      category: params.category,
+      county: params.county,
+      minPrice: params.minPrice ? parseFloat(params.minPrice) : undefined,
+      maxPrice: params.maxPrice ? parseFloat(params.maxPrice) : undefined,
+      condition: params.condition,
+      sort: (params.sort as "recent" | "price_low" | "price_high" | "relevant") ?? "recent",
+      page,
+      pageSize: 20,
+    }),
+    getCategoryTree(),
+    getCounties(),
+  ]);
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Marketplace</h1>
+        <p className={styles.subtitle}>
+          Browse agricultural products and services across Kenya.
+        </p>
+      </header>
+
+      <div className={styles.layout}>
+        <FilterSidebar
+          categoryTree={categoryTree as CategoryTreeNode[]}
+          counties={counties as County[]}
+          currentFilters={{
+            q: params.q,
+            category: params.category,
+            county: params.county,
+            minPrice: params.minPrice,
+            maxPrice: params.maxPrice,
+            condition: params.condition,
+          }}
+        />
+
+        <main className={styles.main}>
+          {searchResult.results.length === 0 ? (
+            <div className={styles.emptyState}>
+              <h2 className={styles.emptyTitle}>No listings found</h2>
+              <p className={styles.emptyText}>
+                Try broadening your filters or searching with different keywords.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className={styles.resultsMeta}>
+                <span>{searchResult.pagination.total} listings found</span>
+              </div>
+              <div className={styles.grid}>
+                {searchResult.results.map((listing: ListingSummary) => (
+                  <ListingCard key={listing.id} listing={listing} />
+                ))}
+              </div>
+              {searchResult.pagination.totalPages > 1 && (
+                <nav className={styles.pagination}>
+                  {Array.from({ length: searchResult.pagination.totalPages }, (_, i) => i + 1)
+                    .filter((p) => Math.abs(p - page) <= 2 || p === 1 || p === searchResult.pagination.totalPages)
+                    .map((p, i, arr) => (
+                      <span key={p} className={styles.paginationItems}>
+                        {i > 0 && arr[i - 1] !== p - 1 && <span className={styles.ellipsis}>…</span>}
+                        <a
+                          href={`/marketplace?${buildPageUrl(params, p)}`}
+                          className={`${styles.pageLink} ${p === page ? styles.pageActive : ""}`}
+                        >
+                          {p}
+                        </a>
+                      </span>
+                    ))}
+                </nav>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function buildPageUrl(params: SearchParams, page: number): string {
+  const url = new URLSearchParams();
+  if (params.q) url.set("q", params.q);
+  if (params.category) url.set("category", params.category);
+  if (params.county) url.set("county", params.county);
+  if (params.minPrice) url.set("minPrice", params.minPrice);
+  if (params.maxPrice) url.set("maxPrice", params.maxPrice);
+  if (params.condition) url.set("condition", params.condition);
+  if (params.sort) url.set("sort", params.sort);
+  url.set("page", String(page));
+  return url.toString();
+}

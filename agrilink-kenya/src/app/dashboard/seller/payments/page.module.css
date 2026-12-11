@@ -1,0 +1,112 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4) 0;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-page-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--color-text-secondary);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-sm);
+}
+
+.table th {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background-color: var(--color-ivory);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.receipt {
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-metadata);
+  color: var(--color-text-secondary);
+}
+
+.statusBadge {
+  display: inline-block;
+  font-size: var(--text-metadata);
+  font-weight: 600;
+  text-transform: capitalize;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-secondary-light);
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.status_successful {
+  color: var(--color-success);
+}
+
+.status_pending,
+.status_initiated {
+  background-color: var(--color-ivory);
+  color: var(--color-warning);
+}
+
+.status_failed,
+.status_cancelled,
+.status_reversed {
+  background-color: rgba(201, 77, 77, 0.08);
+  color: var(--color-error);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12);
+  text-align: center;
+  background-color: var(--color-ivory);
+  border-radius: var(--radius-lg);
+}
+
+.emptyTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 600;
+  color: var(--color-primary-deep);
+  margin: 0;
+}
+
+.emptyText {
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
