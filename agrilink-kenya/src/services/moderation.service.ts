@@ -97,7 +97,7 @@ export async function decide(
   let newStatus: ListingStatus;
   let newModerationStatus: string;
   let action: string;
-  let details: Record<string, unknown> = { listing_title: listingRow.title };
+  const details: Record<string, unknown> = { listing_title: listingRow.title };
 
   switch (input.decision) {
     case "approve":

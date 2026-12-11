@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu, Search, Sprout } from "lucide-react";
 import { useAuth, UserButton } from "@clerk/nextjs";
 import { MobileNav } from "./mobile-nav";
@@ -9,25 +10,39 @@ import styles from "./site-header.module.css";
 
 const NAV_LINKS = [
   { href: "/marketplace", label: "Marketplace" },
+  { href: "/#categories", label: "Categories" },
   { href: "/buyer-requests", label: "Buyer requests" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/about", label: "About us" },
 ];
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
   const { isSignedIn } = useAuth();
+  const closeMobileNav = useCallback(() => setMobileOpen(false), []);
+  const isCurrent = (href: string) => {
+    if (href === "/#categories") return pathname === "/";
+    if (href === "/marketplace") return pathname.startsWith("/marketplace");
+    return pathname === href;
+  };
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-consumer-shell="true">
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} aria-label="Agrilink Kenya home">
+        <Link href="/" className={styles.brand} aria-label="AgriLink Kenya home">
           <Sprout className={styles.brandIcon} aria-hidden="true" />
-          <span className={styles.brandName}>Agrilink</span>
+          <span className={styles.brandName}>AgriLink</span>
         </Link>
 
         <nav className={styles.desktopNav} aria-label="Primary">
           {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className={styles.navLink}>
+            <Link
+              key={link.href}
+              href={link.href}
+              className={styles.navLink}
+              aria-current={isCurrent(link.href) ? "page" : undefined}
+            >
               {link.label}
             </Link>
           ))}
@@ -48,21 +63,28 @@ export function SiteHeader() {
               Sign in
             </Link>
           )}
-          <Link href="/dashboard/seller/listings/new" className={styles.sellButton}>
-            Sell
+          <Link href="/dashboard/sell" className={styles.sellButton}>
+            Sell on AgriLink
           </Link>
           <button
             type="button"
             className={styles.menuButton}
-            aria-label="Open menu"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
             onClick={() => setMobileOpen((open) => !open)}
           >
             <Menu aria-hidden="true" />
           </button>
         </div>
       </div>
-      <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} links={NAV_LINKS} />
+      <MobileNav
+        id="mobile-navigation"
+        open={mobileOpen}
+        onClose={closeMobileNav}
+        links={NAV_LINKS}
+        isSignedIn={Boolean(isSignedIn)}
+      />
     </header>
   );
 }

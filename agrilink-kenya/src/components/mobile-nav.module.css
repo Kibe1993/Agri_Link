@@ -9,13 +9,15 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(16, 56, 45, 0.4);
+  background-color: color-mix(in srgb, var(--color-primary-deep) 36%, transparent);
   border: none;
   padding: 0;
   cursor: pointer;
 }
 
 .drawer {
+  width: min(22rem, calc(100vw - 1rem));
+  overscroll-behavior: contain;
   position: relative;
   z-index: 1;
   width: min(320px, 85vw);
@@ -84,9 +86,10 @@
   border-radius: var(--radius-md);
 }
 
-.drawerLink:hover {
+.drawerLink:hover,
+.drawerLink[aria-current="page"] {
   background-color: var(--color-secondary-light);
-  color: var(--color-primary);
+  color: var(--color-primary-deep);
   text-decoration: none;
 }
 

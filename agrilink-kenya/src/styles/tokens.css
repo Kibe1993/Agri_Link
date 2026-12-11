@@ -1,19 +1,20 @@
 :root {
   color-scheme: light;
 
-  --color-primary: #174C3C;
-  --color-primary-deep: #10382D;
-  --color-secondary: #36765A;
-  --color-secondary-light: #E8F1E9;
-  --color-ivory: #F8F7F0;
+  --color-primary: #173F32;
+  --color-primary-deep: #102D24;
+  --color-secondary: #8AAE69;
+  --color-secondary-light: #E4EBDD;
+  --color-ivory: #F5F1E7;
   --color-surface: #FFFFFF;
-  --color-copper: #B87345;
-  --color-text: #26332D;
-  --color-text-secondary: #758078;
-  --color-border: #E3E8E2;
-  --color-success: #258653;
-  --color-warning: #C58A32;
-  --color-error: #C94D4D;
+  --color-copper: #D49A4A;
+  --color-text: #25332C;
+  --color-text-secondary: #788178;
+  --color-border: #E6E7DE;
+  --color-success: #3D865A;
+  --color-warning: #D49A4A;
+  --color-error: #C94F45;
+  --color-error-soft: color-mix(in srgb, var(--color-error) 8%, var(--color-surface));
 
   --space-0: 0;
   --space-1: 0.25rem;
@@ -40,7 +41,7 @@
   --shadow-lg: 0 8px 24px rgba(16, 56, 45, 0.12);
 
   --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --text-hero: clamp(2.125rem, 1.4rem + 2.4vw, 3.5rem);
   --text-page-heading: clamp(1.6875rem, 1.3rem + 1.2vw, 2rem);
@@ -48,7 +49,7 @@
   --text-card-heading: 1.125rem;
   --text-body: 1rem;
   --text-body-sm: 0.875rem;
-  --text-metadata: 0.75rem;
+  --text-metadata: 0.875rem;
 
   --line-height-tight: 1.15;
   --line-height-normal: 1.5;

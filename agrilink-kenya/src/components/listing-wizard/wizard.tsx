@@ -526,7 +526,7 @@ function PreviewStep({ form, categoryName, counties }: PreviewStepProps) {
         )}
       </div>
       <p className={styles.hint}>
-        Click "Submit listing" to save your draft. Payment and publication will be available after Phase 3.
+        Click &quot;Submit listing&quot; to save your draft. Payment and publication will be available after Phase 3.
       </p>
     </div>
   );

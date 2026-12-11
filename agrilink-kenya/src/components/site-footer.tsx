@@ -4,27 +4,38 @@ import styles from "./site-footer.module.css";
 const FOOTER_SECTIONS = [
   {
     title: "Marketplace",
+    links: [{ href: "/marketplace", label: "Browse products" }],
+  },
+  {
+    title: "For sellers",
     links: [
-      { href: "/marketplace", label: "Browse all" },
-      { href: "/buyer-requests", label: "Buyer requests" },
-      { href: "/dashboard/seller/listings/new", label: "List a product" },
+      { href: "/dashboard/sell", label: "List a product" },
+      { href: "/pricing", label: "Business packages" },
     ],
   },
   {
-    title: "Learn",
+    title: "For buyers",
     links: [
-      { href: "/how-it-works", label: "How it works" },
-      { href: "/safety", label: "Safety guidelines" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/help", label: "Help centre" },
+      { href: "/buyer-requests", label: "Buyer requests" },
+      { href: "/marketplace", label: "Find a product" },
     ],
   },
   {
     title: "Company",
+    links: [{ href: "/about", label: "About AgriLink" }],
+  },
+  {
+    title: "Help & support",
     links: [
-      { href: "/about", label: "About" },
+      { href: "/help", label: "Help centre" },
       { href: "/contact", label: "Contact" },
-      { href: "/terms", label: "Terms" },
+      { href: "/safety", label: "Safety guidelines" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/terms", label: "Terms of use" },
       { href: "/privacy", label: "Privacy" },
     ],
   },
@@ -32,13 +43,14 @@ const FOOTER_SECTIONS = [
 
 export function SiteFooter() {
   return (
-    <footer className={styles.footer}>
+    <footer className={styles.footer} data-consumer-shell="true">
       <div className={styles.inner}>
         <div className={styles.brandBlock}>
-          <span className={styles.brandName}>Agrilink Kenya</span>
+          <span className={styles.brandName}>AgriLink Kenya</span>
           <p className={styles.brandTagline}>
-            Connecting farmers, traders and buyers across Kenya.
+            A better market starts with a direct connection. Built for the people who grow, move and buy Kenya&apos;s food.
           </p>
+          <span className={styles.locationNote}>Proudly rooted in Kenya</span>
         </div>
         <nav className={styles.linkGrid} aria-label="Footer">
           {FOOTER_SECTIONS.map((section) => (
@@ -59,7 +71,7 @@ export function SiteFooter() {
       </div>
       <div className={styles.bottomBar}>
         <span className={styles.copyright}>
-          © {new Date().getFullYear()} Agrilink Kenya
+          © {new Date().getFullYear()} AgriLink Kenya
         </span>
       </div>
     </footer>

@@ -10,7 +10,7 @@ export default function SafetyPage() {
     >
       <h2>Before you trade</h2>
       <ul>
-        <li>Check the seller's profile, location and listing history.</li>
+        <li>Check the seller&apos;s profile, location and listing history.</li>
         <li>Compare prices across similar listings.</li>
         <li>Ask clear questions about quantity, quality, condition and availability.</li>
         <li>Request recent photographs if the listing images are old or unclear.</li>
@@ -33,7 +33,7 @@ export default function SafetyPage() {
 
       <h2>What a verified badge means</h2>
       <p>
-        A verified badge confirms a seller's business identity. It does not guarantee that any specific
+        A verified badge confirms a seller&apos;s business identity. It does not guarantee that any specific
         animal, crop or piece of equipment has been physically inspected. Always inspect products before
         paying.
       </p>

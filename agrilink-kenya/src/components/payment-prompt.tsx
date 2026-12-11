@@ -46,6 +46,7 @@ export function PaymentPrompt({ input, onSuccess, onCancel }: Props) {
   }, [input]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The external payment request intentionally starts when this prompt mounts.
     void initiate();
   }, [initiate]);
 

@@ -59,10 +59,32 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
             minPrice: params.minPrice,
             maxPrice: params.maxPrice,
             condition: params.condition,
+            sort: params.sort,
           }}
         />
 
-        <main className={styles.main}>
+        <section className={styles.main} aria-label="Marketplace results">
+          <div className={styles.resultsMeta}>
+            <p className={styles.resultCount}>{searchResult.pagination.total} listings found</p>
+            <form action="/marketplace" method="get" className={styles.sortForm}>
+              {params.q && <input type="hidden" name="q" value={params.q} />}
+              {params.category && <input type="hidden" name="category" value={params.category} />}
+              {params.county && <input type="hidden" name="county" value={params.county} />}
+              {params.minPrice && <input type="hidden" name="minPrice" value={params.minPrice} />}
+              {params.maxPrice && <input type="hidden" name="maxPrice" value={params.maxPrice} />}
+              {params.condition && <input type="hidden" name="condition" value={params.condition} />}
+              <input type="hidden" name="page" value="1" />
+              <label className={styles.sortLabel} htmlFor="marketplace-sort">Sort by</label>
+              <select id="marketplace-sort" name="sort" defaultValue={params.sort ?? "recent"} className={styles.sortSelect}>
+                <option value="recent">Recently added</option>
+                <option value="price_low">Price: low to high</option>
+                <option value="price_high">Price: high to low</option>
+                <option value="relevant">Most relevant</option>
+              </select>
+              <button type="submit" className={styles.sortButton}>Apply</button>
+            </form>
+          </div>
+
           {searchResult.results.length === 0 ? (
             <div className={styles.emptyState}>
               <h2 className={styles.emptyTitle}>No listings found</h2>
@@ -72,16 +94,13 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
             </div>
           ) : (
             <>
-              <div className={styles.resultsMeta}>
-                <span>{searchResult.pagination.total} listings found</span>
-              </div>
               <div className={styles.grid}>
                 {searchResult.results.map((listing: ListingSummary) => (
                   <ListingCard key={listing.id} listing={listing} />
                 ))}
               </div>
               {searchResult.pagination.totalPages > 1 && (
-                <nav className={styles.pagination}>
+                <nav className={styles.pagination} aria-label="Marketplace pagination">
                   {Array.from({ length: searchResult.pagination.totalPages }, (_, i) => i + 1)
                     .filter((p) => Math.abs(p - page) <= 2 || p === 1 || p === searchResult.pagination.totalPages)
                     .map((p, i, arr) => (
@@ -90,6 +109,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
                         <a
                           href={`/marketplace?${buildPageUrl(params, p)}`}
                           className={`${styles.pageLink} ${p === page ? styles.pageActive : ""}`}
+                          aria-current={p === page ? "page" : undefined}
                         >
                           {p}
                         </a>
@@ -99,7 +119,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
               )}
             </>
           )}
-        </main>
+        </section>
       </div>
     </div>
   );
