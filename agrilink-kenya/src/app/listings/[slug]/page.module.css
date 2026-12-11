@@ -47,7 +47,7 @@
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--space-2);
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
 }
 
 .galleryImage {
@@ -56,6 +56,14 @@
   overflow: hidden;
   background-color: var(--color-secondary-light);
   aspect-ratio: 1 / 1;
+}
+
+.galleryImage:first-child .image {
+  transition: transform var(--transition-base);
+}
+
+.galleryImage:first-child:hover .image {
+  transform: scale(1.02);
 }
 
 .galleryImage:first-child {
@@ -90,7 +98,7 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  padding-top: var(--space-5);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--color-border);
 }
 
@@ -159,10 +167,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-5);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  background-color: var(--color-primary-deep);
+  border: 1px solid var(--color-primary-deep);
+  border-radius: var(--radius-xl);
+  color: var(--color-ivory);
+  box-shadow: var(--shadow-md);
 }
 
 .featuredBadge {
@@ -186,10 +196,11 @@
 
 .title {
   margin: 0;
-  color: var(--color-primary-deep);
+  color: var(--color-surface);
   font-family: var(--font-heading);
   font-size: clamp(1.5rem, 2.2vw, 2rem);
   font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: var(--line-height-tight);
   text-wrap: balance;
 }
@@ -197,14 +208,14 @@
 .price {
   margin: 0;
   padding-bottom: var(--space-3);
-  color: var(--color-primary);
-  border-bottom: 1px solid var(--color-border);
-  font-size: var(--text-section-heading);
+  color: var(--color-copper);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ivory) 24%, transparent);
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
   font-weight: 700;
 }
 
 .priceUnit {
-  color: var(--color-text-secondary);
+  color: color-mix(in srgb, var(--color-ivory) 74%, transparent);
   font-size: var(--text-body);
   font-weight: 400;
 }
@@ -217,7 +228,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-secondary-light);
   font-size: var(--text-body-sm);
   line-height: var(--line-height-normal);
 }
@@ -233,10 +244,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-5);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 
 .sellerTitle {

@@ -3,11 +3,64 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-6);
-  padding: var(--space-12) var(--space-4);
-  min-height: 60vh;
+  min-height: 65vh;
+  padding: clamp(var(--space-8), 8vw, var(--space-16)) var(--space-4);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 42rem;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .title {
-  font-size: var(--text-page-heading);
+  max-width: 16ch;
   margin: 0;
+  color: var(--color-primary-deep);
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 1.4rem + 2.8vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.subtitle {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+.container > :global(.cl-rootBox) {
+  width: min(100%, 26rem);
+}
+
+.container > :global(.cl-rootBox) :global(.cl-card) {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.container > p[role="status"] {
+  max-width: 30rem;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--color-primary-deep);
+  background-color: var(--color-secondary-light);
+  border-radius: var(--radius-lg);
+  line-height: var(--line-height-relaxed);
+  text-align: center;
 }

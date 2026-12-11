@@ -42,6 +42,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
+        <p className={styles.eyebrow}>Kenya / Fresh from the field</p>
         <h1 className={styles.title}>Marketplace</h1>
         <p className={styles.subtitle}>
           Browse agricultural products and services across Kenya.

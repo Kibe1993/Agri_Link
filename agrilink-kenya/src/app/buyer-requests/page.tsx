@@ -26,6 +26,7 @@ export default async function BuyerRequestsPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
+          <p className={styles.eyebrow}>The buyer board / Kenya</p>
           <h1 className={styles.title}>Buyer requests</h1>
           <p className={styles.subtitle}>
             See what buyers across Kenya are looking for. Contact them directly if you can supply what they need.

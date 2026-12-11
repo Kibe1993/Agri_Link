@@ -46,8 +46,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  background-color: var(--color-ivory);
-  border-radius: var(--radius-lg);
+  color: var(--color-ivory);
+  background-color: var(--color-primary-deep);
+  border-radius: var(--radius-xl);
 }
 
 .heroCopy {
@@ -57,6 +58,22 @@
   justify-content: center;
   gap: var(--space-3);
   padding: clamp(var(--space-5), 5vw, var(--space-10));
+}
+
+.categoryHero .eyebrow {
+  color: var(--color-secondary-light);
+}
+
+.categoryHero .title {
+  color: var(--color-surface);
+}
+
+.categoryHero .description {
+  color: color-mix(in srgb, var(--color-ivory) 84%, transparent);
+}
+
+.categoryHero .listingCount {
+  color: var(--color-copper);
 }
 
 .eyebrow,
@@ -98,6 +115,14 @@
   position: relative;
   min-height: 15rem;
   background-color: var(--color-secondary-light);
+}
+
+.heroImageWrap::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--color-primary-deep), transparent 44%);
+  content: "";
+  pointer-events: none;
 }
 
 .heroImage {
@@ -145,7 +170,7 @@
   color: var(--color-primary-deep);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   text-decoration: none;
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }

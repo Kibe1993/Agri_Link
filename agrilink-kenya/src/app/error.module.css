@@ -3,22 +3,32 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-16) var(--space-4);
-  text-align: center;
+  gap: var(--space-4);
   min-height: 50vh;
+  margin: var(--space-4) auto;
+  padding: clamp(var(--space-8), 7vw, var(--space-12)) var(--space-4);
+  background-color: var(--color-ivory);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  text-align: center;
 }
 
 .title {
-  font-size: var(--text-section-heading);
-  color: var(--color-error);
+  max-width: 18ch;
   margin: 0;
+  color: var(--color-primary-deep);
+  font-family: var(--font-heading);
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.7rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
 .message {
-  color: var(--color-text-secondary);
   max-width: 40ch;
   margin: 0;
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
 }
 
 .retryButton {
