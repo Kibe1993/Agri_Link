@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, MapPin, Calendar } from "lucide-react";
-import { auth } from "@clerk/nextjs/server";
+import { hasValidClerkPublishableKey } from "@/lib/clerk-config";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSellerListings } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
@@ -24,7 +24,9 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
   if (!seller) notFound();
   const profile = seller as Profile;
 
-  const session = await auth();
+  const session = hasValidClerkPublishableKey
+    ? await (await import("@clerk/nextjs/server")).auth()
+    : null;
   const isLoggedIn = Boolean(session?.userId);
   const phoneNumber = isLoggedIn ? profile.phone_number : null;
 

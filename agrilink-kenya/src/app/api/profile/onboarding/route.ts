@@ -1,9 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { hasValidClerkPublishableKey } from "@/lib/clerk-config";
 import { completeOnboarding } from "@/services/profile.service";
 import { onboardingSchema } from "@/schemas/profile.schema";
 
 export async function POST(request: NextRequest) {
+  if (!hasValidClerkPublishableKey) {
+    return NextResponse.json({ error: "Authentication is unavailable" }, { status: 503 });
+  }
+
+  const { auth } = await import("@clerk/nextjs/server");
   const session = await auth();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

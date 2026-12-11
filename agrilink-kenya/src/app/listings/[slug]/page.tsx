@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
-import { auth } from "@clerk/nextjs/server";
+import { hasValidClerkPublishableKey } from "@/lib/clerk-config";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getListingBySlug, getSimilarListings } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
@@ -34,7 +34,9 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   if (!listing) notFound();
 
-  const session = await auth();
+  const session = hasValidClerkPublishableKey
+    ? await (await import("@clerk/nextjs/server")).auth()
+    : null;
   const isLoggedIn = Boolean(session?.userId);
 
   let phoneNumber: string | null = null;

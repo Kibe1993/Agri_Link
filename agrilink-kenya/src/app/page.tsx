@@ -9,12 +9,20 @@ import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
 
 export default async function HomePage() {
-  const [categoryTree, recentListings] = await Promise.all([
+  const [categoryResult, listingsResult] = await Promise.allSettled([
     getCategoryTree(),
     getRecentListings(8),
   ]);
+  const hasMarketDataError =
+    categoryResult.status === "rejected" || listingsResult.status === "rejected";
+  const categoryTree =
+    categoryResult.status === "fulfilled"
+      ? (categoryResult.value as CategoryTreeNode[])
+      : [];
+  const recentListings =
+    listingsResult.status === "fulfilled" ? listingsResult.value : [];
 
-  const mainCategories = (categoryTree as CategoryTreeNode[]).filter((c) => c.parent_id === null);
+  const mainCategories = categoryTree.filter((c) => c.parent_id === null);
 
   return (
     <div className={styles.page}>
@@ -48,6 +56,12 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {hasMarketDataError && (
+        <p className={styles.emptyText} role="status">
+          Live marketplace data is temporarily unavailable in this environment. Please check back shortly.
+        </p>
+      )}
+
       <section className={styles.trustStrip} aria-label="AgriLink marketplace benefits">
         <div className={styles.trustItem}>
           <span className={styles.trustTitle}>Made for Kenyan agriculture</span>
@@ -73,8 +87,9 @@ export default async function HomePage() {
             Browse all categories <ArrowRight aria-hidden="true" />
           </Link>
         </div>
-        <div className={styles.categoryGrid} role="region" aria-label="Browse agricultural categories" tabIndex={0}>
-          {mainCategories.map((cat, index) => {
+        {mainCategories.length > 0 ? (
+          <div className={styles.categoryGrid} role="region" aria-label="Browse agricultural categories" tabIndex={0}>
+            {mainCategories.map((cat, index) => {
             const categoryImage =
               cat.image_url ??
               recentListings.find((listing) => listing.category_id === cat.id)?.primary_image_url ??
@@ -108,8 +123,15 @@ export default async function HomePage() {
                 </span>
               </Link>
             );
-          })}
-        </div>
+            })}
+          </div>
+        ) : (
+          <p className={styles.emptyText}>
+            {hasMarketDataError
+              ? "Categories could not be loaded right now."
+              : "No categories are available yet."}
+          </p>
+        )}
       </section>
 
       <section className={styles.section}>
@@ -127,7 +149,11 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <p className={styles.emptyText}>No listings yet. Be the first to list!</p>
+          <p className={styles.emptyText}>
+            {hasMarketDataError
+              ? "Current listings could not be loaded right now."
+              : "No listings yet. Be the first to list!"}
+          </p>
         )}
       </section>
 

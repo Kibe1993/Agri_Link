@@ -1,9 +1,12 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Session, Profile } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
+import { hasValidClerkPublishableKey } from "@/lib/clerk-config";
 import { getSupabaseServer } from "@/lib/supabase/server";
 
 export async function getSession(): Promise<Session | null> {
+  if (!hasValidClerkPublishableKey) return null;
+
+  const { auth, currentUser } = await import("@clerk/nextjs/server");
   const clerkSession = await auth();
   if (!clerkSession?.userId) return null;
 
