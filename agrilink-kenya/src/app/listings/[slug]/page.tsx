@@ -2,8 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
+import { auth } from "@clerk/nextjs/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { getListingBySlug, getSimilarListings } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
+import { SellerContact } from "@/components/seller-contact";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
 
@@ -30,6 +33,20 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const listing = (await getListingBySlug(slug)) as ListingDetail | null;
 
   if (!listing) notFound();
+
+  const session = await auth();
+  const isLoggedIn = Boolean(session?.userId);
+
+  let phoneNumber: string | null = null;
+  if (isLoggedIn && listing.seller) {
+    const supabase = await getSupabaseServer();
+    const { data: sellerProfile } = await supabase
+      .from("profile")
+      .select("phone_number")
+      .eq("id", listing.seller.id)
+      .maybeSingle();
+    phoneNumber = (sellerProfile as { phone_number: string | null } | null)?.phone_number ?? null;
+  }
 
   const similar = await getSimilarListings(listing.category?.id ?? "", listing.id, 12);
   const images = [...listing.listing_image].sort((a, b) => {
@@ -152,6 +169,12 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </div>
             </div>
           )}
+
+          <SellerContact
+            phoneNumber={phoneNumber}
+            isLoggedIn={isLoggedIn}
+            signInHref={`/sign-in?redirect_url=/listings/${slug}`}
+          />
         </aside>
       </div>
     </div>

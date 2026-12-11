@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, MapPin, Calendar } from "lucide-react";
+import { auth } from "@clerk/nextjs/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getSellerListings } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
+import { SellerContact } from "@/components/seller-contact";
 import type { ListingSummary } from "@/types/search.types";
 import type { Profile } from "@/types/auth.types";
 import styles from "./page.module.css";
@@ -21,6 +23,10 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
 
   if (!seller) notFound();
   const profile = seller as Profile;
+
+  const session = await auth();
+  const isLoggedIn = Boolean(session?.userId);
+  const phoneNumber = isLoggedIn ? profile.phone_number : null;
 
   const { data: business } = await supabase
     .from("business_profile")
@@ -69,6 +75,12 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
           </div>
         </div>
       </div>
+
+      <SellerContact
+        phoneNumber={phoneNumber}
+        isLoggedIn={isLoggedIn}
+        signInHref={`/sign-in?redirect_url=/sellers/${profileId}`}
+      />
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>
