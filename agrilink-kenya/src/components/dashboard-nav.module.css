@@ -1,0 +1,104 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.sidebarAdmin {
+  border-color: var(--color-primary-deep);
+  border-width: 2px;
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+    top: var(--space-6);
+    align-self: start;
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brandMark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-gold);
+  flex-shrink: 0;
+}
+
+.heading {
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.navLink:hover {
+  background-color: var(--color-ivory);
+  color: var(--color-primary-deep);
+  text-decoration: none;
+}
+
+.navLinkActive {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 600;
+}
+
+.navLinkActive:hover {
+  background-color: var(--color-primary-deep);
+  color: var(--color-surface);
+}
+
+.navIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.backLink {
+  margin-top: auto;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-metadata);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-top: 1px solid var(--color-border);
+  transition: color var(--transition-fast);
+}
+
+.backLink:hover {
+  color: var(--color-primary-deep);
+  text-decoration: none;
+}

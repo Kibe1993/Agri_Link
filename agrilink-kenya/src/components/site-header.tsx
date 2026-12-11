@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Search, Sprout } from "lucide-react";
+import { Menu, Search, Leaf } from "lucide-react";
 import { useAuth, UserButton } from "@clerk/nextjs";
 import { MobileNav } from "./mobile-nav";
 import styles from "./site-header.module.css";
@@ -21,7 +21,9 @@ export function SiteHeader() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label="Agrilink Kenya home">
-          <Sprout className={styles.brandIcon} aria-hidden="true" />
+          <span className={styles.brandMark} aria-hidden="true">
+            <Leaf className={styles.brandIcon} />
+          </span>
           <span className={styles.brandName}>Agrilink</span>
         </Link>
 
@@ -36,10 +38,11 @@ export function SiteHeader() {
         <div className={styles.actions}>
           <Link
             href="/marketplace"
-            className={styles.iconButton}
+            className={styles.searchButton}
             aria-label="Search marketplace"
           >
-            <Search aria-hidden="true" />
+            <Search className={styles.searchIcon} aria-hidden="true" />
+            <span className={styles.searchLabel}>Search</span>
           </Link>
           {isSignedIn ? (
             <UserButton />
@@ -49,7 +52,7 @@ export function SiteHeader() {
             </Link>
           )}
           <Link href="/dashboard/seller/listings/new" className={styles.sellButton}>
-            Sell
+            Sell on AgriLink
           </Link>
           <button
             type="button"

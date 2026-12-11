@@ -35,18 +35,21 @@ h4,
 h5,
 h6 {
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--line-height-tight);
-  color: var(--color-primary-deep);
+  color: var(--color-primary);
   margin: 0 0 var(--space-4);
+  letter-spacing: -0.01em;
 }
 
 h1 {
   font-size: var(--text-page-heading);
 }
+
 h2 {
   font-size: var(--text-section-heading);
 }
+
 h3 {
   font-size: var(--text-card-heading);
 }
@@ -59,6 +62,7 @@ a {
   color: var(--color-primary);
   text-decoration: none;
 }
+
 a:hover {
   text-decoration: underline;
 }
@@ -77,8 +81,18 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-secondary);
+  outline: 2px solid var(--color-leaf);
   outline-offset: 2px;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

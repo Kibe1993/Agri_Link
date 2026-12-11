@@ -1,8 +1,8 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-4) 0;
+  gap: var(--space-8);
+  padding: var(--space-6) 0;
 }
 
 .title {
@@ -11,6 +11,7 @@
   font-weight: 700;
   color: var(--color-primary-deep);
   margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .stats {
@@ -19,7 +20,7 @@
   gap: var(--space-4);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -39,14 +40,22 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-fast);
+}
+
+.statCard:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .statIcon {
-  width: 24px;
-  height: 24px;
-  color: var(--color-secondary);
+  width: 40px;
+  height: 40px;
+  color: var(--color-primary);
+  background-color: var(--color-sage);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
   flex-shrink: 0;
+  box-sizing: content-box;
 }
 
 .statValue {
@@ -56,19 +65,23 @@
   color: var(--color-primary-deep);
   margin: 0;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .statLabel {
   font-size: var(--text-body-sm);
   color: var(--color-text-secondary);
   margin: 0;
+  margin-top: var(--space-1);
 }
 
 .note {
   font-size: var(--text-body-sm);
   color: var(--color-text-secondary);
-  background-color: var(--color-secondary-light);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  background-color: var(--color-sage);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
   margin: 0;
+  line-height: var(--line-height-relaxed);
+  border-left: 3px solid var(--color-secondary);
 }

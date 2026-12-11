@@ -1,11 +1,16 @@
 .page {
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6) 0;
 }
 
 .header {
-  margin-bottom: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .title {
@@ -13,7 +18,8 @@
   font-size: var(--text-page-heading);
   font-weight: 700;
   color: var(--color-primary-deep);
-  margin: 0 0 var(--space-2) 0;
+  margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
@@ -26,9 +32,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-12);
+  padding: var(--space-16);
   background-color: var(--color-ivory);
   border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
 }
 
@@ -42,10 +49,15 @@
   display: grid;
   grid-template-columns: 120px 1fr;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-5);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  transition: box-shadow var(--transition-fast);
+}
+
+.queueItem:hover {
+  box-shadow: var(--shadow-md);
 }
 
 @media (min-width: 1024px) {
@@ -101,6 +113,7 @@
   font-size: var(--text-metadata);
   color: var(--color-text-secondary);
   margin: 0;
+  font-family: ui-monospace, monospace;
 }
 
 .itemDesc {
@@ -127,12 +140,20 @@
 .rejectButton,
 .correctionsButton,
 .suspendButton {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   font-size: var(--text-body-sm);
   font-weight: 600;
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
+  transition: opacity var(--transition-fast);
+}
+
+.approveButton:hover,
+.rejectButton:hover,
+.correctionsButton:hover,
+.suspendButton:hover {
+  opacity: 0.85;
 }
 
 .approveButton {
@@ -146,7 +167,7 @@
 }
 
 .correctionsButton {
-  background-color: var(--color-warning);
+  background-color: var(--color-gold);
   color: var(--color-surface);
 }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Star, MapPin } from "lucide-react";
+import { Star, MapPin, ShieldCheck } from "lucide-react";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./listing-card.module.css";
 
@@ -26,25 +26,30 @@ export function ListingCard({ listing }: Props) {
         )}
         {listing.is_featured && (
           <span className={styles.featuredBadge}>
-            <Star className={styles.starIcon} />
-            Sponsored
+            <Star className={styles.starIcon} aria-hidden="true" />
+            Featured
           </span>
         )}
       </div>
       <div className={styles.content}>
-        <h3 className={styles.title}>{listing.title}</h3>
-        <p className={styles.price}>
-          KES {listing.price.toLocaleString()}
-          {listing.price_unit && <span className={styles.priceUnit}> {listing.price_unit}</span>}
-        </p>
-        <div className={styles.meta}>
+        <div className={styles.metaRow}>
           <span className={styles.category}>{listing.category_name}</span>
           {listing.county_name && (
             <span className={styles.location}>
-              <MapPin className={styles.locationIcon} />
+              <MapPin className={styles.locationIcon} aria-hidden="true" />
               {listing.county_name}
             </span>
           )}
+        </div>
+        <h3 className={styles.title}>{listing.title}</h3>
+        <div className={styles.priceRow}>
+          <p className={styles.price}>
+            KES {listing.price.toLocaleString()}
+            {listing.price_unit && <span className={styles.priceUnit}> {listing.price_unit}</span>}
+          </p>
+          <span className={styles.verified}>
+            <ShieldCheck className={styles.verifiedIcon} aria-hidden="true" />
+          </span>
         </div>
       </div>
     </Link>

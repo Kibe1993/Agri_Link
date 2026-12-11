@@ -1,14 +1,14 @@
 .footer {
-  background-color: var(--color-primary-deep);
+  background-color: var(--color-primary);
   color: var(--color-ivory);
-  padding: var(--space-10) var(--container-pad) var(--space-4);
-  margin-top: var(--space-12);
+  padding: var(--space-12) var(--container-pad) var(--space-6);
+  margin-top: var(--space-16);
 }
 
 .inner {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-10);
   max-width: var(--container-max);
   margin: 0 auto;
 }
@@ -16,28 +16,52 @@
 .brandBlock {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--color-ivory);
+}
+
+.brandIcon {
+  width: 16px;
+  height: 16px;
 }
 
 .brandName {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   color: var(--color-surface);
+  letter-spacing: -0.02em;
 }
 
 .brandTagline {
   color: var(--color-ivory);
-  opacity: 0.85;
+  opacity: 0.75;
   font-size: var(--text-body-sm);
   margin: 0;
-  max-width: 32ch;
+  max-width: 36ch;
+  line-height: var(--line-height-relaxed);
 }
 
 .linkGrid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-6);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8) var(--space-6);
 }
 
 .linkColumn {
@@ -48,12 +72,12 @@
 
 .columnTitle {
   font-family: var(--font-heading);
-  font-size: var(--text-body-sm);
+  font-size: var(--text-metadata);
   font-weight: 600;
   color: var(--color-surface);
-  margin: 0 0 var(--space-1);
+  margin: 0 0 var(--space-2);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
 
 .linkList {
@@ -67,21 +91,22 @@
 
 .footerLink {
   color: var(--color-ivory);
-  opacity: 0.85;
+  opacity: 0.7;
   font-size: var(--text-body-sm);
   text-decoration: none;
+  transition: opacity var(--transition-fast);
 }
 
 .footerLink:hover {
   opacity: 1;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .bottomBar {
   max-width: var(--container-max);
-  margin: var(--space-8) auto 0;
+  margin: var(--space-10) auto 0;
   padding-top: var(--space-4);
-  border-top: 1px solid rgba(248, 247, 240, 0.15);
+  border-top: 1px solid rgba(245, 241, 231, 0.12);
   display: flex;
   justify-content: center;
 }
@@ -89,7 +114,7 @@
 .copyright {
   font-size: var(--text-metadata);
   color: var(--color-ivory);
-  opacity: 0.75;
+  opacity: 0.6;
 }
 
 @media (min-width: 768px) {
@@ -99,7 +124,7 @@
     align-items: flex-start;
   }
   .linkGrid {
-    grid-template-columns: repeat(3, auto);
-    gap: var(--space-12);
+    grid-template-columns: repeat(5, auto);
+    gap: var(--space-10);
   }
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Leaf } from "lucide-react";
 import styles from "./site-footer.module.css";
 
 const FOOTER_SECTIONS = [
@@ -7,16 +8,25 @@ const FOOTER_SECTIONS = [
     links: [
       { href: "/marketplace", label: "Browse all" },
       { href: "/buyer-requests", label: "Buyer requests" },
-      { href: "/dashboard/seller/listings/new", label: "List a product" },
+      { href: "/marketplace?category=livestock", label: "Livestock" },
+      { href: "/marketplace?category=crops", label: "Crops & produce" },
     ],
   },
   {
-    title: "Learn",
+    title: "For sellers",
     links: [
-      { href: "/how-it-works", label: "How it works" },
-      { href: "/safety", label: "Safety guidelines" },
+      { href: "/dashboard/seller/listings/new", label: "List a product" },
+      { href: "/dashboard/seller", label: "Seller dashboard" },
       { href: "/pricing", label: "Pricing" },
-      { href: "/help", label: "Help centre" },
+      { href: "/how-it-works", label: "How it works" },
+    ],
+  },
+  {
+    title: "For buyers",
+    links: [
+      { href: "/buyer-requests", label: "Post a buyer request" },
+      { href: "/dashboard/buyer", label: "Buyer dashboard" },
+      { href: "/safety", label: "Safety guidelines" },
     ],
   },
   {
@@ -24,8 +34,14 @@ const FOOTER_SECTIONS = [
     links: [
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
-      { href: "/terms", label: "Terms" },
-      { href: "/privacy", label: "Privacy" },
+      { href: "/help", label: "Help centre" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/terms", label: "Terms of service" },
+      { href: "/privacy", label: "Privacy policy" },
     ],
   },
 ] as const;
@@ -35,9 +51,14 @@ export function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandBlock}>
-          <span className={styles.brandName}>Agrilink Kenya</span>
+          <div className={styles.brandRow}>
+            <span className={styles.brandMark} aria-hidden="true">
+              <Leaf className={styles.brandIcon} />
+            </span>
+            <span className={styles.brandName}>Agrilink Kenya</span>
+          </div>
           <p className={styles.brandTagline}>
-            Connecting farmers, traders and buyers across Kenya.
+            Where agriculture meets opportunity. Connecting farmers, traders and buyers across all 47 counties.
           </p>
         </div>
         <nav className={styles.linkGrid} aria-label="Footer">

@@ -1,8 +1,8 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-4) 0;
+  gap: var(--space-8);
+  padding: var(--space-6) 0;
 }
 
 .title {
@@ -11,12 +11,17 @@
   font-weight: 700;
   color: var(--color-primary-deep);
   margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .empty {
   color: var(--color-text-secondary);
   font-size: var(--text-body-sm);
   margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+  background-color: var(--color-ivory);
+  border-radius: var(--radius-lg);
 }
 
 .tableWrap {
@@ -35,8 +40,11 @@
 
 .table th {
   text-align: left;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
   font-weight: 600;
+  font-size: var(--text-metadata);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--color-text-secondary);
   background-color: var(--color-ivory);
   border-bottom: 1px solid var(--color-border);
@@ -44,13 +52,17 @@
 }
 
 .table td {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
 }
 
 .table tbody tr:last-child td {
   border-bottom: none;
+}
+
+.table tbody tr:hover {
+  background-color: var(--color-ivory);
 }
 
 .reference {
@@ -66,6 +78,7 @@
 }
 
 .link:hover {
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
@@ -74,9 +87,9 @@
   font-size: var(--text-metadata);
   font-weight: 600;
   text-transform: capitalize;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background-color: var(--color-secondary-light);
-  color: var(--color-secondary);
+  background-color: var(--color-sage);
+  color: var(--color-primary);
   white-space: nowrap;
 }

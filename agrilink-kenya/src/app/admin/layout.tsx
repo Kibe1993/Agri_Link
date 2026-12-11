@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag } from "lucide-react";
+import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
 import styles from "./layout.module.css";
 
 export const dynamic = "force-dynamic";
 
-const navItems = [
+const navItems: NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/listings", label: "Listings", icon: ListPlus },
@@ -26,20 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <h1 className={styles.heading}>Administration</h1>
-        <nav className={styles.nav}>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link key={item.href} href={item.href} className={styles.navLink}>
-                <Icon className={styles.navIcon} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
+      <DashboardNav items={navItems} heading="Administration" variant="admin" />
       <div className={styles.content}>{children}</div>
     </div>
   );

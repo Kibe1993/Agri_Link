@@ -1,20 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, DM_Sans } from "next/font/google";
+import { DM_Sans, Inter, Newsreader } from "next/font/google";
 import { Providers } from "./providers";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-manrope",
-});
-
 const dmSans = DM_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-dm-sans",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-newsreader",
 });
 
 export const metadata: Metadata = {
@@ -23,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s · Agrilink Kenya",
   },
   description:
-    "Connect with farmers, traders, buyers and agricultural businesses across Kenya. List and discover agricultural products directly.",
+    "Where agriculture meets opportunity. Discover agricultural products, connect with trusted sellers and find buyers across Kenya.",
   applicationName: "Agrilink Kenya",
   manifest: "/manifest.json",
   icons: {
@@ -33,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#174C3C",
+  themeColor: "#173F32",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -41,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${dmSans.variable}`}>
+    <html lang="en" className={`${dmSans.variable} ${inter.variable} ${newsreader.variable}`}>
       <body>
         <Providers>
           <div className="app-shell">

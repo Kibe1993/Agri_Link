@@ -1,8 +1,8 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-4) 0;
+  gap: var(--space-8);
+  padding: var(--space-6) 0;
 }
 
 .title {
@@ -11,8 +11,10 @@
   font-weight: 700;
   color: var(--color-primary-deep);
   margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
   color: var(--color-text-secondary);
+  font-size: var(--text-body);
 }

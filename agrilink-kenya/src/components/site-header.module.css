@@ -4,7 +4,6 @@
   z-index: var(--z-header);
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
 }
 
 .inner {
@@ -14,39 +13,50 @@
   max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-3) var(--container-pad);
-  min-height: 56px;
+  min-height: 64px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-primary-deep);
+  color: var(--color-primary);
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: 1.25rem;
   text-decoration: none;
+  letter-spacing: -0.02em;
 }
 
 .brand:hover {
   text-decoration: none;
 }
 
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
 .brandIcon {
-  width: 24px;
-  height: 24px;
-  color: var(--color-primary);
+  width: 18px;
+  height: 18px;
 }
 
 .brandName {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .desktopNav {
   display: none;
   align-items: center;
-  gap: var(--space-5);
-  margin-left: var(--space-4);
+  gap: var(--space-6);
+  margin-left: var(--space-6);
 }
 
 .navLink {
@@ -54,6 +64,7 @@
   font-size: var(--text-body-sm);
   font-weight: 500;
   text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
 .navLink:hover {
@@ -64,26 +75,38 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin-left: auto;
 }
 
-.iconButton {
-  display: inline-flex;
+.searchButton {
+  display: none;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  background-color: var(--color-ivory);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  color: var(--color-text);
-  background: transparent;
-  border: 1px solid transparent;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.searchButton:hover {
+  border-color: var(--color-leaf);
+  color: var(--color-primary);
   text-decoration: none;
 }
 
-.iconButton:hover {
-  background-color: var(--color-secondary-light);
-  text-decoration: none;
+.searchIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.searchLabel {
+  font-size: var(--text-body-sm);
 }
 
 .signInLink {
@@ -94,15 +117,16 @@
   font-size: var(--text-body-sm);
   text-decoration: none;
   border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
 }
 
 .signInLink:hover {
-  background-color: var(--color-secondary-light);
+  background-color: var(--color-sage);
   text-decoration: none;
 }
 
 .sellButton {
-  display: inline-flex;
+  display: none;
   align-items: center;
   padding: var(--space-2) var(--space-4);
   background-color: var(--color-primary);
@@ -112,6 +136,7 @@
   text-decoration: none;
   border-radius: var(--radius-md);
   white-space: nowrap;
+  transition: background-color var(--transition-fast);
 }
 
 .sellButton:hover {
@@ -132,7 +157,7 @@
 }
 
 .menuButton:hover {
-  background-color: var(--color-secondary-light);
+  background-color: var(--color-sage);
 }
 
 @media (min-width: 768px) {
@@ -143,7 +168,17 @@
     display: inline-flex;
     align-items: center;
   }
+  .sellButton {
+    display: inline-flex;
+    align-items: center;
+  }
   .menuButton {
     display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .searchButton {
+    display: inline-flex;
   }
 }
