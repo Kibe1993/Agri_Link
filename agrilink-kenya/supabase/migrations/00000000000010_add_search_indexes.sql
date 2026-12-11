@@ -7,4 +7,4 @@ alter table listing add column if not exists search_vector tsvector
   ) stored;
 
 create index if not exists idx_listing_search_vector on listing using gin (search_vector);
-create index if not exists idx_listing_title_trigram on listing using gin (title gin_trgm_ops);
+create index if not exists idx_listing_title_trigram on listing using gin (title extensions.gin_trgm_ops);
