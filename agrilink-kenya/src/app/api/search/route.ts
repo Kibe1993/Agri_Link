@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { searchListings } from "@/services/search.service";
+import { searchListings, SearchError } from "@/services/search.service";
 import { searchParamsSchema } from "@/schemas/search.schema";
 
 export async function GET(request: NextRequest) {
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const parsed = searchParamsSchema.safeParse(params);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.issues },
+      { ok: false, error: { code: "validation.failed", message: "Invalid search parameters", details: parsed.error.issues } },
       { status: 422 },
     );
   }
@@ -33,9 +33,17 @@ export async function GET(request: NextRequest) {
       page: parsed.data.page,
       pageSize: parsed.data.pageSize,
     });
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json({ ok: true, data: result }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Search failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (error instanceof SearchError) {
+      return NextResponse.json(
+        { ok: false, error: { code: "search.failed", message: "Search is taking longer than expected." } },
+        { status: 500 },
+      );
+    }
+    return NextResponse.json(
+      { ok: false, error: { code: "search.failed", message: "Search is taking longer than expected." } },
+      { status: 500 },
+    );
   }
 }

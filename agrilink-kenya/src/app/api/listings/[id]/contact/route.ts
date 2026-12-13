@@ -1,12 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { recordContactEvent } from "@/services/favorite.service";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { createHash } from "crypto";
 import { z } from "zod";
 
 const contactSchema = z.object({
   contact_method: z.enum(["telephone", "whatsapp"]),
-  visitor_identifier: z.string().min(1).max(200),
 });
+
+function computeVisitorKey(request: NextRequest): string {
+  const ip = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
+  const userAgent = request.headers.get("user-agent") ?? "unknown";
+  return createHash("sha256").update(`${ip}:${userAgent}`).digest("hex");
+}
 
 export async function POST(
   request: NextRequest,
@@ -30,9 +37,32 @@ export async function POST(
   }
 
   try {
+    const supabase = await getSupabaseServiceRole();
+    const { data: listing } = await supabase
+      .from("listing")
+      .select("contact_preferences")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!listing) {
+      return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+    }
+
+    const preferences = (listing as { contact_preferences: Record<string, boolean> }).contact_preferences;
+    if (!preferences[parsed.data.contact_method]) {
+      return NextResponse.json({ error: "Seller has not enabled this contact method" }, { status: 403 });
+    }
+
     const session = await getSession();
-    const buyerProfileId = session?.profile?.id;
-    await recordContactEvent(id, parsed.data.contact_method, parsed.data.visitor_identifier, buyerProfileId);
+    const buyerProfileId = session?.profile?.id ?? null;
+    const visitorKey = computeVisitorKey(request);
+
+    await recordContactEvent({
+      listingId: id,
+      contactMethod: parsed.data.contact_method,
+      visitorKey,
+      buyerProfileId,
+    });
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to record contact event";

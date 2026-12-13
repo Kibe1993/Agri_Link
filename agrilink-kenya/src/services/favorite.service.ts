@@ -1,9 +1,10 @@
-import { getSupabaseServer, getSupabaseServiceRole } from "@/lib/supabase/server";
-import type { Favorite, ContactEvent, ListingView } from "@/types/buyer-request.types";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import type { Favorite, ContactEvent } from "@/types/buyer-request.types";
 import type { ListingSummary } from "@/types/search.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
-import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { AuthorizationError } from "@/types/auth.types";
 
 type FavoriteInsert = Database["public"]["Tables"]["favorite"]["Insert"];
 type ContactEventInsert = Database["public"]["Tables"]["contact_event"]["Insert"];
@@ -11,7 +12,7 @@ type ListingViewInsert = Database["public"]["Tables"]["listing_view"]["Insert"];
 
 export async function addFavorite(session: Session, listingId: string): Promise<Favorite> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const insertValue: FavoriteInsert = {
     profile_id: session.profile.id,
@@ -30,7 +31,7 @@ export async function addFavorite(session: Session, listingId: string): Promise<
 
 export async function removeFavorite(session: Session, listingId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { error } = await supabase
     .from("favorite")
@@ -43,7 +44,7 @@ export async function removeFavorite(session: Session, listingId: string): Promi
 
 export async function getFavorites(session: Session): Promise<Favorite[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("favorite")
     .select("*")
@@ -54,7 +55,7 @@ export async function getFavorites(session: Session): Promise<Favorite[]> {
 
 export async function isFavorited(session: Session, listingId: string): Promise<boolean> {
   if (!session.profile) return false;
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("favorite")
     .select("id")
@@ -64,23 +65,27 @@ export async function isFavorited(session: Session, listingId: string): Promise<
   return !!data;
 }
 
-export async function recordContactEvent(
-  listingId: string,
-  contactMethod: "telephone" | "whatsapp",
-  visitorIdentifier: string,
-  buyerProfileId?: string,
-): Promise<void> {
+export async function recordContactEvent(input: {
+  listingId: string;
+  contactMethod: "telephone" | "whatsapp";
+  visitorKey: string;
+  buyerProfileId?: string | null;
+}): Promise<void> {
   const supabase = await getSupabaseServiceRole();
 
   const insertValue: ContactEventInsert = {
-    listing_id: listingId,
-    buyer_profile_id: buyerProfileId ?? null,
-    contact_method: contactMethod,
-    visitor_identifier: visitorIdentifier,
+    listing_id: input.listingId,
+    buyer_profile_id: input.buyerProfileId ?? null,
+    contact_method: input.contactMethod,
+    visitor_identifier: input.visitorKey,
+    visitor_key: input.visitorKey,
   };
 
   const { error } = await supabase.from("contact_event").insert(insertValue);
-  if (error) throw new Error(`Failed to record contact event: ${error.message}`);
+  if (error) {
+    if (error.code === "23505") return;
+    throw new Error(`Failed to record contact event: ${error.message}`);
+  }
 }
 
 export async function recordListingView(
@@ -109,22 +114,12 @@ export async function recordListingView(
   const { error } = await supabase.from("listing_view").insert(insertValue);
   if (error) return;
 
-  const { data: current } = await supabase
-    .from("listing")
-    .select("views_count")
-    .eq("id", listingId)
-    .maybeSingle();
-  if (current) {
-    await supabase
-      .from("listing")
-      .update({ views_count: (current.views_count ?? 0) + 1 })
-      .eq("id", listingId);
-  }
+  await supabase.rpc("increment_listing_views", { p_listing_id: listingId });
 }
 
 export async function getContactEvents(session: Session, listingId: string): Promise<ContactEvent[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: listing } = await supabase
     .from("listing")
@@ -146,7 +141,7 @@ export async function getContactEvents(session: Session, listingId: string): Pro
 }
 export async function getSavedListings(session: Session): Promise<ListingSummary[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data } = await supabase
     .from("favorite")
@@ -217,7 +212,7 @@ export type ContactedSeller = {
 
 export async function getContactedSellers(session: Session): Promise<ContactedSeller[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data } = await supabase
     .from("contact_event")

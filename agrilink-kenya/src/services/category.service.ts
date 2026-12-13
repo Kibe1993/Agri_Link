@@ -1,9 +1,14 @@
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { writeAuditLog } from "@/services/audit.service";
+import { requirePermission } from "@/lib/permissions";
 import type { Category, CategoryAttribute, CategoryWithAttributes, CategoryTreeNode } from "@/types/category.types";
+import type { Session } from "@/types/auth.types";
 import { NotFoundError } from "@/types/auth.types";
+import { z } from "zod";
 
 export async function getCategoryTree(): Promise<CategoryTreeNode[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data, error } = await supabase
     .from("category")
     .select("*")
@@ -46,7 +51,7 @@ function buildTree(
 }
 
 export async function getCategoryWithAttributes(categoryId: string): Promise<CategoryWithAttributes> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
 
   const { data: category, error: catError } = await supabase
     .from("category")
@@ -72,7 +77,7 @@ export async function getCategoryWithAttributes(categoryId: string): Promise<Cat
 }
 
 export async function getCategoryBySlug(slug: string): Promise<CategoryWithAttributes | null> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
 
   const { data: category, error: catError } = await supabase
     .from("category")
@@ -98,7 +103,7 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryWithAttri
 }
 
 export async function getCategoryById(categoryId: string): Promise<Category | null> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data } = await supabase
     .from("category")
     .select("*")
@@ -108,7 +113,7 @@ export async function getCategoryById(categoryId: string): Promise<Category | nu
 }
 
 export async function getSubcategories(parentId: string): Promise<Category[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data } = await supabase
     .from("category")
     .select("*")
@@ -117,4 +122,141 @@ export async function getSubcategories(parentId: string): Promise<Category[]> {
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
   return (data as Category[] | null) ?? [];
+}
+
+const createCategorySchema = z.object({
+  name: z.string().min(1).max(100),
+  slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/),
+  description: z.string().max(500).optional(),
+  parent_id: z.string().uuid().optional(),
+  image_url: z.string().url().optional(),
+  sort_order: z.number().int().min(0).optional(),
+});
+
+const updateCategorySchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).nullable().optional(),
+  image_url: z.string().url().nullable().optional(),
+  sort_order: z.number().int().min(0).optional(),
+  is_active: z.boolean().optional(),
+});
+
+export async function createCategory(
+  session: Session,
+  input: z.infer<typeof createCategorySchema>,
+): Promise<Category> {
+  requirePermission(session, "admin:pricing:update");
+
+  const parsed = createCategorySchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(`Invalid category: ${parsed.error.message}`);
+  }
+
+  const supabase = await getSupabaseServiceRole();
+  const { data, error } = await supabase
+    .from("category")
+    .insert({
+      name: parsed.data.name,
+      slug: parsed.data.slug,
+      description: parsed.data.description ?? null,
+      parent_id: parsed.data.parent_id ?? null,
+      image_url: parsed.data.image_url ?? null,
+      sort_order: parsed.data.sort_order ?? 0,
+      is_active: true,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to create category: ${error?.message ?? "unknown"}`);
+  }
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "category_create",
+    entity_type: "category",
+    entity_id: (data as Category).id,
+    after: { name: parsed.data.name, slug: parsed.data.slug },
+  });
+
+  return data as Category;
+}
+
+export async function updateCategory(
+  session: Session,
+  categoryId: string,
+  input: z.infer<typeof updateCategorySchema>,
+): Promise<Category> {
+  requirePermission(session, "admin:pricing:update");
+
+  const parsed = updateCategorySchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(`Invalid category update: ${parsed.error.message}`);
+  }
+
+  const supabase = await getSupabaseServiceRole();
+
+  const { data: existing } = await supabase
+    .from("category")
+    .select("*")
+    .eq("id", categoryId)
+    .maybeSingle();
+
+  if (!existing) throw new NotFoundError("Category not found");
+  const previous = existing as Category;
+
+  const { data, error } = await supabase
+    .from("category")
+    .update(parsed.data)
+    .eq("id", categoryId)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to update category: ${error?.message ?? "unknown"}`);
+  }
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "category_update",
+    entity_type: "category",
+    entity_id: categoryId,
+    before: { name: previous.name, is_active: previous.is_active },
+    after: parsed.data,
+  });
+
+  return data as Category;
+}
+
+export async function deactivateCategory(
+  session: Session,
+  categoryId: string,
+): Promise<void> {
+  requirePermission(session, "admin:pricing:update");
+  const supabase = await getSupabaseServiceRole();
+
+  const { data: existing } = await supabase
+    .from("category")
+    .select("*")
+    .eq("id", categoryId)
+    .maybeSingle();
+
+  if (!existing) throw new NotFoundError("Category not found");
+  const previous = existing as Category;
+
+  const { error } = await supabase
+    .from("category")
+    .update({ is_active: false })
+    .eq("id", categoryId);
+
+  if (error) throw new Error(`Failed to deactivate category: ${error.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "category_deactivate",
+    entity_type: "category",
+    entity_id: categoryId,
+    before: { is_active: previous.is_active },
+    after: { is_active: false },
+  });
 }

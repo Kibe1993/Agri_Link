@@ -1,4 +1,6 @@
-import { getSupabaseServiceRole, getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabasePublic } from "@/lib/supabase/public";
 import { onboardingSchema, profileUpdateSchema, businessProfileUpdateSchema } from "@/schemas/profile.schema";
 import type { OnboardingInput, ProfileUpdateInput, BusinessProfileUpdateInput } from "@/schemas/profile.schema";
 import type { Profile, BusinessProfile, UserCapability, County } from "@/types/auth.types";
@@ -48,7 +50,7 @@ export async function completeOnboarding(
   input: OnboardingInput,
 ): Promise<Profile> {
   const parsed = onboardingSchema.parse(input);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const isBusiness = parsed.account_type === "business";
   if (isBusiness && !parsed.business) {
@@ -110,7 +112,7 @@ export async function updateProfile(
   input: ProfileUpdateInput,
 ): Promise<Profile> {
   const parsed = profileUpdateSchema.parse(input);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const updateValue: ProfileUpdate = parsed;
 
@@ -130,7 +132,7 @@ export async function updateBusinessProfile(
   input: BusinessProfileUpdateInput,
 ): Promise<BusinessProfile> {
   const parsed = businessProfileUpdateSchema.parse(input);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const businessValue: BusinessInsert = { profile_id: profileId, ...parsed };
   const { data, error } = await supabase
@@ -144,7 +146,7 @@ export async function updateBusinessProfile(
 }
 
 export async function getProfileByClerkId(clerkUserId: string): Promise<Profile | null> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("profile")
     .select("*")
@@ -154,7 +156,7 @@ export async function getProfileByClerkId(clerkUserId: string): Promise<Profile 
 }
 
 export async function getCapabilities(profileId: string): Promise<UserCapability[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("user_capability")
     .select("*")
@@ -163,7 +165,7 @@ export async function getCapabilities(profileId: string): Promise<UserCapability
 }
 
 export async function getBusinessProfile(profileId: string): Promise<BusinessProfile | null> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("business_profile")
     .select("*")
@@ -173,7 +175,7 @@ export async function getBusinessProfile(profileId: string): Promise<BusinessPro
 }
 
 export async function getCounties(): Promise<County[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data } = await supabase.from("county").select("*").order("name");
   return (data as County[] | null) ?? [];
 }

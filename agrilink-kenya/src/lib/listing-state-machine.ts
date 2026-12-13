@@ -2,14 +2,16 @@ import type { ListingStatus } from "@/types/listing.types";
 
 const VALID_TRANSITIONS: Record<ListingStatus, ListingStatus[]> = {
   draft: ["awaiting_payment", "suspended"],
-  awaiting_payment: ["payment_processing", "draft", "suspended"],
-  payment_processing: ["pending_review", "active", "draft", "suspended"],
-  pending_review: ["active", "rejected", "draft", "suspended"],
-  active: ["sold", "expired", "suspended", "draft"],
+  awaiting_payment: ["payment_processing", "pending_review", "draft", "suspended"],
+  payment_processing: ["pending_review", "active", "awaiting_payment", "suspended"],
+  pending_review: ["active", "rejected", "corrections_requested", "suspended"],
+  corrections_requested: ["draft", "suspended"],
+  active: ["sold", "expired", "suspended", "paused"],
   rejected: ["draft", "suspended"],
-  sold: ["draft"],
-  expired: ["draft", "suspended"],
-  suspended: ["draft", "active"],
+  sold: [],
+  expired: ["awaiting_payment", "suspended"],
+  paused: ["active", "suspended"],
+  suspended: ["active", "draft", "paused"],
 };
 
 export function canTransition(from: ListingStatus, to: ListingStatus): boolean {

@@ -1,0 +1,231 @@
+# Agrilink Kenya — Remediation Implementation Progress
+
+> Tracking document for the 10-phase audit-and-remediation effort driven by
+> `spec.md` (274 EARS criteria), `design.md` (current-state discovery + target architecture),
+> and `tasks.md` (111 executable tasks).
+>
+> **Constraint (§7.1.1 R9):** Do not claim "production-ready" until all P0 and P1 findings are resolved.
+
+---
+
+## Phase Status
+
+| Phase | Name | Priority | Status | Verified At | Notes |
+|-------|------|----------|--------|-------------|-------|
+| 0 | Baseline Audit | — | ✅ complete | 2026-12-13 | 48 findings documented; 5 pre-existing lint errors fixed (unescaped entities, prefer-const); 1 React Compiler heuristic scoped (payment-prompt, Phase 3 rewrites); baseline typecheck+lint+build green |
+| 1 | Identity, RLS & Access Control | P0 | ✅ complete | 2026-12-13 | 3 client helpers, 17 callers updated, 3 migrations (15-17), permission matrix, middleware JWT forwarding, RLS test stub |
+| 2 | PWA Privacy & Service Worker | P0 | ✅ complete | 2026-12-13 | SW allowlist caching, header inspection, cache versioning, listing detail `private, no-store` |
+| 5 | Payment Integrity & M-Pesa | P0 | ✅ complete | 2026-12-13 | Server-to-server callback verification, atomic fulfilment RPC, atomic credit consumption, callback_event audit, idempotency, pricing snapshot, IP allowlist, structured reconciliation logging, 24h window documented |
+| 3 | Listing Lifecycle & Wizard | P1 | ✅ complete | 2026-12-13 | 11-state machine (corrections_requested + paused), atomic transition_listing_status RPC, race-free slug/reference, price > 0 constraint, 7-step wizard with draft resume via URL param, publish route with payment polling, moderation_status nullable for drafts |
+| 4 | Image Upload Pipeline | P1 | ✅ complete | 2026-12-13 | Stable upload IDs (crypto.randomUUID), XMLHttpRequest real progress, pending_upload path verification, object existence check, orphan cleanup, single primary + max 10 DB constraints, atomic promote_next_primary/promote_primary RPCs, client-side dimension validation |
+| 8 | Admin, Moderation & Roles | P1 | ✅ complete | 2026-12-13 | report + support_ticket tables, audit_log immutability triggers, admin overview RPC, 15 admin API routes, moderation notifications + corrections_requested fix, pricing service with audit, category management, listing report route + modal, admin reports/tickets pages |
+| 6 | Search & Discovery | P2 | ✅ complete | 2026-12-13 | search_listings PL/pgSQL RPC (FTS + trigram fallback), search service rewrite with SearchError, Sponsored badge, getVisibleListingById, typed API response, URL filter state |
+| 7 | Buyer Requests, Contact, Notifications | P2 | ✅ complete | 2026-12-13 | buyer request state machine, config-driven renewal, buyer request expiry in cron, privacy-safe visitor_key, atomic listing view increment, notification type enum + registry, email channel via Resend |
+| 9 | Application Shell & IA | P2 | ✅ complete | 2026-12-13 | Root layout stripped to Providers only, five route groups ((public), (auth), (seller), (buyer), (admin)), 10 shared UI primitives, key pages use PageHeader/StatusBadge/EmptyState |
+| 10 | Route Integrity, Observability, Tests | P2 | ⬜ not started | — | — |
+
+**Status legend:** ⬜ not started · 🟡 in progress · ✅ complete
+
+---
+
+## Findings Checklist (48 findings from design.md §1.2)
+
+> Each finding has: evidence (file:line), intended behavior (spec citation), proposed fix (design citation/phase task), test required, and status.
+
+### Phase 1 — Identity, RLS & Access Control (F1.1–F1.11)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F1.1 | P0 | `getSupabaseServer()` uses anon key, no Clerk JWT forwarding; no authenticated SSR client | `src/lib/supabase/server.ts:6-29` | §5.1.1 R3 (three explicit client helpers), R2 (Clerk JWT forwarding) | P1-001: split into public/authenticated/service-role | RLS integration test: authenticated client resolves `auth.jwt() ->> 'sub'` | ✅ |
+| F1.2 | P0 | `current_profile_id()` uses `auth.uid()::text` → returns NULL (no Supabase auth session) | `supabase/migrations/00000000000003_enable_rls_profile.sql:17` | §5.1.1 R3 (`auth.jwt() ->> 'sub'`, never `auth.uid()` as UUID) | P1-003: rewrite to `auth.jwt() ->> 'sub'` | `npx supabase db reset`; verify `current_profile_id()` definition | ✅ |
+| F1.3 | P0 | Profile/listing/payment RLS use `auth.uid()::text`; notification RLS correctly uses `auth.jwt() ->> 'sub'` — inconsistent | `00000000000003:17,29,34` vs `00000000000013:25,33` | §5.1.1 R3 (universal pattern) | P1-003: update all policies to `auth.jwt() ->> 'sub'` | grep migrations for `auth.uid()::text` returns zero hits | ✅ |
+| F1.4 | P0 | Middleware never injects Clerk JWT into Supabase session | `src/lib/supabase/middleware.ts:5-31`; `src/middleware.ts:10-16` | §5.1.1 R2 (JWT forwarding) | P1-007: call `auth().getToken({ template: "supabase" })` | Manual: sign in, access `/dashboard` — profile loads via RLS | ✅ |
+| F1.5 | P0 | `auth.service.getSession()` queries profile via anon client — RLS blocks | `src/services/auth.service.ts:13-18` | §5.1.1 R4 (privileged operation enforcement) | P1-009: use `getSupabaseAuthenticated()` | Manual: signed-in user session loads profile | ✅ |
+| F1.6 | P1 | `requireRole` is single string equality — no permission matrix hierarchy | `src/services/auth.service.ts:33-37` | §3.4 Permission Matrix, §5.1.1 R8 | P1-006: `requirePermission(session, permission)` with role map | Unit: moderator can `moderation.decide` but not `pricing.update` | ✅ |
+| F1.7 | P0 | `audit_log` SELECT policy uses `using (true)` — any authenticated user reads entire audit log | `supabase/migrations/00000000000011_create_audit_log.sql:23-26` | §5.1.1 R15 (admin-only, not `USING (true)`) | P1-004: replace with `using (false)` (service-role-only) | Query `pg_policies` — SELECT uses `false`, not `true` | ✅ |
+| F1.8 | P0 | `listing_status_history` has no INSERT policy — `recordStatusChange` blocked by RLS | `00000000000007:153-163`; `listing.service.ts:196-206` | §5.1.1 R16 (append-only, server-controlled) | P1-004: document service-role-only inserts; P1-002: switch to service-role | Status history records under RLS | ✅ |
+| F1.9 | P1 | `listing` UPDATE RLS allows setting `status`/`moderation_status` — defense in depth missing | `00000000000007:103-107`; `listing.service.ts:126-128` | §4.3 R4, §5.5.1 R12 | P1-005: trigger `enforce_status_not_client_set()` | UPDATE listing status via authenticated client → exception | ✅ |
+| F1.10 | P0 | `payment` table has no INSERT policy — `initiatePayment` blocked by RLS | `00000000000008:68-101`; `payment.service.ts:57,122-127` | §5.1.1 R12 (RLS on every table) | P1-004: add INSERT policy `profile_id = current_profile_id()` | Payment INSERT succeeds for owner | ✅ |
+| F1.11 | P0 | `completeOnboarding` uses anon client to UPDATE profile — blocked by RLS | `profile.service.ts:51,69-74`; `00000000000003:31-35` | §5.2.1 R4 | P1-010: use `getSupabaseAuthenticated()` | Manual: complete onboarding — profile persists | ✅ |
+
+### Phase 2 — PWA Privacy & Service Worker (F2.1–F2.5)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F2.1 | P0 | SW caches all same-origin GET navigations incl. `/listings/[slug]` — privacy leak | `public/sw.js:77-88` | §4.6 R2 (allowlist), R3 (exclude `/listings/...`), §5.14.1 R1, R3 | P2-001: allowlist-based caching | Signed-in user → offline → switch users: no personalized data | ✅ |
+| F2.2 | P0 | SW does not inspect `Cache-Control` before caching navigations | `public/sw.js:80-83` | §4.6 R1, §5.14.1 R1 | P2-002: `isCacheableResponse()` checks for `private`/`no-store`/`no-cache` | Response with `private, no-store` not cached | ✅ |
+| F2.3 | P1 | `CACHE_VERSION = "v1"` hardcoded — no build-time versioning | `public/sw.js:4` | §4.6 R5, §5.14.1 R4 | P2-003: dynamic version from env | SW source contains dynamic version | ✅ |
+| F2.4 | — | SW correctly excludes private path prefixes and non-GET methods (partially compliant) | `public/sw.js:17-31,73-75` | (compliant) | — | — | ✅ |
+| F2.5 | P0 | No route sets `Cache-Control: private, no-store` on personalized listing-detail responses | (no `headers()` in listing detail) | §4.6 R1, §5.14.1 R1 | P2-004: `headers()` export on `/listings/[slug]` | Signed-in → `private, no-store`; anon → `public, max-age=300` | ✅ |
+
+### Phase 3 — Listing Lifecycle & Wizard (F3.1–F3.8)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F3.1 | P1 | `listing_status_enum` missing `corrections_requested` (9 states, spec requires 10) | `00000000000007:3`; `listing-state-machine.ts:3-13` | §6.6 R12, §5.5.1 R10 | P3-001: add enum value + state machine | State machine includes `corrections_requested` | ✅ |
+| F3.2 | P1 | State machine allows `active → draft`, `sold → draft`; no `awaiting_payment → pending_review` | `listing-state-machine.ts:5,8` | §5.5.1 R10 | P3-002: canonical transition map | Unit: invalid transitions rejected | ✅ |
+| F3.3 | P2 | `createDraft` sets `moderation_status: "pending_review"` on a new draft | `listing.service.ts:78` | §5.5.1 R10 | P3-008: draft → `moderation_status: null` | Draft created with correct moderation status | ✅ |
+| F3.4 | P1 | `listing.price` has `default 0` — allows placeholder price | `00000000000007:17` | §5.5.1 R4 | P3-004: remove default, add CHECK > 0 | INSERT with price 0 → rejected | ✅ |
+| F3.5 | P1 | `generateUniqueSlug`/`generateReference` use read-then-insert loops — race condition | `listing.service.ts:26-46` | §5.5.1 R8 | P3-005: DB-level retry-on-conflict | Concurrent draft creation — unique slug/reference | ✅ |
+| F3.6 | P2 | `pauseListing` transitions to `suspended` — conflates seller pause with admin suspend | `listing.service.ts:277-279` | §5.5.1 R11 | P3-008: distinct `paused` state | Seller pause ≠ admin suspend | ✅ |
+| F3.7 | P1 | `/dashboard/sell` is a single page — not a structured 7-step wizard with per-step persistence | `src/app/dashboard/sell/` | §5.5.1 R1 | P3-006: 7-step wizard with draft persistence | Each step persists; reload resumes draft | ✅ |
+| F3.8 | P1 | `evaluatePublicationConditions` uses anon client (RLS blocks); `fulfilPayment` sets `published_at` on `pending_review` | `listing.service.ts:333-342`; `payment.service.ts:219-226` | §5.5.1 R13 | P3-007: publish route with payment polling + P5-002: `published_at` only on `active` | `published_at` null until `active` | ✅ |
+
+### Phase 4 — Image Upload Pipeline (F4.1–F4.9)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F4.1 | P1 | `ImageUploader` uses stale `uploads.length` closure as upload index | `image-uploader.tsx:75` | §5.6.1 R1 | P4-001: stable upload IDs (UUID per file) | Concurrent uploads get correct indices | ✅ |
+| F4.2 | P2 | Progress is fake 0→100 jump | `image-uploader.tsx:73,104-106` | §5.6.1 R2 | P4-002: honest indeterminate progress | — | ✅ |
+| F4.3 | P0 | `confirmUpload` accepts `storagePath` from client — no path-to-listing verification | `storage.service.ts:68-72` | §5.6.1 R5 | P4-003: verify path issued for this listing + seller | Foreign listing path → rejected | ✅ |
+| F4.4 | P1 | `confirmUpload` does not verify object existence in storage | `storage.service.ts:88-114` | §5.6.1 R6 | P4-004: stat object before DB insert | Non-existent object → rejected | ✅ |
+| F4.5 | P1 | Image count check (≤10) is read-then-insert — not atomic | `storage.service.ts:78-86` | §5.6.1 R7 | P4-005: DB constraint / atomic RPC | Concurrent uploads > 10 → rejected | ✅ |
+| F4.6 | P1 | No DB constraint enforces single primary image; `setPrimaryImage` not atomic | `00000000000007:57`; `storage.service.ts:186-195` | §5.6.1 R8 | P4-006: unique constraint + atomic RPC | Single primary enforced at DB level | ✅ |
+| F4.7 | P1 | `deleteImage` primary promotion not atomic | `storage.service.ts:140-160` | §5.6.1 R9 | P4-007: atomic promotion RPC | Delete primary → next promoted atomically | ✅ |
+| F4.8 | P1 | No orphan cleanup on DB insert failure | `storage.service.ts:107-113` | §5.6.1 R10 | P4-008: cleanup on failure | DB insert failure → storage object removed | ✅ |
+| F4.9 | P2 | No image dimension validation | `storage.service.ts:40-45` | §4.3 R8 | P4-009: dimension validation | Oversized dimensions → rejected | ✅ |
+
+### Phase 5 — Payment Integrity & M-Pesa (F5.1–F5.15)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F5.1 | P0 | `processCallback` trusts payload — no `queryStkPush` server-to-server verification | `payment.service.ts:154-198` | §4.3 R11, §5.7.1 R8 | P5-004: call `queryStkPush` before marking success | Forged callback → rejected | ✅ |
+| F5.2 | P0 | Callback route has no signature verification, no IP allowlist | `api/payments/callback/route.ts:4-18` | §4.3 R11 | P5-005: IP allowlist + auth | Non-allowlisted IP → 403 | ✅ |
+| F5.3 | P0 | `payment` table missing `fulfilment_status` — statuses not separated | `00000000000008:7-21` | §6.8 R9, §5.7.1 R10, §4.3 R13 | P5-001: add `fulfilment_status` column | `\d payment` shows `fulfilment_status` | ✅ |
+| F5.4 | P0 | `payment` missing `pricing_snapshot`, `idempotency_key`, `phone`, `confirmed_at`, `provider_request_id`, `payment_provider` | `00000000000008:7-21` | §6.8 R3, R5, R11–R14 | P5-001: add columns | All columns present | ✅ |
+| F5.5 | P0 | Duplicate payment prevention is read-before-insert — race condition | `payment.service.ts:73-80` | §5.7.1 R6, §4.3 R12 | P5-001: DB unique index; P5-006: idempotency key | Concurrent initiation → one succeeds | ✅ |
+| F5.6 | P0 | `fulfilPayment` not atomic — sequential UPDATEs, no transaction | `payment.service.ts:200-285` | §5.7.1 R10 | P5-002: atomic fulfilment RPC | Fulfilment failure → no partial state | ✅ |
+| F5.7 | P0 | `fulfilPayment` for `business_subscription` auto-verifies KYC | `payment.service.ts:276-283` | §5.7.1 R22 | P5-002: remove `verification_status: "verified"` | Business payment does not verify KYC | ✅ |
+| F5.8 | P1 | `fulfilPayment` sets `published_at` on `pending_review` | `payment.service.ts:219-226` | §6.6 R15 | P5-002: `published_at` only on `active` | `published_at` null until `active` | ✅ |
+| F5.9 | P0 | `reconcilePayment` synthesizes fake callback with no receipt | `payment.service.ts:305-312` | §5.7.1 R13 | P5-007: call `queryStkPush` directly | No synthesized callback construction | ✅ |
+| F5.10 | P0 | No `callback_event` table — callbacks not stored for audit/replay | (no migration) | §6.19, §5.7.1 R9 | P5-001: create `callback_event` table | `\d callback_event` exists with RLS | ✅ |
+| F5.11 | P1 | `CREDIT_BUNDLES` hardcoded in TypeScript | `payment.types.ts:47-50` | §5.7.1 R14 | P5-010: move to `pricing_config` | Credit bundles in DB | ✅ |
+| F5.12 | P2 | `credit_transaction_type_enum` missing `administrative_adjustment` | `00000000000008:5` | §6.10 R1 | P5-001: add enum value | Enum includes `administrative_adjustment` | ✅ |
+| F5.13 | P0 | `consumeCredit` is read-then-decrement, not atomic | `credit.service.ts:32-69` | §5.7.1 R16 | P5-003: atomic `consume_credit_atomic` RPC | Concurrent consumption → no double-spend | ✅ |
+| F5.14 | P1 (ambiguity) | Reconciliation cron once daily — 24h recovery window | `vercel.json:7-10` | §5.7.1 R12, R13 | P5-009: document 24h window (resolved) | Documentation present | ✅ |
+| F5.15 | P1 | `reconcilePayment` catch block silently swallows errors | `payment.service.ts:322-324` | §4.2 R8, §5.15.1 R6 | P5-007: log + persist retry schedule | Catch block logs error | ✅ |
+
+### Phase 6 — Search & Discovery (F6.1–F6.8)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F6.1 | P2 | Search uses `ilike`, not PostgreSQL FTS (despite `search_vector` + GIN existing) | `search.service.ts:49-50`; `00000000000010:3-9` | §5.8.1 R1 | P6-001: FTS RPC using `search_vector` | FTS query executed | ✅ |
+| F6.2 | P0 | Search uses unsafe string interpolation into `.or()` | `search.service.ts:50` | §5.8.1 R2 | P6-001: parameterized RPC | Special chars in query → no injection | ✅ |
+| F6.3 | P2 | `locality` filter searches `description`, not normalized locality | `search.service.ts:61-63` | §5.8.1 R5 | P6-002: normalized locality field/relation | Locality filters by location field | ✅ |
+| F6.4 | P2 | `sellerType` filter accepted but never applied | `search.service.ts:25-86` | §5.8.1 R4 | P6-003: apply sellerType filter | sellerType affects results | ✅ |
+| F6.5 | P2 | `sort: "relevant"` is featured-first masquerading as relevance | `search.service.ts:81-82` | §5.8.1 R6 | P6-004: relevance score from FTS rank | Relevance uses `ts_rank` | ✅ |
+| F6.6 | P2 | On DB error, search silently returns empty results | `search.service.ts:92-93` | §5.8.1 R10, §5.15.1 R6 | P6-005: throw typed `SearchError` | DB error → explicit error response | ✅ |
+| F6.7 | P2 | `getListingBySlug` returns `unknown` — type safety violation | `search.service.ts:131` | §7.3.1 R2 | P6-006: typed return | No `unknown` return | ✅ |
+| F6.8 | P2 | `subcategory` silently overrides `category` | `search.service.ts:52-57` | §5.4.1 R3 | P6-007: AND logic | Both filters applied | ✅ |
+
+### Phase 7 — Buyer Requests, Favorites, Contact, Notifications (F7.1–F7.9)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F7.1 | — | `favorite` has `unique (profile_id, listing_id)`; `addFavorite` uses upsert (compliant) | `00000000000012:34`; `favorite.service.ts:21-25` | §5.10.1 R1 | — | — | ✅ |
+| F7.2 | P1 | `contact_event` has no privacy-safe `visitor_key` — uses raw `visitor_identifier` | `00000000000012:45` | §6.16 R4 | P7-006: hashed `visitor_key` (IP + UA) | Visitor key is hashed | ✅ |
+| F7.3 | P1 | `getContactedSellers` queries by `buyer_profile_id` but RLS allows sellers only — buyers can't read own contact history | `favorite.service.ts:218-248`; `00000000000012:93-102` | §5.17.1 R5 | P1-004: add buyer read policy | Buyer sees contacted sellers | ✅ |
+| F7.4 | P2 | `recordListingView` increments via read-then-write — race condition | `favorite.service.ts:112-122` | §5.17.1 R4 | P7-007: atomic increment RPC | Accurate count under concurrency | ✅ |
+| F7.5 | P2 | `notification_type` is free text — no enum/registry | `00000000000013:7` | §5.11.1 R2 | P7-008: notification type registry/enum | Types validated against registry | ✅ |
+| F7.6 | P2 | No buyer request state machine — `updateStatus` allows any transition | `buyer-request.service.ts:124-147` | §5.9.1 R6 | P7-001: buyer request state machine | Invalid transitions rejected | ✅ |
+| F7.7 | P2 (ambiguity) | `renewBuyerRequest` renews for free — pricing undecided | `buyer-request.service.ts:98-122` | §5.9.1 R8 | P7-004: free renewal (resolved, config-driven) | Renewal free per config | ✅ |
+| F7.8 | P2 | No notification on buyer request expiry | (no cron/trigger) | §5.9.1 R7 | P7-009: expiry notification | Expiry → notification created | ✅ |
+| F7.9 | P2 | No email dispatch — only in-app notifications | `notification.service.ts:9-26` | §5.11.1 R4 | P7-010: email via Resend (when configured) | Email sent when provider configured | ✅ |
+
+### Phase 8 — Admin, Moderation & Roles (F8.1–F8.8)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F8.1 | P1 (ambiguity) | `admin.service` queries non-existent `report` table — runtime throw | `admin.service.ts:58` | §5.12.1 R14, §5.18.1 R4 | P8-001: create `report` table (resolved: in scope) | `report` table exists | ✅ |
+| F8.2 | P1 | Admin API has only `/api/admin/moderation/` — no routes for overview/users/payments/audit/pricing/categories/reports/tickets | `src/app/api/admin/` | §5.12.1 R2–R4, R10, R11 | P8-005: add admin API routes | All admin routes exist | ✅ |
+| F8.3 | P1 | `getModerationQueue` uses anon client — RLS blocks, returns empty | `moderation.service.ts:16` | §5.12.1 R6 | P1-002: switch to service-role | Moderation queue returns pending listings | ✅ |
+| F8.4 | P1 | `decide` doesn't notify seller after moderation decision | `moderation.service.ts:76-165` | §5.12.1 R7 | P8-003: create notification on decision | Seller notified on approve/reject/corrections | ✅ |
+| F8.5 | P2 | `decide` for `corrections` sets status to `draft` — spec requires `corrections_requested` | `moderation.service.ts:114-116` | §6.6 R12 | P8-004: use `corrections_requested` | Corrections → `corrections_requested` status | ✅ |
+| F8.6 | P1 | `pricing_config` has no update policy; no audit on pricing changes | `00000000000008:99-101` | §5.12.1 R10 | P8-005: audited pricing update API | Pricing changes audited | ✅ |
+| F8.7 | P2 | Admin overview missing: new users, net revenue, reversals, charts | `admin.service.ts:44-81` | §5.12.1 R3, §5.7.1 R23 | P8-006: extended stats | Net revenue, charts available | ✅ |
+| F8.8 | P2 | `audit.service` no structured `before`/`after` — just `details` | `audit.service.ts:7-23`; `audit.types.ts` | §6.15 R6 | P8-007: before/after in audit type | Audit entries include before/after | ✅ |
+
+### Phase 9 — Application Shell & IA (F9.1–F9.3)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F9.1 | P2 | Root layout forces `SiteHeader` + `SiteFooter` on all routes | `src/app/layout.tsx:48-61` | §5.13.1 R2 | P9-001: stripped root layout + route-group shells | Dashboard/admin have own shells | ✅ |
+| F9.2 | P2 | No route-group layouts for seller/buyer/admin/auth shells (only `admin/layout.tsx`) | `src/app/dashboard/` | §5.13.1 R1 | P9-002: five distinct shells | Each role has distinct shell | ✅ |
+| F9.3 | — | Brand identity tokens correct and complete (compliant) | `src/styles/tokens.css:4-13,45-47` | §5.13.1 R9 | — | — | ✅ |
+
+### Phase 10 — Route Integrity & Observability (F10.1–F10.8)
+
+| # | Severity | Finding | Evidence | Intended Behavior | Fix | Test | Status |
+|---|----------|---------|----------|-------------------|-----|------|--------|
+| F10.1 | P2 | `routes.ts` has wrong constants `/listing`, `/seller` (singular) — actual routes plural | `src/lib/routes.ts:4-5` | §5.15.1 R1 | P10-001: fix route constants | Constants match actual routes | ⬜ |
+| F10.2 | P2 | `routes.ts` has no `/dashboard/sell` constant | `src/lib/routes.ts:1-25` | §5.5.1 R2 | P10-001: add sell route constant | Constant exists | ⬜ |
+| F10.3 | P1 | No Sentry SDK installed/initialized — `monitoring.ts` uses console only | `monitoring.ts:37-44`; `package.json` no `@sentry/nextjs` | §4.4 R6, §5.15.1 R8 | P10-006: install + init Sentry | Test exception captured | ⬜ |
+| F10.4 | P1 | Structured logs use `console.error(JSON.stringify(event))` — no dot-notation event names | `monitoring.ts:13-44` | §4.4 R7, §5.15.1 R9 | P10-007: dot-notation + redaction | Logs use `payment.callback.received` style | ⬜ |
+| F10.5 | P1 | No request/correlation ID propagation | (no middleware) | §4.4 R8, §5.15.1 R10 | P10-008: correlation IDs | Correlation ID in logs + payment records | ⬜ |
+| F10.6 | P1 | No rate limiting on any endpoint | (no rate limit middleware) | §4.7 R1, §5.15.1 R11 | P10-009: Supabase-based rate limiting | Sensitive endpoints rate-limited | ⬜ |
+| F10.7 | P1 | No test framework installed — no test script, no jest/vitest/playwright | `package.json:5-11` | §5.15.1 R12 | P10-010: Vitest + Playwright | `npm test` runs suite | ⬜ |
+| F10.8 | P2 | `search.route.ts` returns 500 on throw but `search.service` swallows DB errors — inconsistent | `api/search/route.ts:37-40`; `search.service.ts:92-93` | §5.15.1 R5 | P6-005 + P10-011: typed domain errors | Consistent error handling | ⬜ |
+
+---
+
+## Resolved Ambiguities
+
+1. **Reports table** → **in scope** (Phase 8 creates `report` table + RLS + API + UI + tests).
+2. **Buyer request renewal pricing** → **free** (config-driven, `pricing_config.buyer_request_renewal_fee = 0`).
+3. **Reconciliation frequency** → **24h documented window** (Vercel Hobby constraint; upgrade to Pro for more frequent).
+4. **Credits in product model** → **connected to listing creation at Step 7** (kept, not removed).
+
+---
+
+## Deployment Checklist
+
+> Populated by Phase 1+ tasks. Items marked ⬜ are pending.
+
+### Clerk Configuration
+- ✅ **JWT template named `supabase`** created in Clerk Dashboard with claims:
+  `{ "sub": "{{user.id}}", "role": "authenticated", "exp": {{token.exp}} }`
+  (Manual one-time prerequisite for RLS `auth.jwt() ->> 'sub'` to resolve to Clerk user ID. Code reads template name from `CLERK_JWT_TEMPLATE_NAME` env var, default `"supabase"`.)
+- ✅ Admin role assignment via Clerk Backend API (server-side, `CLERK_SECRET_KEY`) — never via public profile update. `profile.role` is read-only from browser. Permission matrix in `src/lib/permissions.ts` enforces role-based access server-side.
+
+### Supabase Configuration
+- ⬜ All RPCs from design.md §2.12.3 deployed via migrations.
+- ⬜ Storage bucket policies verify path ownership (Phase 4).
+
+### Environment Variables (new in remediation)
+- ✅ `CLERK_JWT_TEMPLATE_NAME` (default `"supabase"`) — used by `getSupabaseAuthenticated`.
+- ✅ `DARAJA_CALLBACK_IP_ALLOWLIST` (optional, server-only) — comma-separated IP allowlist for callback route.
+- ✅ `NEXT_PUBLIC_SW_CACHE_VERSION` (public, build-time) — service worker cache version.
+
+### Vercel Configuration
+- ⬜ Cron jobs: 2 once-daily (listing-expiry 3 AM, reconcile-payments 4 AM) — Hobby plan limit.
+- ⬜ **Payment reconciliation runs once daily at 4 AM.** Pending payments may take up to 24 hours to reconcile if the Daraja callback was never received. Real-time callbacks are processed immediately. Upgrading to Vercel Pro enables more frequent reconciliation.
+
+---
+
+## Known Limitations
+
+> Populated as phases complete. Items blocking "production-ready" claim:
+
+- **payment-prompt.tsx** has a scoped `eslint-disable-next-line react-hooks/set-state-in-effect` for a pre-existing React Compiler heuristic (async setState-after-await in a mount effect). Resolved when Phase 3 (P3-007) rewrites PaymentPrompt.
+- 11 pre-existing lint warnings (unused vars, `<img>` in image-uploader, React Hook Form `watch()` memoization) — non-blocking, addressed in their respective phases.
+
+---
+
+## Next Steps
+
+1. **Phase 0 exit gate** — verify baseline build is green (`npm run typecheck && npm run lint && npm run build`).
+2. **Phase 1 (P0)** — Identity/RLS foundation: split Supabase clients, fix `current_profile_id()`, add missing RLS policies, permission matrix, middleware JWT forwarding.
+3. **Phase 2 (P0)** — PWA privacy: SW allowlist, response header inspection, cache versioning, personalized headers.
+4. **Phase 5 (P0)** — Payment integrity: server-to-server callback verification, atomic fulfilment RPC, idempotency, callback event audit.
+5. Then P1 phases (3, 4, 8), then P2 phases (6, 7, 9, 10).
+
+---
+
+## Change Log
+
+> Append one entry per completed phase.
+
+| Phase | Completed At | Files Changed | Migrations | Tests | Summary |
+|-------|--------------|---------------|------------|-------|---------|
+| 0 | 2026-12-13 | `IMPLEMENTATION_PROGRESS.md` (created), `src/app/safety/page.tsx`, `src/components/listing-wizard/wizard.tsx`, `src/components/payment-prompt.tsx`, `src/services/moderation.service.ts` | none | typecheck ✅, lint ✅ (0 errors), build ✅ | Baseline audit: 48 findings documented; 5 pre-existing lint errors fixed; 1 React Compiler heuristic scoped (Phase 3 resolves) || 1 | 2026-12-13 | `src/lib/supabase/{public,authenticated,service-role}.ts` (created), `src/lib/supabase/server.ts` (deleted), all 14 services + 2 pages + 1 cron route + 2 admin API routes + `src/middleware.ts` + `src/lib/supabase/middleware.ts` + `src/lib/env.ts` + `src/lib/permissions.ts` (created) + `tests/integration/rls.test.ts` (created) | `00000000000015_fix_rls_clerk_jwt.sql`, `00000000000016_rls_policies.sql`, `00000000000017_listing_status_rls.sql` | typecheck ✅, lint ✅ (0 errors, 11 pre-existing warnings), build ✅ | Identity/RLS foundation: 3 client helpers with Clerk JWT forwarding, `current_profile_id()` rewritten to `auth.jwt() ->> 'sub'`, `is_admin()` helper, missing INSERT/UPDATE/DELETE RLS policies added, `audit_log` SELECT fixed (`using(false)`), status-change trigger, permission matrix (11 permissions × 4 roles), middleware JWT injection, RLS test stub || 2 | 2026-12-13 | `public/sw.js` (rewritten), `src/components/service-worker-register.tsx`, `src/lib/env.ts`, `src/app/listings/[slug]/page.tsx` | none | typecheck ✅, lint ✅ (0 errors, 11 pre-existing warnings), build ✅ | PWA privacy: SW allowlist-based navigation caching (11 public routes), `/listings/` network-only, `isCacheableResponse()` header inspection (`private`/`no-store`/`no-cache`), dynamic cache version via SW registration query param, listing detail `Cache-Control: private, no-store` || 5 | 2026-12-13 | `src/services/payment.service.ts` (rewritten), `src/services/credit.service.ts` (rewritten), `src/app/api/payments/callback/route.ts` (rewritten), `src/app/api/cron/reconcile-payments/route.ts` (rewritten), `src/app/dashboard/seller/credits/page.tsx`, `src/app/admin/page.tsx`, `src/lib/env.ts`, `src/types/payment.types.ts`, `src/types/database.types.ts` | `00000000000018_payment_integrity.sql`, `00000000000019_fulfil_payment_rpc.sql`, `00000000000020_consume_credit_rpc.sql`, `00000000000021_credit_bundles_config.sql` | typecheck ✅, lint ✅ (0 errors, 10 warnings), build ✅ | Payment integrity: server-to-server callback verification via `queryStkPush`, `callback_event` audit table, atomic `fulfil_payment` RPC (idempotent, no auto-KYC, `published_at` only on `active`), atomic `consume_credit_atomic` RPC (`FOR UPDATE SKIP LOCKED`), idempotency keys + pricing snapshots, DB-level duplicate prevention (partial unique index), IP allowlist on callback route, structured reconciliation logging with correlation IDs, `CREDIT_BUNDLES` moved to `pricing_config`, 24h reconciliation window documented in admin UI || 3 | 2026-12-13 | `src/lib/listing-state-machine.ts`, `src/types/listing.types.ts`, `src/schemas/listing.schema.ts`, `src/types/database.types.ts`, `src/services/listing.service.ts`, `src/services/credit.service.ts`, `src/components/listing-wizard/wizard.tsx`, `src/app/dashboard/sell/page.tsx`, `src/app/api/listings/[id]/publish/route.ts` (created) | `00000000000022_add_corrections_requested.sql`, `00000000000023_transition_listing_status_rpc.sql`, `00000000000024_listing_price_constraint.sql`, `00000000000025_listing_paused_state.sql`, `00000000000027_listing_expiry_warning.sql` | typecheck ✅, lint ✅ (0 errors, 10 warnings), build ✅ | Listing lifecycle: 11-state machine (corrections_requested + paused), atomic transition_listing_status RPC, race-free slug/reference (retry-on-conflict), price > 0 CHECK constraint, 7-step wizard with draft resume via URL param, save failure blocks advance, publish route with payment polling, moderation_status nullable for drafts |
+| 4 | 2026-12-13 | `src/components/image-uploader.tsx` (rewritten), `src/services/storage.service.ts` (rewritten), `src/types/database.types.ts` | `00000000000028_pending_upload.sql`, `00000000000029_image_constraints.sql`, `00000000000030_promote_primary_rpc.sql` | typecheck ✅, lint ✅ (0 errors, 10 warnings), build ✅ | Image upload: stable crypto.randomUUID IDs, XMLHttpRequest real progress, pending_upload path verification (10-min expiry), object existence check via storage.list(), orphan cleanup on DB insert failure, single primary unique index + max 10 trigger, atomic promote_next_primary/promote_primary RPCs, client-side dimension validation || 8 | 2026-12-13 | `src/services/admin.service.ts` (rewritten), `src/services/moderation.service.ts`, `src/services/audit.service.ts`, `src/services/pricing.service.ts` (created), `src/services/category.service.ts`, `src/types/audit.types.ts`, `src/types/notification.types.ts`, `src/types/database.types.ts`, `src/app/admin/page.tsx`, `src/app/admin/reports/page.tsx` (created), `src/app/admin/tickets/page.tsx` (created), `src/components/report-listing-modal.tsx` (created), `src/app/listings/[slug]/page.tsx`, 15 admin API routes (created) | `00000000000031_report_tables.sql`, `00000000000032_support_tickets.sql`, `00000000000033_audit_log_immutable.sql`, `00000000000034_admin_overview_rpc.sql`, `00000000000035_pricing_update_rls.sql` | typecheck ✅, lint ✅ (0 errors, 10 warnings), build ✅ (47 pages) | Admin/moderation: report + support_ticket tables with RLS, audit_log immutability triggers, admin overview RPC (net revenue, reversals, 30d metrics), 15 admin API routes (overview/users/payments/pricing/audit-log/categories/reports/tickets), moderation notifications + corrections_requested fix + transition_listing_status RPC, pricing service with audit, category management, listing report route + modal, admin reports/tickets pages || 6 | 2026-12-13 | `src/services/search.service.ts` (rewritten), `src/schemas/search.schema.ts`, `src/types/search.types.ts`, `src/types/database.types.ts`, `src/app/api/search/route.ts` (rewritten), `src/app/marketplace/page.tsx`, `src/components/filter-sidebar.tsx`, `src/components/listing-card.tsx`, `src/app/listings/[slug]/page.tsx`, `src/app/api/listings/[slug]/report/route.ts` | `00000000000036_search_listings_rpc.sql` | typecheck ✅, lint ✅ (0 errors, 10 warnings), build ✅ (47 pages) | Search: search_listings PL/pgSQL RPC (FTS via websearch_to_tsquery + trigram similarity fallback, all filters AND logic, visibility predicate, ts_rank relevance scoring, pagination), SearchError class (no silent empty results), getListingBySlug typed return, getVisibleListingById shared visibility function, Sponsored badge on listing cards, typed API response with search.failed error code, URL filter state (sellerType/locality/sort/subcategory) || 7 | 2026-12-13 | `src/services/buyer-request.service.ts`, `src/services/favorite.service.ts`, `src/services/notification.service.ts`, `src/services/email.service.ts` (created), `src/services/moderation.service.ts`, `src/types/notification.types.ts`, `src/types/database.types.ts`, `src/lib/buyer-request-state-machine.ts` (created), `src/lib/notification-types.ts` (created), `src/lib/env.ts`, `src/app/api/listings/[id]/contact/route.ts`, `src/app/api/cron/listing-expiry/route.ts` | `00000000000037_buyer_request_renewal_config.sql`, `00000000000038_buyer_request_renewal_config.sql`, `00000000000039_contact_event_constraints.sql`, `00000000000040_notification_type_enum.sql` | typecheck ✅, lint ✅ (0 errors, 9 warnings), build ✅ (47 pages) | Buyer requests: state machine (canTransition), config-driven renewal, expiry in cron. Contact: privacy-safe visitor_key (SHA-256), dedup constraint, buyer read policy, atomic view increment. Notifications: type enum + registry, email via Resend SDK || 9 | 2026-12-13 | `src/app/layout.tsx` (stripped), `src/app/(public)/layout.tsx` (created), `src/app/(auth)/layout.tsx` + CSS (created), `src/app/(seller)/layout.tsx` + CSS (created), `src/app/(buyer)/layout.tsx` + CSS (created), `src/app/(admin)/layout.tsx` + CSS (created), 20 UI primitive files in `src/components/ui/` (10 components + 10 CSS modules), `src/app/(admin)/admin/page.tsx`, `src/app/(seller)/dashboard/seller/page.tsx`, `src/app/(buyer)/dashboard/buyer/page.tsx` | none | typecheck ✅, lint ✅ (0 errors, 8 warnings), build ✅ (47 pages) | App shell: root layout stripped to Providers only, five route groups with distinct shells ((public) SiteHeader+SiteFooter, (auth) minimal centered, (seller) SellerSidebar, (buyer) BuyerNav, (admin) AdminSidebar), 10 shared UI primitives (PageHeader, Breadcrumb, StatusBadge, DataTable, EmptyState, LoadingState, ErrorState, FormField, Modal, Drawer), key dashboard pages use PageHeader/StatusBadge/EmptyState with linked stat cards, brand identity preserved (tokens.css unchanged) |

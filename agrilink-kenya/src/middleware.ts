@@ -1,4 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 import { updateSupabaseSession } from "@/lib/supabase/middleware";
 
 const isProtectedRoute = createRouteMatcher([
@@ -8,11 +9,38 @@ const isProtectedRoute = createRouteMatcher([
 ]);
 
 export default clerkMiddleware(async (auth, request) => {
-  const { response } = await updateSupabaseSession(request);
+  const correlationId = crypto.randomUUID();
+
+  const templateName = process.env.CLERK_JWT_TEMPLATE_NAME ?? "supabase";
+  const authResult = await auth();
+  const token =
+    "getToken" in authResult
+      ? await (
+          authResult as {
+            getToken: (opts?: { template?: string }) => Promise<string | null>;
+          }
+        ).getToken({ template: templateName })
+      : null;
+  const { response } = await updateSupabaseSession(request, token);
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-correlation-id", correlationId);
+
+  const modifiedResponse = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  for (const { name, value, ...options } of response.cookies.getAll()) {
+    modifiedResponse.cookies.set(name, value, options);
+  }
+
+  modifiedResponse.headers.set("x-correlation-id", correlationId);
+
   if (isProtectedRoute(request)) {
     await auth.protect();
   }
-  return response;
+
+  return modifiedResponse;
 });
 
 export const config = {

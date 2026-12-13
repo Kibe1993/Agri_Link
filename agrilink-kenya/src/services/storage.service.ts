@@ -1,4 +1,5 @@
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { fileMetadataSchema } from "@/schemas/listing.schema";
 import type { FileMetadataInput } from "@/schemas/listing.schema";
 import type { ListingImage } from "@/types/listing.types";
@@ -14,6 +15,7 @@ import { getListingById } from "@/services/listing.service";
 import type { Database } from "@/types/database.types";
 
 type ListingImageInsert = Database["public"]["Tables"]["listing_image"]["Insert"];
+type PendingUploadInsert = Database["public"]["Tables"]["pending_upload"]["Insert"];
 
 function generateRandomStoragePath(listingId: string, extension: string): string {
   const random = crypto.randomUUID();
@@ -46,7 +48,7 @@ export async function requestUploadUrl(
 
   await getListingById(session, listingId);
 
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const extension = getExtension(parsed.content_type);
   const storagePath = generateRandomStoragePath(listingId, extension);
 
@@ -56,6 +58,16 @@ export async function requestUploadUrl(
 
   if (error || !data) {
     throw new Error(`Failed to create upload URL: ${error?.message ?? "unknown"}`);
+  }
+
+  const pendingInsert: PendingUploadInsert = {
+    listing_id: listingId,
+    profile_id: session.profile.id,
+    storage_path: storagePath,
+  };
+  const { error: pendingError } = await supabase.from("pending_upload").insert(pendingInsert);
+  if (pendingError) {
+    throw new Error(`Failed to record pending upload: ${pendingError.message}`);
   }
 
   return {
@@ -73,7 +85,39 @@ export async function confirmUpload(
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
   await getListingById(session, listingId);
 
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
+  const serviceClient = await getSupabaseServiceRole();
+
+  const { data: pendingUpload, error: pendingError } = await supabase
+    .from("pending_upload")
+    .select("*")
+    .eq("listing_id", listingId)
+    .eq("profile_id", session.profile.id)
+    .eq("storage_path", storagePath)
+    .maybeSingle();
+
+  if (pendingError || !pendingUpload) {
+    throw new AuthorizationError("Upload path was not issued for this listing", 403);
+  }
+
+  await supabase
+    .from("pending_upload")
+    .delete()
+    .eq("id", (pendingUpload as { id: string }).id);
+
+  const { data: fileList, error: listError } = await serviceClient.storage
+    .from(LISTING_IMAGES_BUCKET)
+    .list(storagePath.split("/")[0]!);
+
+  if (listError) {
+    throw new Error(`Failed to verify upload: ${listError.message}`);
+  }
+
+  const fileName = storagePath.split("/").slice(1).join("/");
+  const objectExists = fileList?.some((f) => f.name === fileName) ?? false;
+  if (!objectExists) {
+    throw new NotFoundError("Uploaded file not found in storage");
+  }
 
   const { data: existingImages } = await supabase
     .from("listing_image")
@@ -81,9 +125,6 @@ export async function confirmUpload(
     .eq("listing_id", listingId);
 
   const imageCount = existingImages?.length ?? 0;
-  if (imageCount >= 10) {
-    throw new AuthorizationError("Maximum 10 images per listing", 422);
-  }
 
   const { data: urlData } = supabase.storage
     .from(LISTING_IMAGES_BUCKET)
@@ -110,13 +151,17 @@ export async function confirmUpload(
     .select("*")
     .single();
 
-  if (error || !data) throw new Error(`Failed to confirm upload: ${error?.message ?? "unknown"}`);
+  if (error || !data) {
+    await serviceClient.storage.from(LISTING_IMAGES_BUCKET).remove([storagePath]);
+    throw new Error(`Failed to confirm upload: ${error?.message ?? "unknown"}`);
+  }
   return data as ListingImage;
 }
 
 export async function deleteImage(session: Session, imageId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
+  const serviceClient = await getSupabaseServiceRole();
 
   const { data: image, error: fetchError } = await supabase
     .from("listing_image")
@@ -137,32 +182,25 @@ export async function deleteImage(session: Session, imageId: string): Promise<vo
     throw new AuthorizationError("You do not own this image", 403);
   }
 
-  await supabase.storage.from(LISTING_IMAGES_BUCKET).remove([listingImage.storage_path]);
+  await serviceClient.storage.from(LISTING_IMAGES_BUCKET).remove([listingImage.storage_path]);
 
   const { error } = await supabase.from("listing_image").delete().eq("id", imageId);
   if (error) throw new Error(`Failed to delete image: ${error.message}`);
 
   if (listingImage.is_primary) {
-    const { data: nextImage } = await supabase
-      .from("listing_image")
-      .select("*")
-      .eq("listing_id", listingImage.listing_id)
-      .order("display_order", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    if (nextImage) {
-      await supabase
-        .from("listing_image")
-        .update({ is_primary: true })
-        .eq("id", (nextImage as ListingImage).id);
+    const { error: rpcError } = await serviceClient.rpc("promote_next_primary", {
+      p_listing_id: listingImage.listing_id,
+    });
+    if (rpcError) {
+      console.error("promote_next_primary.failed", { listingId: listingImage.listing_id, error: rpcError.message });
     }
   }
 }
 
 export async function setPrimaryImage(session: Session, imageId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
+  const serviceClient = await getSupabaseServiceRole();
 
   const { data: image } = await supabase
     .from("listing_image")
@@ -183,14 +221,10 @@ export async function setPrimaryImage(session: Session, imageId: string): Promis
     throw new AuthorizationError("You do not own this image", 403);
   }
 
-  await supabase
-    .from("listing_image")
-    .update({ is_primary: false })
-    .eq("listing_id", listingImage.listing_id)
-    .eq("is_primary", true);
+  const { error: rpcError } = await serviceClient.rpc("promote_primary", {
+    p_listing_id: listingImage.listing_id,
+    p_image_id: imageId,
+  });
 
-  await supabase
-    .from("listing_image")
-    .update({ is_primary: true })
-    .eq("id", imageId);
+  if (rpcError) throw new Error(`Failed to set primary image: ${rpcError.message}`);
 }

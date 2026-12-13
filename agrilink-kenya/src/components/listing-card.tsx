@@ -27,7 +27,7 @@ export function ListingCard({ listing }: Props) {
         {listing.is_featured && (
           <span className={styles.featuredBadge}>
             <Star className={styles.starIcon} aria-hidden="true" />
-            Featured
+            Sponsored
           </span>
         )}
       </div>

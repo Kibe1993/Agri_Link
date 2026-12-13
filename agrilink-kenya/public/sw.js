@@ -1,7 +1,7 @@
 /* eslint-disable */
-/* Agrilink Kenya service worker — offline app-shell fallback + private-data exclusion (P10.T1/T2) */
+/* Agrilink Kenya service worker — allowlist-based caching with privacy-safe header inspection */
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = new URL(self.location.href).searchParams.get("v") ?? "dev";
 const STATIC_CACHE = `agrilink-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `agrilink-runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
@@ -30,8 +30,40 @@ const PRIVATE_PATH_PREFIXES = [
   "/api/webhooks/",
 ];
 
+const CACHEABLE_NAVIGATIONS = [
+  "/",
+  "/marketplace",
+  "/about",
+  "/how-it-works",
+  "/contact",
+  "/safety",
+  "/terms",
+  "/privacy",
+  "/pricing",
+  "/help",
+  "/buyer-requests",
+];
+
 function isPrivatePath(pathname) {
   return PRIVATE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+function isCacheableNavigation(pathname) {
+  return CACHEABLE_NAVIGATIONS.includes(pathname);
+}
+
+function isListingDetail(pathname) {
+  return pathname.startsWith("/listings/");
+}
+
+function isCacheableResponse(response) {
+  const cacheControl = response.headers.get("Cache-Control");
+  if (!cacheControl) return true;
+  const directives = cacheControl.toLowerCase().split(",").map((d) => d.trim());
+  if (directives.includes("private")) return false;
+  if (directives.includes("no-store")) return false;
+  if (directives.includes("no-cache")) return false;
+  return true;
 }
 
 function isStaticAsset(url) {
@@ -75,14 +107,43 @@ self.addEventListener("fetch", (event) => {
   if (isPrivatePath(url.pathname)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-          return response;
+    if (isListingDetail(url.pathname)) {
+      event.respondWith(
+        fetch(request).catch(() => caches.match(OFFLINE_URL))
+      );
+      return;
+    }
+
+    if (isCacheableNavigation(url.pathname)) {
+      event.respondWith(
+        caches.match(request).then((cached) => {
+          if (cached) {
+            fetch(request)
+              .then((response) => {
+                if (response.ok && isCacheableResponse(response)) {
+                  const copy = response.clone();
+                  caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+                }
+              })
+              .catch(() => {});
+            return cached;
+          }
+          return fetch(request)
+            .then((response) => {
+              if (response.ok && isCacheableResponse(response)) {
+                const copy = response.clone();
+                caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+              }
+              return response;
+            })
+            .catch(() => caches.match(OFFLINE_URL));
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match(OFFLINE_URL)))
+      );
+      return;
+    }
+
+    event.respondWith(
+      fetch(request).catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }

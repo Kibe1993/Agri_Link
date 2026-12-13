@@ -3,10 +3,12 @@ export type ListingStatus =
   | "awaiting_payment"
   | "payment_processing"
   | "pending_review"
+  | "corrections_requested"
   | "active"
   | "rejected"
   | "sold"
   | "expired"
+  | "paused"
   | "suspended";
 
 export type ModerationStatus =

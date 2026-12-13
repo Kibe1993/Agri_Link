@@ -1,21 +1,21 @@
-import { getSupabaseServer, getSupabaseServiceRole } from "@/lib/supabase/server";
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { stkPush, queryStkPush } from "@/lib/daraja-client";
 import { parseDarajaCallback } from "@/schemas/callback.schema";
-import type { ParsedDarajaCallback } from "@/types/daraja.types";
-import type { Payment, PaymentPurpose, PricingConfig, InitiatePaymentInput, InitiatePaymentResult } from "@/types/payment.types";
+import type { ParsedDarajaCallback, DarajaQueryResponse } from "@/types/daraja.types";
+import type { Payment, PaymentPurpose, PricingConfig, InitiatePaymentInput, InitiatePaymentResult, CreditBundle, CallbackEvent } from "@/types/payment.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
-import { CREDIT_BUNDLES } from "@/types/payment.types";
-import { recordStatusChange } from "@/services/listing.service";
+import { createHash, randomUUID } from "crypto";
 
 type PaymentInsert = Database["public"]["Tables"]["payment"]["Insert"];
 type PaymentUpdate = Database["public"]["Tables"]["payment"]["Update"];
-type ListingCreditInsert = Database["public"]["Tables"]["listing_credit"]["Insert"];
-type CreditTransactionInsert = Database["public"]["Tables"]["credit_transaction"]["Insert"];
+type CallbackEventInsert = Database["public"]["Tables"]["callback_event"]["Insert"];
 
 export async function getPricingConfig(): Promise<Map<string, number>> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data, error } = await supabase.from("pricing_config").select("key, value");
   if (error || !data) throw new Error("Failed to load pricing config");
   const map = new Map<string, number>();
@@ -23,6 +23,16 @@ export async function getPricingConfig(): Promise<Map<string, number>> {
     map.set(row.key, Number(row.value));
   }
   return map;
+}
+
+export async function getCreditBundles(): Promise<CreditBundle[]> {
+  const pricing = await getPricingConfig();
+  const bundleIds = ["credit_bundle_5", "credit_bundle_10", "credit_bundle_20"];
+  return bundleIds.map((id) => {
+    const credits = pricing.get(`${id}_credits`) ?? parseInt(id.split("_").pop() ?? "0", 10);
+    const price = pricing.get(id) ?? 0;
+    return { id, credits, price, label: `${credits} Credits` };
+  });
 }
 
 export async function calculateFee(
@@ -38,7 +48,8 @@ export async function calculateFee(
     case "renewal":
       return pricing.get("listing_renewal_fee") ?? 100;
     case "credit_bundle": {
-      const bundle = CREDIT_BUNDLES.find((b) => b.id === context?.bundleId);
+      const bundles = await getCreditBundles();
+      const bundle = bundles.find((b) => b.id === context?.bundleId);
       if (!bundle) throw new NotFoundError("Unknown credit bundle");
       return bundle.price;
     }
@@ -54,7 +65,7 @@ export async function initiatePayment(
   input: InitiatePaymentInput,
 ): Promise<InitiatePaymentResult> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   let purpose: PaymentPurpose;
   let listingId: string | null = null;
@@ -109,6 +120,9 @@ export async function initiatePayment(
   const phone = session.profile.phone_number;
   if (!phone) throw new AuthorizationError("Phone number required for M-Pesa payment", 400);
 
+  const idempotencyKey = randomUUID();
+  const pricingSnapshot: Record<string, unknown> = { amount, purpose, ...metadata };
+
   const insertValue: PaymentInsert = {
     profile_id: session.profile.id,
     listing_id: listingId,
@@ -117,6 +131,10 @@ export async function initiatePayment(
     status: "initiated",
     payment_purpose: purpose,
     metadata,
+    idempotency_key: idempotencyKey,
+    pricing_snapshot: pricingSnapshot,
+    phone,
+    payment_provider: "mpesa_daraja",
   };
 
   const { data: payment, error: insertError } = await supabase
@@ -124,7 +142,12 @@ export async function initiatePayment(
     .insert(insertValue)
     .select("*")
     .single();
-  if (insertError || !payment) throw new Error(`Failed to create payment: ${insertError?.message ?? "unknown"}`);
+  if (insertError) {
+    if (insertError.code === "23505") {
+      throw new AuthorizationError("Payment already in progress or completed", 409);
+    }
+    throw new Error(`Failed to create payment: ${insertError.message}`);
+  }
   const paymentRow = payment as Payment;
 
   try {
@@ -133,6 +156,7 @@ export async function initiatePayment(
     const updateValue: PaymentUpdate = {
       status: "pending",
       provider_checkout_id: stkResponse.CheckoutRequestID,
+      provider_request_id: stkResponse.MerchantRequestID,
     };
     await supabase.from("payment").update(updateValue).eq("id", paymentRow.id);
 
@@ -151,6 +175,86 @@ export async function initiatePayment(
   }
 }
 
+function computePayloadHash(rawPayload: unknown): string {
+  return createHash("sha256").update(JSON.stringify(rawPayload)).digest("hex");
+}
+
+async function logCallbackEvent(params: {
+  paymentId: string | null;
+  checkoutRequestId: string | null;
+  payloadHash: string;
+  rawPayload: unknown;
+  verified: boolean;
+  resultCode: string | null;
+  resultDesc: string | null;
+}): Promise<void> {
+  const supabase = await getSupabaseServiceRole();
+  const insert: CallbackEventInsert = {
+    payment_id: params.paymentId,
+    provider_checkout_id: params.checkoutRequestId,
+    payload_hash: params.payloadHash,
+    raw_payload: params.rawPayload as Record<string, unknown>,
+    verified: params.verified,
+    result_code: params.resultCode,
+    result_desc: params.resultDesc,
+  };
+  await supabase.from("callback_event").insert(insert);
+}
+
+async function checkCallbackEvent(payloadHash: string): Promise<boolean> {
+  const supabase = await getSupabaseServiceRole();
+  const { data } = await supabase
+    .from("callback_event")
+    .select("id")
+    .eq("payload_hash", payloadHash)
+    .eq("verified", true)
+    .maybeSingle();
+  return data !== null;
+}
+
+async function verifyAndFulfil(
+  payment: Payment,
+  queryResult: DarajaQueryResponse,
+  receiptNumber?: string | null,
+): Promise<void> {
+  const supabase = await getSupabaseServiceRole();
+  const resultCode = parseInt(queryResult.ResultCode, 10);
+
+  if (resultCode !== 0) {
+    await supabase
+      .from("payment")
+      .update({
+        status: "failed",
+        failure_reason: queryResult.ResultDesc,
+      })
+      .eq("id", payment.id);
+    return;
+  }
+
+  const updateValue: PaymentUpdate = {
+    status: "successful",
+    confirmed_at: new Date().toISOString(),
+  };
+  if (receiptNumber) {
+    updateValue.provider_receipt_number = receiptNumber;
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from("payment")
+    .update(updateValue)
+    .eq("id", payment.id)
+    .is("provider_receipt_number", null)
+    .select("*")
+    .maybeSingle();
+
+  if (updateError || !updated) return;
+
+  const { error: rpcError } = await supabase.rpc("fulfil_payment", { p_payment_id: payment.id });
+  if (rpcError) {
+    console.error("payment.fulfilment.failed", { paymentId: payment.id, error: rpcError.message });
+  }
+}
+
 export async function processCallback(rawPayload: unknown): Promise<void> {
   let parsed: ParsedDarajaCallback;
   try {
@@ -158,6 +262,9 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
   } catch {
     return;
   }
+
+  const payloadHash = computePayloadHash(rawPayload);
+  if (await checkCallbackEvent(payloadHash)) return;
 
   const supabase = await getSupabaseServiceRole();
 
@@ -167,7 +274,18 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
     .eq("provider_checkout_id", parsed.checkoutRequestId)
     .maybeSingle();
 
-  if (!payment) return;
+  if (!payment) {
+    await logCallbackEvent({
+      paymentId: null,
+      checkoutRequestId: parsed.checkoutRequestId,
+      payloadHash,
+      rawPayload,
+      verified: false,
+      resultCode: String(parsed.resultCode),
+      resultDesc: parsed.resultDesc,
+    });
+    return;
+  }
   const paymentRow = payment as Payment;
 
   if (!parsed.isSuccess) {
@@ -178,109 +296,36 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
         failure_reason: parsed.resultDesc,
       })
       .eq("id", paymentRow.id);
+    await logCallbackEvent({
+      paymentId: paymentRow.id,
+      checkoutRequestId: parsed.checkoutRequestId,
+      payloadHash,
+      rawPayload,
+      verified: false,
+      resultCode: String(parsed.resultCode),
+      resultDesc: parsed.resultDesc,
+    });
     return;
   }
 
-  const { data: updated, error: updateError } = await supabase
-    .from("payment")
-    .update({
-      status: "successful",
-      provider_receipt_number: parsed.mpesaReceiptNumber,
-    })
-    .eq("id", paymentRow.id)
-    .is("provider_receipt_number", null)
-    .select("*")
-    .maybeSingle();
-
-  if (updateError || !updated) return;
-
-  await fulfilPayment(paymentRow);
-}
-
-async function fulfilPayment(payment: Payment): Promise<void> {
-  const supabase = await getSupabaseServiceRole();
-
-  switch (payment.payment_purpose) {
-    case "listing_fee": {
-      if (!payment.listing_id) return;
-      const pricing = await getPricingConfig();
-      const durationDays = pricing.get("listing_duration_days") ?? 30;
-      const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-
-      const { data: listing } = await supabase
-        .from("listing")
-        .select("status")
-        .eq("id", payment.listing_id)
-        .maybeSingle();
-
-      if (!listing) return;
-      const fromStatus = (listing as { status: string }).status as Payment["status"];
-
-      await supabase
-        .from("listing")
-        .update({
-          status: "pending_review",
-          published_at: new Date().toISOString(),
-          expires_at: expiresAt,
-        })
-        .eq("id", payment.listing_id);
-
-      await recordStatusChange(payment.listing_id, fromStatus as never, "pending_review", "system", "Payment confirmed");
-      break;
-    }
-    case "credit_bundle": {
-      const bundleId = (payment.metadata as { bundle_id?: string }).bundle_id;
-      const bundle = CREDIT_BUNDLES.find((b) => b.id === bundleId);
-      if (!bundle) return;
-
-      const creditInsert: ListingCreditInsert = {
-        profile_id: payment.profile_id,
-        payment_id: payment.id,
-        credits_purchased: bundle.credits,
-        credits_remaining: bundle.credits,
-      };
-      const { data: credit } = await supabase
-        .from("listing_credit")
-        .insert(creditInsert)
-        .select("*")
-        .single();
-      if (!credit) return;
-
-      const txnInsert: CreditTransactionInsert = {
-        credit_id: (credit as { id: string }).id,
-        transaction_type: "purchase",
-        amount: bundle.credits,
-      };
-      await supabase.from("credit_transaction").insert(txnInsert);
-      break;
-    }
-    case "featured_upgrade": {
-      if (!payment.listing_id) return;
-      await supabase
-        .from("listing")
-        .update({ is_featured: true })
-        .eq("id", payment.listing_id);
-      break;
-    }
-    case "renewal": {
-      if (!payment.listing_id) return;
-      const pricing = await getPricingConfig();
-      const durationDays = pricing.get("listing_duration_days") ?? 30;
-      const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-      await supabase
-        .from("listing")
-        .update({ expires_at: expiresAt, status: "active" })
-        .eq("id", payment.listing_id);
-      break;
-    }
-    case "business_subscription": {
-      const pkg = (payment.metadata as { package?: string }).package ?? "starter";
-      await supabase
-        .from("business_profile")
-        .update({ verification_status: "verified" })
-        .eq("profile_id", payment.profile_id);
-      break;
-    }
+  try {
+    const queryResult = await queryStkPush(parsed.checkoutRequestId);
+    await verifyAndFulfil(paymentRow, queryResult, parsed.mpesaReceiptNumber);
+    await logCallbackEvent({
+      paymentId: paymentRow.id,
+      checkoutRequestId: parsed.checkoutRequestId,
+      payloadHash,
+      rawPayload,
+      verified: true,
+      resultCode: queryResult.ResultCode,
+      resultDesc: queryResult.ResultDesc,
+    });
+  } catch (error) {
+    console.error("payment.callback.verification_failed", {
+      paymentId: paymentRow.id,
+      checkoutRequestId: parsed.checkoutRequestId,
+      error: error instanceof Error ? error.message : "unknown",
+    });
   }
 }
 
@@ -298,34 +343,19 @@ export async function reconcilePayment(paymentId: string): Promise<void> {
   if (!paymentRow.provider_checkout_id) return;
 
   try {
-    const result = await queryStkPush(paymentRow.provider_checkout_id);
-    const resultCode = parseInt(result.ResultCode, 10);
-
-    if (resultCode === 0) {
-      await processCallback({
-        stkCallback: {
-          MerchantRequestID: result.MerchantRequestID,
-          CheckoutRequestID: result.CheckoutRequestID,
-          ResultCode: 0,
-          ResultDesc: result.ResultDesc,
-        },
-      });
-    } else {
-      await supabase
-        .from("payment")
-        .update({
-          status: "failed",
-          failure_reason: result.ResultDesc,
-        })
-        .eq("id", paymentId);
-    }
-  } catch {
-    // Daraja query failed — leave as pending for next reconciliation
+    const queryResult = await queryStkPush(paymentRow.provider_checkout_id);
+    await verifyAndFulfil(paymentRow, queryResult);
+  } catch (error) {
+    console.error("payment.reconciliation.failed", {
+      paymentId: paymentId,
+      checkoutRequestId: paymentRow.provider_checkout_id,
+      error: error instanceof Error ? error.message : "unknown",
+    });
   }
 }
 
 export async function getPaymentById(paymentId: string): Promise<Payment | null> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("payment")
     .select("*")
@@ -344,9 +374,10 @@ export async function getPendingPaymentsOlderThan(minutes: number): Promise<Paym
     .lt("updated_at", cutoff);
   return (data as Payment[] | null) ?? [];
 }
+
 export async function getSellerPayments(session: Session): Promise<Payment[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("payment")
     .select("*")
@@ -354,3 +385,5 @@ export async function getSellerPayments(session: Session): Promise<Payment[]> {
     .order("created_at", { ascending: false });
   return (data as Payment[] | null) ?? [];
 }
+
+export type { CallbackEvent };

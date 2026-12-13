@@ -1,8 +1,10 @@
-import { getSupabaseServer, getSupabaseServiceRole } from "@/lib/supabase/server";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { Notification, NotificationType } from "@/types/notification.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { sendEmailNotification } from "@/services/email.service";
 
 type NotificationInsert = Database["public"]["Tables"]["notification"]["Insert"];
 
@@ -23,11 +25,17 @@ export async function createNotification(input: {
   };
   const { error } = await supabase.from("notification").insert(insertValue);
   if (error) throw new Error(`Failed to create notification: ${error.message}`);
+
+  try {
+    await sendEmailNotification(input);
+  } catch {
+    // Email failure is logged but does not block in-app notification.
+  }
 }
 
 export async function getNotifications(session: Session, limit = 50): Promise<Notification[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("notification")
     .select("*")
@@ -39,7 +47,7 @@ export async function getNotifications(session: Session, limit = 50): Promise<No
 
 export async function getUnreadNotificationCount(session: Session): Promise<number> {
   if (!session.profile) return 0;
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { count } = await supabase
     .from("notification")
     .select("*", { count: "exact", head: true })
@@ -50,7 +58,7 @@ export async function getUnreadNotificationCount(session: Session): Promise<numb
 
 export async function markNotificationRead(session: Session, notificationId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { error } = await supabase
     .from("notification")
     .update({ is_read: true })
@@ -61,7 +69,7 @@ export async function markNotificationRead(session: Session, notificationId: str
 
 export async function markAllNotificationsRead(session: Session): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { error } = await supabase
     .from("notification")
     .update({ is_read: true })
@@ -72,7 +80,7 @@ export async function markAllNotificationsRead(session: Session): Promise<void> 
 
 export async function deleteNotification(session: Session, notificationId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
     .from("notification")

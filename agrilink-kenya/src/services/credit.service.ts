@@ -1,14 +1,13 @@
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { ListingCredit, CreditTransaction, CreditSummary } from "@/types/credit.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
-import { AuthorizationError, NotFoundError } from "@/types/auth.types";
-
-type CreditTransactionInsert = Database["public"]["Tables"]["credit_transaction"]["Insert"];
+import { AuthorizationError } from "@/types/auth.types";
 
 export async function getCredits(session: Session): Promise<CreditSummary> {
   if (!session.profile) return { totalPurchased: 0, totalRemaining: 0, totalConsumed: 0, credits: [] };
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: credits } = await supabase
     .from("listing_credit")
@@ -31,46 +30,38 @@ export async function getCredits(session: Session): Promise<CreditSummary> {
 
 export async function consumeCredit(session: Session, listingId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseServiceRole();
 
-  const { data: credits } = await supabase
-    .from("listing_credit")
-    .select("*")
-    .eq("profile_id", session.profile.id)
-    .gt("credits_remaining", 0)
-    .order("created_at", { ascending: true });
+  const { error } = await supabase.rpc("consume_credit_atomic", {
+    p_profile_id: session.profile.id,
+    p_listing_id: listingId,
+  });
 
-  if (!credits || credits.length === 0) {
-    throw new AuthorizationError("No credits available. Purchase credits first.", 402);
+  if (error) {
+    if (error.message.includes("No credits available")) {
+      throw new AuthorizationError("No credits available. Purchase credits first.", 402);
+    }
+    throw new Error(`Failed to consume credit: ${error.message}`);
   }
+}
 
-  const credit = credits[0] as ListingCredit;
+export async function useCreditForListing(session: Session, listingId: string): Promise<void> {
+  await consumeCredit(session, listingId);
 
-  const { data: updated, error: decrementError } = await supabase
-    .from("listing_credit")
-    .update({ credits_remaining: credit.credits_remaining - 1 })
-    .eq("id", credit.id)
-    .gt("credits_remaining", 0)
-    .select("*")
-    .maybeSingle();
+  const supabase = await getSupabaseServiceRole();
+  const { error: rpcError } = await supabase.rpc("transition_listing_status", {
+    p_listing_id: listingId,
+    p_new_status: "pending_review",
+    p_actor: session.clerkUserId,
+    p_reason: "Credit consumed for listing publication",
+  });
 
-  if (decrementError || !updated) {
-    throw new AuthorizationError("No credits available or concurrent consumption detected", 402);
-  }
-
-  const txnInsert: CreditTransactionInsert = {
-    credit_id: credit.id,
-    listing_id: listingId,
-    transaction_type: "consumption",
-    amount: -1,
-  };
-  const { error: txnError } = await supabase.from("credit_transaction").insert(txnInsert);
-  if (txnError) throw new Error(`Failed to record credit transaction: ${txnError.message}`);
+  if (rpcError) throw new Error(`Failed to transition listing status: ${rpcError.message}`);
 }
 
 export async function getCreditTransactions(session: Session): Promise<CreditTransaction[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: credits } = await supabase
     .from("listing_credit")

@@ -1,11 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { getModerationQueue } from "@/services/moderation.service";
+import { hasPermission } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin" && session.role !== "moderator") {
+  if (!hasPermission(session, "moderation:queue:read")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

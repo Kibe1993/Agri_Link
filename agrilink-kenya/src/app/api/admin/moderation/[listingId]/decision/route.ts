@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { decide } from "@/services/moderation.service";
+import { hasPermission } from "@/lib/permissions";
 import { z } from "zod";
 
 const decisionSchema = z.object({
@@ -15,7 +16,7 @@ export async function POST(
 ) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.role !== "admin" && session.role !== "moderator") {
+  if (!hasPermission(session, "moderation:decide")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

@@ -1,7 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { getSupabaseServiceRole } from "@/lib/supabase/server";
-import { recordStatusChange } from "@/services/listing.service";
-import type { Listing } from "@/types/listing.types";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { createNotification } from "@/services/notification.service";
+import { logInfo, logError } from "@/lib/logger";
+import type { BuyerRequest } from "@/types/buyer-request.types";
+
+const EXPIRY_WARNING_WINDOW_DAYS = 7;
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
@@ -13,42 +16,159 @@ export async function POST(request: NextRequest) {
 
   try {
     const supabase = await getSupabaseServiceRole();
-    const now = new Date().toISOString();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const warningThreshold = new Date(
+      now.getTime() + EXPIRY_WARNING_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+    ).toISOString();
 
     const { data: expiredListings } = await supabase
       .from("listing")
-      .select("*")
+      .select("id, title, seller_profile_id")
       .eq("status", "active")
-      .lt("expires_at", now);
+      .lt("expires_at", nowIso);
 
-    if (!expiredListings) {
-      return NextResponse.json({ expired: 0 }, { status: 200 });
-    }
+    const listingResults: Array<{ listingId: string; expired: boolean }> = [];
 
-    const results: Array<{ listingId: string; expired: boolean }> = [];
+    if (expiredListings) {
+      for (const row of expiredListings) {
+        try {
+          const { error: rpcError } = await supabase.rpc(
+            "transition_listing_status",
+            {
+              p_listing_id: row.id,
+              p_new_status: "expired",
+              p_actor: "system",
+              p_reason: "Listing expired",
+            },
+          );
 
-    for (const row of expiredListings as Listing[]) {
-      try {
-        const { error } = await supabase
-          .from("listing")
-          .update({ status: "expired" })
-          .eq("id", row.id);
+          if (rpcError) {
+            logError("cron.listing_expiry.transition_failed", {
+              listing_id: row.id,
+              error: rpcError.message,
+            });
+            listingResults.push({ listingId: row.id, expired: false });
+            continue;
+          }
 
-        if (error) {
-          results.push({ listingId: row.id, expired: false });
-          continue;
+          await createNotification({
+            profileId: row.seller_profile_id,
+            title: "Listing expired",
+            message: `Your listing "${row.title}" has expired. You can renew it to keep it active.`,
+            type: "listing_expiry",
+            relatedEntityId: row.id,
+          });
+
+          listingResults.push({ listingId: row.id, expired: true });
+        } catch (err) {
+          logError("cron.listing_expiry.exception", {
+            listing_id: row.id,
+            error: err instanceof Error ? err.message : "Unknown error",
+          });
+          listingResults.push({ listingId: row.id, expired: false });
         }
-
-        await recordStatusChange(row.id, "active", "expired", "system", "Listing expired");
-        results.push({ listingId: row.id, expired: true });
-      } catch {
-        results.push({ listingId: row.id, expired: false });
       }
     }
 
-    return NextResponse.json({ expired: results.length, results }, { status: 200 });
+    const { data: expiredRequests } = await supabase
+      .from("buyer_request")
+      .select("*")
+      .eq("status", "active")
+      .lt("expires_at", nowIso);
+
+    const requestResults: Array<{ requestId: string; expired: boolean }> = [];
+
+    if (expiredRequests) {
+      for (const req of expiredRequests as BuyerRequest[]) {
+        try {
+          const { error } = await supabase
+            .from("buyer_request")
+            .update({ status: "expired" })
+            .eq("id", req.id);
+
+          if (error) {
+            requestResults.push({ requestId: req.id, expired: false });
+            continue;
+          }
+
+          await createNotification({
+            profileId: req.profile_id,
+            title: "Buyer request expired",
+            message: `Your buyer request "${req.title}" has expired. You can renew it to keep it active.`,
+            type: "listing_expiry",
+            relatedEntityId: req.id,
+          });
+
+          requestResults.push({ requestId: req.id, expired: true });
+        } catch {
+          requestResults.push({ requestId: req.id, expired: false });
+        }
+      }
+    }
+
+    const { data: expiringListings } = await supabase
+      .from("listing")
+      .select("id, title, seller_profile_id, expires_at")
+      .eq("status", "active")
+      .eq("expiry_warning_sent", false)
+      .lt("expires_at", warningThreshold)
+      .gt("expires_at", nowIso);
+
+    const warningResults: Array<{ listingId: string; notified: boolean }> = [];
+
+    if (expiringListings) {
+      for (const row of expiringListings) {
+        try {
+          await createNotification({
+            profileId: row.seller_profile_id,
+            title: "Listing expiring soon",
+            message: `Your listing "${row.title}" will expire on ${new Date(row.expires_at ?? nowIso).toLocaleDateString()}. Renew it to keep it active.`,
+            type: "listing_expiry",
+            relatedEntityId: row.id,
+          });
+
+          const { error } = await supabase
+            .from("listing")
+            .update({ expiry_warning_sent: true })
+            .eq("id", row.id);
+
+          if (error) {
+            warningResults.push({ listingId: row.id, notified: false });
+            continue;
+          }
+
+          warningResults.push({ listingId: row.id, notified: true });
+        } catch (err) {
+          logError("cron.listing_expiry.warning_failed", {
+            listing_id: row.id,
+            error: err instanceof Error ? err.message : "Unknown error",
+          });
+          warningResults.push({ listingId: row.id, notified: false });
+        }
+      }
+    }
+
+    logInfo("cron.listing_expiry.completed", {
+      listings_expired: listingResults.length,
+      requests_expired: requestResults.length,
+      warnings_sent: warningResults.length,
+    });
+
+    return NextResponse.json(
+      {
+        listingsExpired: listingResults.length,
+        requestsExpired: requestResults.length,
+        warningsSent: warningResults.length,
+        listingResults,
+        requestResults,
+        warningResults,
+      },
+      { status: 200 },
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Expiry cron failed";
+    logError("cron.listing_expiry.fatal", { error: message });
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

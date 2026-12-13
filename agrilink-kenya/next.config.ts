@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
+import { sentryWebpackPlugin } from "@sentry/bundler-plugins/webpack";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -41,6 +42,26 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  turbopack: {},
+  ...(process.env.SENTRY_AUTH_TOKEN
+    ? {
+        webpack: (config: {
+          plugins?: Array<unknown>;
+        }) => {
+          config.plugins?.push(
+            sentryWebpackPlugin({
+              org: process.env.SENTRY_ORG,
+              project: process.env.SENTRY_PROJECT,
+              authToken: process.env.SENTRY_AUTH_TOKEN,
+              sourcemaps: {
+                delete: true,
+              },
+            }),
+          );
+          return config;
+        },
+      }
+    : {}),
 };
 
 const analyzed = withBundleAnalyzer({

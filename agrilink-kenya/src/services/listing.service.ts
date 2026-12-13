@@ -1,4 +1,7 @@
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDraftSchema, updateListingSchema, validateAttributesAgainstCategory } from "@/schemas/listing.schema";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
 import type { Listing, ListingImage, ListingStatusHistory } from "@/types/listing.types";
@@ -23,7 +26,7 @@ function slugify(text: string): string {
     .slice(0, 80);
 }
 
-async function generateUniqueSlug(supabase: ReturnType<typeof getSupabaseServer> extends Promise<infer T> ? T : never, baseSlug: string): Promise<string> {
+async function generateUniqueSlug(supabase: SupabaseClient<Database, "public">, baseSlug: string): Promise<string> {
   let slug = baseSlug || "listing";
   let suffix = 0;
   for (;;) {
@@ -35,7 +38,7 @@ async function generateUniqueSlug(supabase: ReturnType<typeof getSupabaseServer>
   }
 }
 
-async function generateReference(supabase: ReturnType<typeof getSupabaseServer> extends Promise<infer T> ? T : never): Promise<string> {
+async function generateReference(supabase: SupabaseClient<Database, "public">): Promise<string> {
   for (let attempt = 0; attempt < 10; attempt++) {
     const seq = String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 1000)).padStart(3, "0");
     const reference = `AGL-${seq}`;
@@ -55,45 +58,53 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
     throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
   }
 
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const baseSlug = slugify(parsed.title);
-  const slug = await generateUniqueSlug(supabase, baseSlug);
-  const reference = await generateReference(supabase);
 
-  const insertValue: ListingInsert = {
-    seller_profile_id: session.profile.id,
-    category_id: parsed.category_id,
-    title: parsed.title,
-    slug,
-    reference,
-    description: parsed.description ?? null,
-    price: parsed.price,
-    price_unit: parsed.price_unit ?? null,
-    quantity_available: parsed.quantity_available ?? null,
-    quantity_unit: parsed.quantity_unit ?? null,
-    condition: parsed.condition,
-    location_id: parsed.location_id ?? session.profile.county_id ?? null,
-    attributes: parsed.attributes,
-    status: "draft",
-    moderation_status: "pending_review",
-    contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
-  };
+  const maxRetries = 3;
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const slug = await generateUniqueSlug(supabase, baseSlug);
+    const reference = await generateReference(supabase);
 
-  const { data, error } = await supabase
-    .from("listing")
-    .insert(insertValue)
-    .select("*")
-    .single();
+    const insertValue: ListingInsert = {
+      seller_profile_id: session.profile.id,
+      category_id: parsed.category_id,
+      title: parsed.title,
+      slug,
+      reference,
+      description: parsed.description ?? null,
+      price: parsed.price,
+      price_unit: parsed.price_unit ?? null,
+      quantity_available: parsed.quantity_available ?? null,
+      quantity_unit: parsed.quantity_unit ?? null,
+      condition: parsed.condition,
+      location_id: parsed.location_id ?? session.profile.county_id ?? null,
+      attributes: parsed.attributes,
+      status: "draft",
+      contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
+    };
 
-  if (error || !data) throw new Error(`Failed to create draft: ${error?.message ?? "unknown"}`);
-  return data as Listing;
+    const { data, error } = await supabase
+      .from("listing")
+      .insert(insertValue)
+      .select("*")
+      .single();
+
+    if (error) {
+      if (error.code === "23505" && attempt < maxRetries - 1) continue;
+      throw new Error(`Failed to create draft: ${error.message}`);
+    }
+    return data as Listing;
+  }
+
+  throw new Error("Failed to create draft after maximum retries");
 }
 
 export async function updateListing(session: Session, listingId: string, input: UpdateListingInput): Promise<Listing> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const parsed = updateListingSchema.parse(input);
 
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing, error: fetchError } = await supabase
     .from("listing")
@@ -139,7 +150,7 @@ export async function updateListing(session: Session, listingId: string, input: 
 }
 
 export async function getListingById(session: Session, listingId: string): Promise<Listing> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data, error } = await supabase
     .from("listing")
     .select("*")
@@ -156,7 +167,7 @@ export async function getListingById(session: Session, listingId: string): Promi
 }
 
 export async function getListingImages(listingId: string): Promise<ListingImage[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data } = await supabase
     .from("listing_image")
     .select("*")
@@ -167,7 +178,7 @@ export async function getListingImages(listingId: string): Promise<ListingImage[
 
 export async function deleteListing(session: Session, listingId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
     .from("listing")
@@ -193,7 +204,7 @@ export async function recordStatusChange(
   changedBy: string,
   reason?: string,
 ): Promise<void> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseServiceRole();
   const historyEntry: StatusHistoryInsert = {
     listing_id: listingId,
     from_status: fromStatus,
@@ -207,7 +218,7 @@ export async function recordStatusChange(
 
 export async function getSellerListings(session: Session): Promise<Listing[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("listing")
     .select("*")
@@ -217,7 +228,7 @@ export async function getSellerListings(session: Session): Promise<Listing[]> {
 }
 
 export async function getStatusHistory(listingId: string): Promise<ListingStatusHistory[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("listing_status_history")
     .select("*")
@@ -232,9 +243,9 @@ export async function transitionStatus(
   reason?: string,
 ): Promise<Listing> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const authClient = await getSupabaseAuthenticated();
 
-  const { data: existing } = await supabase
+  const { data: existing } = await authClient
     .from("listing")
     .select("*")
     .eq("id", listingId)
@@ -251,22 +262,29 @@ export async function transitionStatus(
     throw new InvalidTransitionError(listing.status, to);
   }
 
-  const { data, error } = await supabase
+  const serviceClient = await getSupabaseServiceRole();
+  const { error: rpcError } = await serviceClient.rpc("transition_listing_status", {
+    p_listing_id: listingId,
+    p_new_status: to,
+    p_actor: session.clerkUserId,
+    p_reason: reason ?? null,
+  });
+
+  if (rpcError) throw new Error(`Failed to transition status: ${rpcError.message}`);
+
+  const { data, error } = await serviceClient
     .from("listing")
-    .update({ status: to })
-    .eq("id", listingId)
     .select("*")
+    .eq("id", listingId)
     .single();
 
-  if (error || !data) throw new Error(`Failed to transition status: ${error?.message ?? "unknown"}`);
-
-  await recordStatusChange(listingId, listing.status, to, session.clerkUserId, reason);
+  if (error || !data) throw new Error(`Failed to fetch updated listing: ${error?.message ?? "unknown"}`);
   return data as Listing;
 }
 
 export async function markSold(session: Session, listingId: string): Promise<Listing> {
   const listing = await transitionStatus(session, listingId, "sold", "Marked as sold");
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   await supabase
     .from("listing")
     .update({ sold_at: new Date().toISOString() })
@@ -275,7 +293,7 @@ export async function markSold(session: Session, listingId: string): Promise<Lis
 }
 
 export async function pauseListing(session: Session, listingId: string): Promise<Listing> {
-  return transitionStatus(session, listingId, "suspended", "Paused by seller");
+  return transitionStatus(session, listingId, "paused", "Paused by seller");
 }
 
 export async function reactivateListing(session: Session, listingId: string): Promise<Listing> {
@@ -288,7 +306,7 @@ export async function renewListing(session: Session, listingId: string): Promise
 
 export async function confirmAvailability(session: Session, listingId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
     .from("listing")
@@ -330,7 +348,7 @@ export async function evaluatePublicationConditions(
   if (listing.status === "sold") reasons.push("Listing is already sold");
   if (listing.status === "expired") reasons.push("Listing has expired");
 
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data: payment } = await supabase
     .from("payment")
     .select("id")

@@ -1,10 +1,13 @@
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { createBuyerRequestSchema, updateBuyerRequestSchema } from "@/schemas/buyer-request.schema";
 import type { CreateBuyerRequestInput, UpdateBuyerRequestInput } from "@/schemas/buyer-request.schema";
 import type { BuyerRequest } from "@/types/buyer-request.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { canTransition } from "@/lib/buyer-request-state-machine";
 
 type BuyerRequestInsert = Database["public"]["Tables"]["buyer_request"]["Insert"];
 type BuyerRequestUpdate = Database["public"]["Tables"]["buyer_request"]["Update"];
@@ -12,7 +15,7 @@ type BuyerRequestUpdate = Database["public"]["Tables"]["buyer_request"]["Update"
 export async function createBuyerRequest(session: Session, input: CreateBuyerRequestInput): Promise<BuyerRequest> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const parsed = createBuyerRequestSchema.parse(input);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const insertValue: BuyerRequestInsert = {
     profile_id: session.profile.id,
@@ -41,7 +44,7 @@ export async function createBuyerRequest(session: Session, input: CreateBuyerReq
 export async function updateBuyerRequest(session: Session, id: string, input: UpdateBuyerRequestInput): Promise<BuyerRequest> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const parsed = updateBuyerRequestSchema.parse(input);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
     .from("buyer_request")
@@ -67,7 +70,7 @@ export async function updateBuyerRequest(session: Session, id: string, input: Up
 
 export async function deleteBuyerRequest(session: Session, id: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
     .from("buyer_request")
@@ -78,6 +81,10 @@ export async function deleteBuyerRequest(session: Session, id: string): Promise<
   if (!existing) throw new NotFoundError("Buyer request not found");
   const request = existing as BuyerRequest;
   if (request.profile_id !== session.profile.id) throw new AuthorizationError("You do not own this request", 403);
+
+  if (!canTransition(request.status, "deleted")) {
+    throw new AuthorizationError(`Cannot delete a ${request.status} request`, 422);
+  }
 
   const { error } = await supabase
     .from("buyer_request")
@@ -97,7 +104,8 @@ export async function fulfillBuyerRequest(session: Session, id: string): Promise
 
 export async function renewBuyerRequest(session: Session, id: string): Promise<BuyerRequest> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
+  const serviceRole = await getSupabaseServiceRole();
 
   const { data: existing } = await supabase
     .from("buyer_request")
@@ -108,6 +116,22 @@ export async function renewBuyerRequest(session: Session, id: string): Promise<B
   if (!existing) throw new NotFoundError("Buyer request not found");
   const request = existing as BuyerRequest;
   if (request.profile_id !== session.profile.id) throw new AuthorizationError("You do not own this request", 403);
+
+  if (!canTransition(request.status, "active")) {
+    throw new AuthorizationError(`Cannot renew a ${request.status} request`, 422);
+  }
+
+  const { data: config } = await serviceRole
+    .from("pricing_config")
+    .select("value")
+    .eq("key", "buyer_request_renewal_fee")
+    .maybeSingle();
+
+  const fee = Number((config as { value: string } | null)?.value ?? "0");
+
+  if (fee > 0) {
+    throw new Error("Paid buyer request renewal is not yet implemented. Set buyer_request_renewal_fee to 0 for free renewal.");
+  }
 
   const newExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
@@ -123,7 +147,7 @@ export async function renewBuyerRequest(session: Session, id: string): Promise<B
 
 async function updateStatus(session: Session, id: string, status: BuyerRequest["status"]): Promise<BuyerRequest> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
     .from("buyer_request")
@@ -134,6 +158,10 @@ async function updateStatus(session: Session, id: string, status: BuyerRequest["
   if (!existing) throw new NotFoundError("Buyer request not found");
   const request = existing as BuyerRequest;
   if (request.profile_id !== session.profile.id) throw new AuthorizationError("You do not own this request", 403);
+
+  if (!canTransition(request.status, status)) {
+    throw new AuthorizationError(`Cannot transition from ${request.status} to ${status}`, 422);
+  }
 
   const { data, error } = await supabase
     .from("buyer_request")
@@ -148,7 +176,7 @@ async function updateStatus(session: Session, id: string, status: BuyerRequest["
 
 export async function getMyBuyerRequests(session: Session): Promise<BuyerRequest[]> {
   if (!session.profile) return [];
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("buyer_request")
     .select("*")
@@ -159,7 +187,7 @@ export async function getMyBuyerRequests(session: Session): Promise<BuyerRequest
 }
 
 export async function getActiveBuyerRequests(limit = 20, offset = 0): Promise<BuyerRequest[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data } = await supabase
     .from("buyer_request")
     .select("*")
@@ -176,7 +204,7 @@ export type PublicBuyerRequest = BuyerRequest & {
 };
 
 export async function getPublicBuyerRequests(limit = 24): Promise<PublicBuyerRequest[]> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabasePublic();
   const { data } = await supabase
     .from("buyer_request")
     .select(

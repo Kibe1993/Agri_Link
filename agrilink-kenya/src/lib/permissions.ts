@@ -1,0 +1,69 @@
+import type { Session } from "@/types/auth.types";
+import { AuthorizationError } from "@/types/auth.types";
+
+export type AdminRole = "super_admin" | "admin" | "moderator" | "support";
+
+export type Permission =
+  | "moderation:queue:read"
+  | "moderation:decide"
+  | "admin:overview:read"
+  | "admin:users:read"
+  | "admin:listings:read"
+  | "admin:payments:read"
+  | "admin:pricing:read"
+  | "admin:pricing:update"
+  | "admin:audit:read"
+  | "admin:reports:read"
+  | "admin:reports:update";
+
+const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  "moderation:queue:read",
+  "moderation:decide",
+  "admin:overview:read",
+  "admin:users:read",
+  "admin:listings:read",
+  "admin:payments:read",
+  "admin:pricing:read",
+  "admin:pricing:update",
+  "admin:audit:read",
+  "admin:reports:read",
+  "admin:reports:update",
+]);
+
+const ADMIN_PERMISSIONS: ReadonlySet<Permission> = SUPER_ADMIN_PERMISSIONS;
+
+const MODERATOR_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  "moderation:queue:read",
+  "moderation:decide",
+  "admin:reports:read",
+  "admin:reports:update",
+]);
+
+const SUPPORT_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  "admin:overview:read",
+  "admin:users:read",
+  "admin:listings:read",
+]);
+
+export const ROLE_PERMISSIONS: Readonly<Record<AdminRole, ReadonlySet<Permission>>> = {
+  super_admin: SUPER_ADMIN_PERMISSIONS,
+  admin: ADMIN_PERMISSIONS,
+  moderator: MODERATOR_PERMISSIONS,
+  support: SUPPORT_PERMISSIONS,
+};
+
+export function hasPermission(session: Session, permission: Permission): boolean {
+  if (!session.role) return false;
+  const permissions = ROLE_PERMISSIONS[session.role as AdminRole];
+  if (!permissions) return false;
+  return permissions.has(permission);
+}
+
+export function requirePermission(session: Session, permission: Permission): void {
+  if (!hasPermission(session, permission)) {
+    throw new AuthorizationError(
+      `Missing required permission: ${permission}`,
+      403,
+    );
+  }
+}

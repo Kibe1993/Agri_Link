@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useCallback, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { CategoryTreeNode, CategoryAttribute } from "@/types/category.types";
 import type { County } from "@/types/auth.types";
 import type { Listing } from "@/types/listing.types";
@@ -54,6 +54,7 @@ const EMPTY_FORM: FormData = {
 
 export function ListingWizard({ categoryTree, counties }: WizardProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [listingId, setListingId] = useState<string | null>(null);
@@ -61,8 +62,36 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
 
   const selectedCategory = findCategoryById(categoryTree, form.category_id);
+
+  useEffect(() => {
+    const draftId = searchParams.get("draft");
+    if (!draftId) return;
+    fetch(`/api/listings/${draftId}`)
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        setListingId(draftId);
+        if (!data?.listing) return;
+        const l = data.listing as Listing;
+        setForm({
+          category_id: l.category_id,
+          title: l.title,
+          description: l.description ?? "",
+          condition: l.condition,
+          price: l.price ? String(l.price) : "",
+          price_unit: l.price_unit ?? "",
+          quantity_available: l.quantity_available != null ? String(l.quantity_available) : "",
+          quantity_unit: l.quantity_unit ?? "",
+          location_id: l.location_id ?? "",
+          attributes: l.attributes as Record<string, unknown>,
+          contact_preferences: (l.contact_preferences as { telephone: boolean; whatsapp: boolean }) ?? { telephone: true, whatsapp: true },
+        });
+      })
+      .catch(() => { /* draft not found, start fresh */ });
+  }, [searchParams]);
 
   const updateField = useCallback(<K extends keyof FormData>(key: K, value: FormData[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -105,6 +134,9 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
         }
         const data = (await res.json()) as { listing: Listing };
         setListingId(data.listing.id);
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("draft", data.listing.id);
+        router.replace(`/dashboard/sell?${params.toString()}`, { scroll: false });
       } else {
         const res = await fetch(`/api/listings/${listingId}`, {
           method: "PATCH",
@@ -147,7 +179,8 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
 
   async function nextStep() {
     if (!validateStep()) return;
-    await autoSave();
+    const ok = await autoSave();
+    if (!ok) return;
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   }
 
@@ -159,7 +192,57 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
   async function submitListing() {
     const ok = await autoSave();
     if (!ok) return;
-    router.push("/dashboard/seller");
+    if (!listingId) return;
+
+    setPublishing(true);
+    setPaymentStatus(null);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch(`/api/listings/${listingId}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ useCredit: false }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json();
+        throw new Error(body.error ?? "Failed to publish listing");
+      }
+
+      const data = (await res.json()) as { paymentId?: string; status: string };
+
+      if (data.status === "pending_review") {
+        setPaymentStatus("pending_review");
+        router.push("/dashboard/seller");
+        return;
+      }
+
+      if (data.paymentId) {
+        setPaymentStatus("pending");
+        for (let i = 0; i < 10; i++) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(2000 * 2 ** i, 30000)));
+          const pollRes = await fetch(`/api/payments/${data.paymentId}`);
+          if (!pollRes.ok) continue;
+          const pollData = (await pollRes.json()) as { payment?: { status: string } };
+          const status = pollData.payment?.status;
+          if (status === "successful") {
+            setPaymentStatus("pending_review");
+            router.push("/dashboard/seller");
+            return;
+          }
+          if (status === "failed" || status === "cancelled") {
+            throw new Error("Payment failed. Please try again.");
+          }
+        }
+        setPaymentStatus("timeout");
+        setSubmitError("Payment prompt expired. Please try again.");
+      }
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Publishing failed");
+    } finally {
+      setPublishing(false);
+    }
   }
 
   return (
@@ -239,8 +322,12 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
             {saving ? "Saving…" : "Continue"}
           </button>
         ) : (
-          <button type="button" className={styles.primaryButton} onClick={submitListing} disabled={saving}>
-            {saving ? "Saving…" : "Submit listing"}
+          <button type="button" className={styles.primaryButton} onClick={submitListing} disabled={saving || publishing}>
+            {publishing
+              ? paymentStatus === "pending" ? "Check your phone for the M-Pesa prompt…"
+              : paymentStatus === "timeout" ? "Payment timed out"
+              : "Processing…"
+              : "Confirm and pay"}
           </button>
         )}
       </div>
@@ -526,7 +613,7 @@ function PreviewStep({ form, categoryName, counties }: PreviewStepProps) {
         )}
       </div>
       <p className={styles.hint}>
-        Click "Submit listing" to save your draft. Payment and publication will be available after Phase 3.
+        Click &quot;Confirm and pay&quot; to submit your listing. You will receive an M-Pesa prompt to pay the listing fee. Your listing will enter pending review after payment is confirmed.
       </p>
     </div>
   );

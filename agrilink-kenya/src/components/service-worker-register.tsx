@@ -9,7 +9,8 @@ export function ServiceWorkerRegister() {
     if (process.env.NODE_ENV !== "production") return;
 
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
+      const cacheVersion = process.env.NEXT_PUBLIC_SW_CACHE_VERSION ?? "dev";
+      navigator.serviceWorker.register(`/sw.js?v=${cacheVersion}`).catch(() => {
         // Registration failure is non-fatal — app still works online.
       });
     };

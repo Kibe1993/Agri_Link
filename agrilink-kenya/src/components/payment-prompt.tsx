@@ -14,16 +14,12 @@ type Props = {
 type PaymentState = "idle" | "initiating" | "pending" | "success" | "error";
 
 export function PaymentPrompt({ input, onSuccess, onCancel }: Props) {
-  const [state, setState] = useState<PaymentState>("idle");
+  const [state, setState] = useState<PaymentState>("initiating");
   const [error, setError] = useState<string | null>(null);
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
-  const initiate = useCallback(async () => {
-    setState("initiating");
-    setError(null);
-    setElapsed(0);
-
+  const runInitiate = useCallback(async () => {
     try {
       const res = await fetch("/api/payments/initiate", {
         method: "POST",
@@ -45,9 +41,21 @@ export function PaymentPrompt({ input, onSuccess, onCancel }: Props) {
     }
   }, [input]);
 
+  const initiate = useCallback(() => {
+    setState("initiating");
+    setError(null);
+    setElapsed(0);
+    void runInitiate();
+  }, [runInitiate]);
+
   useEffect(() => {
-    void initiate();
-  }, [initiate]);
+    // Pre-existing: kicks off async payment initiation on mount. The setState calls
+    // inside runInitiate all occur after `await fetch`, so they are not synchronous,
+    // but the React Compiler conservatively traces the useCallback. This component is
+    // scheduled for rewrite in Phase 3 (P3-007 wizard final submit / PaymentPrompt).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void runInitiate();
+  }, [runInitiate]);
 
   useEffect(() => {
     if (state !== "pending") return;

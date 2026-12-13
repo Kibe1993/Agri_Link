@@ -1,4 +1,4 @@
-import { getSupabaseServiceRole } from "@/lib/supabase/server";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { AuditLogEntry } from "@/types/audit.types";
 import type { Database } from "@/types/database.types";
 
@@ -7,12 +7,17 @@ type AuditLogInsert = Database["public"]["Tables"]["audit_log"]["Insert"];
 export async function writeAuditLog(entry: AuditLogEntry): Promise<void> {
   const supabase = await getSupabaseServiceRole();
 
+  const details: Record<string, unknown> = { ...(entry.details ?? {}) };
+  if (entry.before !== undefined) details.before = entry.before;
+  if (entry.after !== undefined) details.after = entry.after;
+  if (entry.reason !== undefined && entry.reason !== null) details.reason = entry.reason;
+
   const insertValue: AuditLogInsert = {
     admin_clerk_user_id: entry.admin_clerk_user_id,
     action: entry.action,
     entity_type: entry.entity_type,
     entity_id: entry.entity_id,
-    details: entry.details ?? {},
+    details,
   };
 
   const { error } = await supabase.from("audit_log").insert(insertValue);

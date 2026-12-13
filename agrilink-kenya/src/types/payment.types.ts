@@ -1,5 +1,6 @@
 export type PaymentStatus = "initiated" | "pending" | "successful" | "failed" | "cancelled" | "reversed";
 export type PaymentPurpose = "listing_fee" | "credit_bundle" | "featured_upgrade" | "business_subscription" | "renewal";
+export type FulfilmentStatus = "pending" | "fulfilled" | "failed";
 
 export type Payment = {
   id: string;
@@ -13,6 +14,14 @@ export type Payment = {
   provider_checkout_id: string | null;
   failure_reason: string | null;
   metadata: Record<string, unknown>;
+  fulfilment_status: FulfilmentStatus;
+  pricing_snapshot: Record<string, unknown> | null;
+  idempotency_key: string | null;
+  phone: string | null;
+  confirmed_at: string | null;
+  provider_request_id: string | null;
+  payment_provider: string;
+  correlation_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -44,8 +53,14 @@ export type CreditBundle = {
   label: string;
 };
 
-export const CREDIT_BUNDLES: CreditBundle[] = [
-  { id: "credit_bundle_5", credits: 5, price: 400, label: "5 Credits" },
-  { id: "credit_bundle_10", credits: 10, price: 700, label: "10 Credits" },
-  { id: "credit_bundle_20", credits: 20, price: 1200, label: "20 Credits" },
-];
+export type CallbackEvent = {
+  id: string;
+  payment_id: string | null;
+  provider_checkout_id: string | null;
+  payload_hash: string;
+  raw_payload: Record<string, unknown>;
+  verified: boolean;
+  result_code: string | null;
+  result_desc: string | null;
+  created_at: string;
+};

@@ -7,11 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:links": "tsx scripts/verify-link-integrity.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.13.0",
     "@hookform/resolvers": "^7.0.13",
+    "@sentry/nextjs": "^11.27.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",
@@ -21,17 +25,21 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.93.0",
+    "resend": "^6.44.0",
     "svix": "^2.11.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^16.5.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^20.19.43",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "supabase": "^3.6.0",
-    "typescript": "^5"
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

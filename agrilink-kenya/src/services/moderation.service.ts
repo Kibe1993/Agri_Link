@@ -1,9 +1,11 @@
-import { getSupabaseServer, getSupabaseServiceRole } from "@/lib/supabase/server";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { writeAuditLog } from "@/services/audit.service";
-import { recordStatusChange } from "@/services/listing.service";
+import { createNotification } from "@/services/notification.service";
 import { getPricingConfig } from "@/services/payment.service";
+import { requirePermission } from "@/lib/permissions";
 import type { ModerationQueueItem, ModerationQueueResult, ModerationDecisionInput } from "@/types/moderation.types";
 import type { Listing, ListingStatus } from "@/types/listing.types";
+import type { NotificationType } from "@/types/notification.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
@@ -13,7 +15,7 @@ export async function getModerationQueue(
   page = 1,
   pageSize = 20,
 ): Promise<ModerationQueueResult> {
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseServiceRole();
   const offset = (page - 1) * pageSize;
 
   const { data, count, error } = await supabase
@@ -79,9 +81,7 @@ export async function decide(
   input: ModerationDecisionInput,
 ): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  if (session.role !== "admin" && session.role !== "moderator") {
-    throw new AuthorizationError("Moderator or admin role required", 403);
-  }
+  requirePermission(session, "moderation:decide");
 
   const supabase = await getSupabaseServiceRole();
 
@@ -97,7 +97,7 @@ export async function decide(
   let newStatus: ListingStatus;
   let newModerationStatus: string;
   let action: string;
-  let details: Record<string, unknown> = { listing_title: listingRow.title };
+  const details: Record<string, unknown> = { listing_title: listingRow.title };
 
   switch (input.decision) {
     case "approve":
@@ -112,7 +112,7 @@ export async function decide(
       details.reason = input.reason ?? "No reason provided";
       break;
     case "corrections":
-      newStatus = "draft";
+      newStatus = "corrections_requested";
       newModerationStatus = "corrections_requested";
       action = "moderation_corrections";
       details.notes = input.notes ?? "No notes provided";
@@ -129,8 +129,15 @@ export async function decide(
     throw new AuthorizationError(`Cannot transition from ${listingRow.status} to ${newStatus}`, 422);
   }
 
+  const { error: rpcError } = await supabase.rpc("transition_listing_status", {
+    p_listing_id: listingId,
+    p_new_status: newStatus,
+    p_actor: session.clerkUserId,
+    p_reason: input.reason ?? input.notes ?? null,
+  });
+  if (rpcError) throw new Error(`Failed to transition listing status: ${rpcError.message}`);
+
   const updateValue: Database["public"]["Tables"]["listing"]["Update"] = {
-    status: newStatus,
     moderation_status: newModerationStatus as Listing["moderation_status"],
   };
 
@@ -148,19 +155,46 @@ export async function decide(
 
   if (updateError) throw new Error(`Failed to update listing: ${updateError.message}`);
 
-  await recordStatusChange(
-    listingId,
-    listingRow.status,
-    newStatus,
-    session.clerkUserId,
-    input.reason ?? input.notes,
-  );
-
   await writeAuditLog({
     admin_clerk_user_id: session.clerkUserId,
     action,
     entity_type: "listing",
     entity_id: listingId,
+    before: { status: listingRow.status, moderation_status: listingRow.moderation_status },
+    after: { status: newStatus, moderation_status: newModerationStatus },
+    reason: input.reason ?? input.notes ?? null,
     details,
+  });
+
+  const notificationMap: Record<ModerationDecisionInput["decision"], { type: NotificationType; title: string; message: string }> = {
+    approve: {
+      type: "moderation_approved",
+      title: "Listing approved",
+      message: `Your listing "${listingRow.title}" has been approved and is now live.`,
+    },
+    reject: {
+      type: "moderation_rejected",
+      title: "Listing rejected",
+      message: `Your listing "${listingRow.title}" was rejected. Reason: ${input.reason ?? "Not specified"}`,
+    },
+    corrections: {
+      type: "corrections_requested",
+      title: "Corrections requested",
+      message: `Your listing "${listingRow.title}" requires corrections. Notes: ${input.notes ?? "Not specified"}`,
+    },
+    suspend: {
+      type: "account_event",
+      title: "Listing suspended",
+      message: `Your listing "${listingRow.title}" has been suspended. Reason: ${input.reason ?? "Not specified"}`,
+    },
+  };
+
+  const notif = notificationMap[input.decision];
+  await createNotification({
+    profileId: listingRow.seller_profile_id,
+    title: notif.title,
+    message: notif.message,
+    type: notif.type,
+    relatedEntityId: listingId,
   });
 }

@@ -226,8 +226,8 @@ export type Database = {
           quantity_unit: string | null;
           condition: "new" | "used" | "refurbished" | "not_applicable";
           attributes: Record<string, unknown>;
-          status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
-          moderation_status: "pending_review" | "approved" | "rejected" | "corrections_requested";
+          status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
+          moderation_status: "pending_review" | "approved" | "rejected" | "corrections_requested" | null;
           is_featured: boolean;
           published_at: string | null;
           expires_at: string | null;
@@ -235,6 +235,7 @@ export type Database = {
           last_availability_confirmed_at: string | null;
           views_count: number;
           contact_preferences: Record<string, unknown>;
+          expiry_warning_sent: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -255,7 +256,7 @@ export type Database = {
           quantity_unit?: string | null;
           condition?: "new" | "used" | "refurbished" | "not_applicable";
           attributes?: Record<string, unknown>;
-          status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
+          status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
           moderation_status?: "pending_review" | "approved" | "rejected" | "corrections_requested";
           is_featured?: boolean;
           published_at?: string | null;
@@ -264,6 +265,7 @@ export type Database = {
           last_availability_confirmed_at?: string | null;
           views_count?: number;
           contact_preferences?: Record<string, unknown>;
+          expiry_warning_sent?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -284,7 +286,7 @@ export type Database = {
           quantity_unit?: string | null;
           condition?: "new" | "used" | "refurbished" | "not_applicable";
           attributes?: Record<string, unknown>;
-          status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
+          status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
           moderation_status?: "pending_review" | "approved" | "rejected" | "corrections_requested";
           is_featured?: boolean;
           published_at?: string | null;
@@ -293,11 +295,13 @@ export type Database = {
           last_availability_confirmed_at?: string | null;
           views_count?: number;
           contact_preferences?: Record<string, unknown>;
+          expiry_warning_sent?: boolean;
           created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
       };
+
       listing_image: {
         Row: {
           id: string;
@@ -331,12 +335,13 @@ export type Database = {
         };
         Relationships: [];
       };
+
       listing_status_history: {
         Row: {
           id: string;
           listing_id: string;
-          from_status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended" | null;
-          to_status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
+          from_status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended" | null;
+          to_status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
           changed_by: string;
           reason: string | null;
           created_at: string;
@@ -344,8 +349,8 @@ export type Database = {
         Insert: {
           id?: string;
           listing_id: string;
-          from_status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended" | null;
-          to_status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
+          from_status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended" | null;
+          to_status: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
           changed_by: string;
           reason?: string | null;
           created_at?: string;
@@ -353,8 +358,8 @@ export type Database = {
         Update: {
           id?: string;
           listing_id?: string;
-          from_status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended" | null;
-          to_status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
+          from_status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended" | null;
+          to_status?: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
           changed_by?: string;
           reason?: string | null;
           created_at?: string;
@@ -375,6 +380,14 @@ export type Database = {
           provider_checkout_id: string | null;
           failure_reason: string | null;
           metadata: Record<string, unknown>;
+          fulfilment_status: "pending" | "fulfilled" | "failed";
+          pricing_snapshot: Record<string, unknown> | null;
+          idempotency_key: string | null;
+          phone: string | null;
+          confirmed_at: string | null;
+          provider_request_id: string | null;
+          payment_provider: string;
+          correlation_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -390,6 +403,14 @@ export type Database = {
           provider_checkout_id?: string | null;
           failure_reason?: string | null;
           metadata?: Record<string, unknown>;
+          fulfilment_status?: "pending" | "fulfilled" | "failed";
+          pricing_snapshot?: Record<string, unknown> | null;
+          idempotency_key?: string | null;
+          phone?: string | null;
+          confirmed_at?: string | null;
+          provider_request_id?: string | null;
+          payment_provider?: string;
+          correlation_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -405,8 +426,52 @@ export type Database = {
           provider_checkout_id?: string | null;
           failure_reason?: string | null;
           metadata?: Record<string, unknown>;
+          fulfilment_status?: "pending" | "fulfilled" | "failed";
+          pricing_snapshot?: Record<string, unknown> | null;
+          idempotency_key?: string | null;
+          phone?: string | null;
+          confirmed_at?: string | null;
+          provider_request_id?: string | null;
+          payment_provider?: string;
+          correlation_id?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      callback_event: {
+        Row: {
+          id: string;
+          payment_id: string | null;
+          provider_checkout_id: string | null;
+          payload_hash: string;
+          raw_payload: Record<string, unknown>;
+          verified: boolean;
+          result_code: string | null;
+          result_desc: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          payment_id?: string | null;
+          provider_checkout_id?: string | null;
+          payload_hash: string;
+          raw_payload: Record<string, unknown>;
+          verified?: boolean;
+          result_code?: string | null;
+          result_desc?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          payment_id?: string | null;
+          provider_checkout_id?: string | null;
+          payload_hash?: string;
+          raw_payload?: Record<string, unknown>;
+          verified?: boolean;
+          result_code?: string | null;
+          result_desc?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -603,6 +668,7 @@ export type Database = {
           buyer_profile_id: string | null;
           contact_method: "telephone" | "whatsapp";
           visitor_identifier: string;
+          visitor_key: string | null;
           created_at: string;
         };
         Insert: {
@@ -611,6 +677,7 @@ export type Database = {
           buyer_profile_id?: string | null;
           contact_method: "telephone" | "whatsapp";
           visitor_identifier: string;
+          visitor_key?: string | null;
           created_at?: string;
         };
         Update: {
@@ -619,6 +686,7 @@ export type Database = {
           buyer_profile_id?: string | null;
           contact_method?: "telephone" | "whatsapp";
           visitor_identifier?: string;
+          visitor_key?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -653,7 +721,7 @@ export type Database = {
           profile_id: string;
           title: string;
           message: string;
-          notification_type: string;
+          notification_type: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
           related_entity_id: string | null;
           is_read: boolean;
           created_at: string;
@@ -663,7 +731,7 @@ export type Database = {
           profile_id: string;
           title: string;
           message: string;
-          notification_type: string;
+          notification_type: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
           related_entity_id?: string | null;
           is_read?: boolean;
           created_at?: string;
@@ -673,27 +741,201 @@ export type Database = {
           profile_id?: string;
           title?: string;
           message?: string;
-          notification_type?: string;
+          notification_type?: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
           related_entity_id?: string | null;
           is_read?: boolean;
           created_at?: string;
         };
         Relationships: [];
       };
+      pending_upload: {
+        Row: {
+          id: string;
+          listing_id: string;
+          profile_id: string;
+          storage_path: string;
+          expires_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          listing_id: string;
+          profile_id: string;
+          storage_path: string;
+          expires_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          listing_id?: string;
+          profile_id?: string;
+          storage_path?: string;
+          expires_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      report: {
+        Row: {
+          id: string;
+          listing_id: string;
+          reporter_profile_id: string;
+          reason: "inaccurate_description" | "prohibited_item" | "spam_or_fraud" | "inappropriate_content" | "price_manipulation" | "counterfeit_goods" | "other";
+          description: string;
+          status: "open" | "assigned" | "resolved" | "dismissed";
+          assigned_to: string | null;
+          resolution_note: string | null;
+          created_at: string;
+          updated_at: string;
+          resolved_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          listing_id: string;
+          reporter_profile_id: string;
+          reason: "inaccurate_description" | "prohibited_item" | "spam_or_fraud" | "inappropriate_content" | "price_manipulation" | "counterfeit_goods" | "other";
+          description: string;
+          status?: "open" | "assigned" | "resolved" | "dismissed";
+          assigned_to?: string | null;
+          resolution_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          resolved_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          listing_id?: string;
+          reporter_profile_id?: string;
+          reason?: "inaccurate_description" | "prohibited_item" | "spam_or_fraud" | "inappropriate_content" | "price_manipulation" | "counterfeit_goods" | "other";
+          description?: string;
+          status?: "open" | "assigned" | "resolved" | "dismissed";
+          assigned_to?: string | null;
+          resolution_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          resolved_at?: string | null;
+        };
+        Relationships: [];
+      };
+      support_ticket: {
+        Row: {
+          id: string;
+          requester_profile_id: string;
+          subject: string;
+          description: string;
+          status: "open" | "in_progress" | "resolved" | "closed";
+          assigned_to: string | null;
+          created_at: string;
+          updated_at: string;
+          resolved_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          requester_profile_id: string;
+          subject: string;
+          description: string;
+          status?: "open" | "in_progress" | "resolved" | "closed";
+          assigned_to?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          resolved_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          requester_profile_id?: string;
+          subject?: string;
+          description?: string;
+          status?: "open" | "in_progress" | "resolved" | "closed";
+          assigned_to?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          resolved_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      fulfil_payment: {
+        Args: { p_payment_id: string };
+        Returns: void;
+      };
+      consume_credit_atomic: {
+        Args: { p_profile_id: string; p_listing_id: string };
+        Returns: string;
+      };
+      transition_listing_status: {
+        Args: {
+          p_listing_id: string;
+          p_new_status: string;
+          p_actor: string;
+          p_reason?: string | null;
+        };
+        Returns: string;
+      };
+      promote_next_primary: {
+        Args: { p_listing_id: string };
+        Returns: void;
+      };
+      promote_primary: {
+        Args: { p_listing_id: string; p_image_id: string };
+        Returns: void;
+      };
+      cleanup_expired_pending_uploads: {
+        Args: Record<string, never>;
+        Returns: void;
+      };
+      get_admin_overview: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      search_listings: {
+        Args: {
+          p_query?: string | null;
+          p_category_id?: string | null;
+          p_subcategory_id?: string | null;
+          p_county?: string | null;
+          p_locality?: string | null;
+          p_min_price?: number | null;
+          p_max_price?: number | null;
+          p_seller_type?: string | null;
+          p_condition?: string | null;
+          p_sort?: string | null;
+          p_page?: number | null;
+          p_page_size?: number | null;
+        };
+        Returns: unknown;
+      };
+      increment_listing_views: {
+        Args: { p_listing_id: string };
+        Returns: void;
+      };
+      check_rate_limit: {
+        Args: {
+          p_identifier: string;
+          p_endpoint: string;
+          p_max: number;
+          p_window_minutes: number;
+        };
+        Returns: unknown;
+      };
+    };
     Enums: {
       account_type_enum: "individual" | "business" | "service_provider";
       capability_enum: "buyer" | "individual_seller" | "business_seller" | "service_provider";
       verification_status_enum: "pending" | "verified" | "rejected";
       attribute_data_type_enum: "text" | "number" | "select" | "boolean";
-      listing_status_enum: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "active" | "rejected" | "sold" | "expired" | "suspended";
+      listing_status_enum: "draft" | "awaiting_payment" | "payment_processing" | "pending_review" | "corrections_requested" | "active" | "rejected" | "sold" | "expired" | "paused" | "suspended";
       moderation_status_enum: "pending_review" | "approved" | "rejected" | "corrections_requested";
       listing_condition_enum: "new" | "used" | "refurbished" | "not_applicable";
       payment_status_enum: "initiated" | "pending" | "successful" | "failed" | "cancelled" | "reversed";
       payment_purpose_enum: "listing_fee" | "credit_bundle" | "featured_upgrade" | "business_subscription" | "renewal";
-      credit_transaction_type_enum: "purchase" | "consumption" | "refund";
+      credit_transaction_type_enum: "purchase" | "consumption" | "refund" | "administrative_adjustment";
+      fulfilment_status_enum: "pending" | "fulfilled" | "failed";
+      report_status_enum: "open" | "assigned" | "resolved" | "dismissed";
+      report_reason_enum: "inaccurate_description" | "prohibited_item" | "spam_or_fraud" | "inappropriate_content" | "price_manipulation" | "counterfeit_goods" | "other";
+      support_ticket_status_enum: "open" | "in_progress" | "resolved" | "closed";
+      notification_type_enum: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
     };
     CompositeTypes: Record<string, never>;
   };

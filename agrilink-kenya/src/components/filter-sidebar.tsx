@@ -10,9 +10,12 @@ type Props = {
     q?: string;
     category?: string;
     county?: string;
+    locality?: string;
     minPrice?: string;
     maxPrice?: string;
+    sellerType?: string;
     condition?: string;
+    sort?: string;
   };
 };
 
@@ -68,6 +71,17 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
       </div>
 
       <div className={styles.section}>
+        <label className={styles.label}>Locality</label>
+        <input
+          type="text"
+          defaultValue={currentFilters.locality ?? ""}
+          placeholder="e.g. Kasarani"
+          className={styles.input}
+          onChange={(e) => updateFilter("locality", e.target.value)}
+        />
+      </div>
+
+      <div className={styles.section}>
         <label className={styles.label}>Price range (KES)</label>
         <div className={styles.priceRow}>
           <input
@@ -89,6 +103,20 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
       </div>
 
       <div className={styles.section}>
+        <label className={styles.label}>Seller type</label>
+        <select
+          defaultValue={currentFilters.sellerType ?? ""}
+          className={styles.select}
+          onChange={(e) => updateFilter("sellerType", e.target.value)}
+        >
+          <option value="">All sellers</option>
+          <option value="individual">Individual</option>
+          <option value="business">Business</option>
+          <option value="service_provider">Service provider</option>
+        </select>
+      </div>
+
+      <div className={styles.section}>
         <label className={styles.label}>Condition</label>
         <select
           defaultValue={currentFilters.condition ?? ""}
@@ -100,6 +128,21 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
           <option value="used">Used</option>
           <option value="refurbished">Refurbished</option>
           <option value="not_applicable">Not applicable</option>
+        </select>
+      </div>
+
+      <div className={styles.section}>
+        <label className={styles.label}>Sort by</label>
+        <select
+          defaultValue={currentFilters.sort ?? "recent"}
+          className={styles.select}
+          onChange={(e) => updateFilter("sort", e.target.value)}
+        >
+          <option value="recent">Most recent</option>
+          <option value="price_low">Price: low to high</option>
+          <option value="price_high">Price: high to low</option>
+          <option value="relevant">Relevance</option>
+          <option value="featured">Featured first</option>
         </select>
       </div>
 

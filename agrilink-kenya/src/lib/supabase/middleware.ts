@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import type { Database } from "@/types/database.types";
 
-export async function updateSupabaseSession(request: NextRequest) {
+export async function updateSupabaseSession(request: NextRequest, clerkToken?: string | null) {
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,6 +12,9 @@ export async function updateSupabaseSession(request: NextRequest) {
   }
 
   const supabase = createServerClient<Database>(url, anonKey, {
+    global: {
+      headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();

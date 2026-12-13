@@ -1,7 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Session, Profile } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 
 export async function getSession(): Promise<Session | null> {
   const clerkSession = await auth();
@@ -10,7 +10,7 @@ export async function getSession(): Promise<Session | null> {
   const clerkUser = await currentUser();
   const role = (clerkUser?.publicMetadata?.role as string | undefined) ?? null;
 
-  const supabase = await getSupabaseServer();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("profile")
     .select("*")

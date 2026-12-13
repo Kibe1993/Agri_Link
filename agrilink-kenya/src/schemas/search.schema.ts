@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const sortOptionSchema = z.enum(["recent", "price_low", "price_high", "relevant"]).default("recent");
+export const sortOptionSchema = z.enum(["recent", "price_low", "price_high", "relevant", "featured"]).default("recent");
 
 export const searchParamsSchema = z.object({
   q: z.string().max(200).optional(),

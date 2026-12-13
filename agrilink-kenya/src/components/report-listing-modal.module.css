@@ -1,0 +1,114 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: 1px solid var(--color-border, #e0e0e0);
+  border-radius: var(--radius-md, 8px);
+  color: var(--color-text-secondary, #666);
+  font-size: var(--text-sm, 0.875rem);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.trigger:hover {
+  color: var(--color-error, #dc2626);
+  border-color: var(--color-error, #dc2626);
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: var(--color-surface, #fff);
+  border-radius: var(--radius-lg, 12px);
+  padding: var(--space-6);
+  max-width: 500px;
+  width: 90%;
+  position: relative;
+}
+
+.close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-secondary, #666);
+}
+
+.heading {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg, 1.25rem);
+  font-weight: 600;
+  color: var(--color-primary-deep, #1a3c2e);
+  margin: 0 0 var(--space-4);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--color-text-secondary, #666);
+}
+
+.select, .textarea {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border, #e0e0e0);
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--text-base, 1rem);
+  color: var(--color-text-primary, #333);
+  background: var(--color-surface, #fff);
+}
+
+.textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.submit {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary, #2d5a3d);
+  color: var(--color-surface, #fff);
+  border: none;
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--text-base, 1rem);
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error {
+  color: var(--color-error, #dc2626);
+  font-size: var(--text-sm, 0.875rem);
+  margin: 0;
+}
+
+.success {
+  color: var(--color-success, #16a34a);
+  font-size: var(--text-sm, 0.875rem);
+}

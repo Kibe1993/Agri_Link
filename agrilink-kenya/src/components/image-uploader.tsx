@@ -6,6 +6,8 @@ import type { ListingImage } from "@/types/listing.types";
 import {
   ALLOWED_CONTENT_TYPES,
   MAX_FILE_SIZE,
+  MIN_DIMENSION,
+  MAX_DIMENSION,
 } from "@/types/storage.types";
 import styles from "./image-uploader.module.css";
 
@@ -14,6 +16,7 @@ type Props = {
 };
 
 type UploadState = {
+  id: string;
   file: File;
   progress: number;
   status: "uploading" | "done" | "error";
@@ -46,9 +49,10 @@ export function ImageUploader({ listingId }: Props) {
     if (!files) return;
     const validFiles: File[] = [];
     for (const file of Array.from(files)) {
-      const error = validateFile(file);
+      const error = await validateFile(file);
       if (error) {
-        setUploads((prev) => [...prev, { file, progress: 0, status: "error", error }]);
+        const uploadId = crypto.randomUUID();
+        setUploads((prev) => [...prev, { id: uploadId, file, progress: 0, status: "error", error }]);
         continue;
       }
       validFiles.push(file);
@@ -59,20 +63,46 @@ export function ImageUploader({ listingId }: Props) {
     }
   }
 
-  function validateFile(file: File): string | null {
+  async function validateFile(file: File): Promise<string | null> {
     if (!ALLOWED_CONTENT_TYPES.includes(file.type as typeof ALLOWED_CONTENT_TYPES[number])) {
       return "Invalid file type. Use JPEG, PNG, or WebP.";
     }
     if (file.size > MAX_FILE_SIZE) {
       return "File exceeds 5MB limit.";
     }
+    try {
+      const dimensions = await getImageDimensions(file);
+      if (dimensions.width < MIN_DIMENSION || dimensions.height < MIN_DIMENSION) {
+        return `Image must be at least ${MIN_DIMENSION}×${MIN_DIMENSION} pixels.`;
+      }
+      if (dimensions.width > MAX_DIMENSION || dimensions.height > MAX_DIMENSION) {
+        return `Image must be at most ${MAX_DIMENSION}×${MAX_DIMENSION} pixels.`;
+      }
+    } catch {
+      return "Could not read image dimensions.";
+    }
     return null;
   }
 
+  function getImageDimensions(file: File): Promise<{ width: number; height: number }> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Failed to load image"));
+      };
+      img.src = url;
+    });
+  }
+
   async function uploadFile(file: File) {
-    const uploadEntry: UploadState = { file, progress: 0, status: "uploading" };
-    setUploads((prev) => [...prev, uploadEntry]);
-    const index = uploads.length;
+    const uploadId = crypto.randomUUID();
+    setUploads((prev) => [...prev, { id: uploadId, file, progress: 0, status: "uploading" }]);
 
     try {
       const metaRes = await fetch(`/api/listings/${listingId}/images`, {
@@ -94,16 +124,11 @@ export function ImageUploader({ listingId }: Props) {
         storagePath: string;
       };
 
-      const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
+      await uploadWithProgress(uploadUrl, file, (progress) => {
+        setUploads((prev) =>
+          prev.map((u) => (u.id === uploadId ? { ...u, progress } : u)),
+        );
       });
-      if (!uploadRes.ok) throw new Error("Upload failed");
-
-      setUploads((prev) =>
-        prev.map((u, i) => (i === index ? { ...u, progress: 100 } : u)),
-      );
 
       const confirmRes = await fetch(`/api/listings/${listingId}/images`, {
         method: "PUT",
@@ -114,13 +139,13 @@ export function ImageUploader({ listingId }: Props) {
 
       const { image } = (await confirmRes.json()) as { image: ListingImage };
       setUploads((prev) =>
-        prev.map((u, i) => (i === index ? { ...u, status: "done", image } : u)),
+        prev.map((u) => (u.id === uploadId ? { ...u, status: "done", image } : u)),
       );
       await loadImages();
     } catch (error) {
       setUploads((prev) =>
-        prev.map((u, i) =>
-          i === index
+        prev.map((u) =>
+          u.id === uploadId
             ? { ...u, status: "error", error: error instanceof Error ? error.message : "Upload failed" }
             : u,
         ),
@@ -128,10 +153,43 @@ export function ImageUploader({ listingId }: Props) {
     }
   }
 
-  async function retryUpload(index: number) {
-    const entry = uploads[index];
+  function uploadWithProgress(
+    url: string,
+    file: File,
+    onProgress: (progress: number) => void,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url);
+      xhr.setRequestHeader("Content-Type", file.type);
+
+      if (xhr.upload) {
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const progress = Math.round((event.loaded / event.total) * 100);
+            onProgress(progress);
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress(100);
+          resolve();
+        } else {
+          reject(new Error("Upload failed"));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error("Upload failed"));
+      xhr.send(file);
+    });
+  }
+
+  async function retryUpload(uploadId: string) {
+    const entry = uploads.find((u) => u.id === uploadId);
     if (!entry) return;
-    setUploads((prev) => prev.filter((_, i) => i !== index));
+    setUploads((prev) => prev.filter((u) => u.id !== uploadId));
     await uploadFile(entry.file);
   }
 
@@ -180,8 +238,8 @@ export function ImageUploader({ listingId }: Props) {
 
       {uploads.length > 0 && (
         <div className={styles.uploadList}>
-          {uploads.map((u, i) => (
-            <div key={i} className={styles.uploadItem}>
+          {uploads.map((u) => (
+            <div key={u.id} className={styles.uploadItem}>
               <span className={styles.fileName}>{u.file.name}</span>
               {u.status === "uploading" && (
                 <span className={styles.progress}>{u.progress}%</span>
@@ -190,7 +248,7 @@ export function ImageUploader({ listingId }: Props) {
                 <button
                   type="button"
                   className={styles.retryButton}
-                  onClick={() => retryUpload(i)}
+                  onClick={() => retryUpload(u.id)}
                 >
                   <AlertCircle className={styles.errorIcon} />
                   Tap to retry

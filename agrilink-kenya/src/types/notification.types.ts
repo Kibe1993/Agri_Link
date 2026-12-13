@@ -1,19 +1,19 @@
 export type NotificationType =
-  | "listing_payment_successful"
   | "listing_submitted"
-  | "listing_approved"
-  | "listing_rejected"
-  | "listing_expiring_soon"
-  | "listing_expired"
-  | "buyer_request_published"
-  | "account_action_required";
+  | "payment_confirmed"
+  | "moderation_approved"
+  | "moderation_rejected"
+  | "corrections_requested"
+  | "listing_expiry"
+  | "renewal"
+  | "account_event";
 
 export type Notification = {
   id: string;
   profile_id: string;
   title: string;
   message: string;
-  notification_type: string;
+  notification_type: NotificationType;
   related_entity_id: string | null;
   is_read: boolean;
   created_at: string;

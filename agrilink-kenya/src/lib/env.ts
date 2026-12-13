@@ -4,6 +4,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
   CLERK_SECRET_KEY: z.string().min(1),
   CLERK_WEBHOOK_SECRET: z.string().min(1),
+  CLERK_JWT_TEMPLATE_NAME: z.string().optional().default("supabase"),
 
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
@@ -17,10 +18,15 @@ const envSchema = z.object({
   DARAJA_PASSKEY: z.string().min(1),
   DARAJA_ENVIRONMENT: z.enum(["sandbox", "production"]),
   DARAJA_CALLBACK_URL: z.string().url(),
+  DARAJA_CALLBACK_IP_ALLOWLIST: z.string().optional(),
 
   CRON_SECRET: z.string().min(1),
 
+  RESEND_API_KEY: z.string().optional(),
+
   NEXT_PUBLIC_SENTRY_DSN: z.string().optional().default(""),
+
+  NEXT_PUBLIC_SW_CACHE_VERSION: z.string().optional().default("dev"),
 });
 
 export type Env = z.infer<typeof envSchema>;
