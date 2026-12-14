@@ -40,27 +40,27 @@ We are executing a **10-phase audit-and-remediation** of the Agrilink Kenya agri
 ### Key Files Created/Modified This Session
 
 **Sentry (P10-005):**
-- `agrilink-kenya/sentry.client.config.ts` — client-side Sentry init with session replay
-- `agrilink-kenya/sentry.server.config.ts` — server-side Sentry init
-- `agrilink-kenya/sentry.edge.config.ts` — edge runtime Sentry init
-- `agrilink-kenya/next.config.ts` — wrapped with `sentryWebpackPlugin` (conditional on `SENTRY_AUTH_TOKEN`)
-- `agrilink-kenya/src/lib/logger.ts` — now calls `Sentry.captureException` for errors, `Sentry.captureMessage` for warnings
+- `sentry.client.config.ts` — client-side Sentry init with session replay
+- `sentry.server.config.ts` — server-side Sentry init
+- `sentry.edge.config.ts` — edge runtime Sentry init
+- `next.config.ts` — wrapped with `sentryWebpackPlugin` (conditional on `SENTRY_AUTH_TOKEN`)
+- `src/lib/logger.ts` — now calls `Sentry.captureException` for errors, `Sentry.captureMessage` for warnings
 
 **Vitest + Unit Tests (P10-011):**
-- `agrilink-kenya/vitest.config.ts` — Vitest config with `@/` path alias
-- `agrilink-kenya/tests/unit/listing-state-machine.test.ts` — 73 tests (all transitions, terminal states, self-transitions, `InvalidTransitionError`)
-- `agrilink-kenya/tests/unit/buyer-request-state-machine.test.ts` — 27 tests (all transitions, terminal state)
-- `agrilink-kenya/tests/unit/schemas.test.ts` — 41 tests (listing, buyer-request, search, callback schemas + attribute validation)
-- `agrilink-kenya/tests/unit/price-calculation.test.ts` — 15 tests (`calculateFee`, `getCreditBundles`, `getPricingConfig` with mocked Supabase)
-- `agrilink-kenya/tests/unit/search-mapping.test.ts` — 13 tests (filter→RPC param mapping, pagination clamping, result mapping, error handling)
-- `agrilink-kenya/tests/unit/redaction.test.ts` — 30 tests (sensitive key redaction, nested objects, arrays, level routing, output format)
+- `vitest.config.ts` — Vitest config with `@/` path alias
+- `tests/unit/listing-state-machine.test.ts` — 73 tests (all transitions, terminal states, self-transitions, `InvalidTransitionError`)
+- `tests/unit/buyer-request-state-machine.test.ts` — 27 tests (all transitions, terminal state)
+- `tests/unit/schemas.test.ts` — 41 tests (listing, buyer-request, search, callback schemas + attribute validation)
+- `tests/unit/price-calculation.test.ts` — 15 tests (`calculateFee`, `getCreditBundles`, `getPricingConfig` with mocked Supabase)
+- `tests/unit/search-mapping.test.ts` — 13 tests (filter→RPC param mapping, pagination clamping, result mapping, error handling)
+- `tests/unit/redaction.test.ts` — 30 tests (sensitive key redaction, nested objects, arrays, level routing, output format)
 
 **Playwright (P10-012 — partial):**
-- `agrilink-kenya/playwright.config.ts` — Playwright config with dev server webServer
-- `agrilink-kenya/tests/e2e/seller-journey.spec.ts` — seller journey skeleton (started)
+- `playwright.config.ts` — Playwright config with dev server webServer
+- `tests/e2e/seller-journey.spec.ts` — seller journey skeleton (started)
 
 **Package updates:**
-- `agrilink-kenya/package.json` — added `@sentry/nextjs`, `vitest`, `@playwright/test`, `tsx`; added `test`, `test:e2e`, `test:links` scripts
+- `package.json` — added `@sentry/nextjs`, `vitest`, `@playwright/test`, `tsx`; added `test`, `test:e2e`, `test:links` scripts
 
 ---
 

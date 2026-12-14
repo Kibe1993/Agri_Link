@@ -65,6 +65,6 @@ Run `npm run typecheck && npm run build` before declaring any phase complete.
 
 ## Spec artifacts
 
-- Requirements: `../.codeartsdoer/specs/agrilink_kenya/spec.md`
-- Design: `../.codeartsdoer/specs/agrilink_kenya/design.md`
-- Tasks: `../.codeartsdoer/specs/agrilink_kenya/tasks.md`
+- Requirements: `./.codeartsdoer/specs/agrilink_kenya/spec.md`
+- Design: `./.codeartsdoer/specs/agrilink_kenya/design.md`
+- Tasks: `./.codeartsdoer/specs/agrilink_kenya/tasks.md`

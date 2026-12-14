@@ -802,7 +802,7 @@ Exit gate green. Integration audit infrastructure in place. E2E workflow skeleto
 | # | Task | Files | Acceptance criterion | Effort |
 |---|------|-------|---------------------|--------|
 | R12 | **Fix misleading test name** (L6) — `behavioural-events.test.ts` says "inserts both listing_view and behavioural_event" but the service is single-write; dual-write is in callers. Update test name to match reality once R6 is implemented. | `tests/integration/behavioural-events.test.ts` | Test description accurately describes what's verified | S |
-| R13 | **Final exit gate with E2E** — once R1–R11 are done, run `npm run typecheck && npm run lint && npm run build && npm test && npm run test:links && npm run test:e2e` — ALL must pass. Update `IMPLEMENTATION_PROGRESS.md` with final "true Definition of Done" entry. | `agrilink-kenya/IMPLEMENTATION_PROGRESS.md` | Full gate green; behavioral verification ✅ | S |
+| R13 | **Final exit gate with E2E** — once R1–R11 are done, run `npm run typecheck && npm run lint && npm run build && npm test && npm run test:links && npm run test:e2e` — ALL must pass. Update `IMPLEMENTATION_PROGRESS.md` with final "true Definition of Done" entry. | `IMPLEMENTATION_PROGRESS.md` | Full gate green; behavioral verification ✅ | S |
 
 ### Dependency graph
 

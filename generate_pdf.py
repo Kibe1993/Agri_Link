@@ -196,9 +196,9 @@ for b in [
 # 2. Project Structure
 pdf.add_page()
 pdf.h1("2. Project Structure")
-pdf.body("The codebase lives under agrilink-kenya/ and contains 140 files (~6,508 lines): 137 TypeScript files and 3 JavaScript files.")
+pdf.body("The codebase lives under  and contains 140 files (~6,508 lines): 137 TypeScript files and 3 JavaScript files.")
 pdf.code(
-    "agrilink-kenya/\n"
+    "\n"
     "├── public/                  # Static assets, PWA manifest, service worker, icons\n"
     "├── scripts/seed-data.mjs    # Demo data seeding script\n"
     "├── src/\n"
