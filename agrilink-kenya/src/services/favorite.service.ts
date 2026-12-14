@@ -5,6 +5,7 @@ import type { ListingSummary } from "@/types/search.types";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
+import { recordEvent } from "@/services/behavioural.service";
 
 type FavoriteInsert = Database["public"]["Tables"]["favorite"]["Insert"];
 type ContactEventInsert = Database["public"]["Tables"]["contact_event"]["Insert"];
@@ -26,6 +27,14 @@ export async function addFavorite(session: Session, listingId: string): Promise<
     .single();
 
   if (error || !data) throw new Error(`Failed to add favorite: ${error?.message ?? "unknown"}`);
+
+  void recordEvent({
+    buyerProfileId: session.profile.id,
+    eventType: "listing_saved",
+    eventContext: { listing_id: listingId },
+    isExplicit: true,
+  });
+
   return data as Favorite;
 }
 
@@ -86,6 +95,15 @@ export async function recordContactEvent(input: {
     if (error.code === "23505") return;
     throw new Error(`Failed to record contact event: ${error.message}`);
   }
+
+  if (input.buyerProfileId) {
+    void recordEvent({
+      buyerProfileId: input.buyerProfileId,
+      eventType: "seller_contacted",
+      eventContext: { listing_id: input.listingId, contact_method: input.contactMethod },
+      isExplicit: false,
+    });
+  }
 }
 
 export async function recordListingView(
@@ -115,6 +133,15 @@ export async function recordListingView(
   if (error) return;
 
   await supabase.rpc("increment_listing_views", { p_listing_id: listingId });
+
+  if (viewerProfileId) {
+    void recordEvent({
+      buyerProfileId: viewerProfileId,
+      eventType: "listing_viewed",
+      eventContext: { listing_id: listingId },
+      isExplicit: false,
+    });
+  }
 }
 
 export async function getContactEvents(session: Session, listingId: string): Promise<ContactEvent[]> {

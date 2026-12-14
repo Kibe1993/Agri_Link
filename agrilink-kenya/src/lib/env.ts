@@ -27,6 +27,18 @@ const envSchema = z.object({
   NEXT_PUBLIC_SENTRY_DSN: z.string().optional().default(""),
 
   NEXT_PUBLIC_SW_CACHE_VERSION: z.string().optional().default("dev"),
+
+  NL_SEARCH_CONFIDENCE_THRESHOLD: z.coerce.number().min(0).max(1).optional().default(0.5),
+  NL_SEARCH_MAX_PHRASE_LENGTH: z.coerce.number().int().positive().optional().default(500),
+
+  RECOMMENDATION_CANDIDATE_LIMIT: z.coerce.number().int().positive().max(500).optional().default(200),
+
+  BEHAVIOURAL_EVENT_RETENTION_DAYS: z.coerce.number().int().positive().optional().default(180),
+  BEHAVIOURAL_DECAY_HALF_LIFE_DAYS: z.coerce.number().int().positive().optional().default(30),
+
+  SAVED_SEARCH_MAX_PER_BUYER: z.coerce.number().int().positive().optional().default(50),
+
+  DISCOVERY_FEED_FRESHNESS_DAYS: z.coerce.number().int().positive().optional().default(30),
 });
 
 export type Env = z.infer<typeof envSchema>;

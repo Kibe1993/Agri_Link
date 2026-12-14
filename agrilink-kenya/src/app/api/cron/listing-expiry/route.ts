@@ -3,6 +3,8 @@ import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { createNotification } from "@/services/notification.service";
 import { logInfo, logError } from "@/lib/logger";
 import type { BuyerRequest } from "@/types/buyer-request.types";
+import { applyBehaviouralDecay } from "@/services/behavioural.service";
+import { drainMatchQueue } from "@/services/saved-search.service";
 
 const EXPIRY_WARNING_WINDOW_DAYS = 7;
 
@@ -155,6 +157,28 @@ export async function POST(request: NextRequest) {
       warnings_sent: warningResults.length,
     });
 
+    let decayedEvents = 0;
+    try {
+      logInfo("behavioural.decay.started", {});
+      decayedEvents = await applyBehaviouralDecay();
+      logInfo("behavioural.decay.completed", { decayed_events: decayedEvents });
+    } catch (err) {
+      logError("behavioural.decay.failed", {
+        error: err instanceof Error ? err.message : "Unknown error",
+      });
+    }
+
+    let drainedMatches = 0;
+    try {
+      logInfo("saved_search.queue.drain_started", {});
+      drainedMatches = await drainMatchQueue();
+      logInfo("saved_search.queue.drain_completed", { drained: drainedMatches });
+    } catch (err) {
+      logError("saved_search.queue.drain_failed", {
+        error: err instanceof Error ? err.message : "Unknown error",
+      });
+    }
+
     return NextResponse.json(
       {
         listingsExpired: listingResults.length,
@@ -163,6 +187,8 @@ export async function POST(request: NextRequest) {
         listingResults,
         requestResults,
         warningResults,
+        behaviouralDecayedEvents: decayedEvents,
+        savedSearchMatchesDrained: drainedMatches,
       },
       { status: 200 },
     );

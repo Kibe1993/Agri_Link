@@ -4,7 +4,7 @@ import Image from "next/image";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupabasePublic } from "@/lib/supabase/public";
-import { getListingBySlug, getSimilarListings } from "@/services/search.service";
+import { getListingBySlug, getRecentInCategory } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
 import { SellerContact } from "@/components/seller-contact";
 import { ReportListingModal } from "@/components/report-listing-modal";
@@ -35,7 +35,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     phoneNumber = (sellerProfile as { phone_number: string | null } | null)?.phone_number ?? null;
   }
 
-  const similar = await getSimilarListings(listing.category?.id ?? "", listing.id, 12);
+  const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);
   const images = [...listing.listing_image].sort((a, b) => {
     if (a.is_primary && !b.is_primary) return -1;
     if (!a.is_primary && b.is_primary) return 1;
@@ -92,7 +92,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
           {similar.length > 0 && (
             <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Similar listings</h2>
+              <h2 className={styles.sectionTitle}>More in this category</h2>
               <div className={styles.similarGrid}>
                 {similar.map((item: ListingSummary) => (
                   <ListingCard key={item.id} listing={item} />
@@ -121,10 +121,10 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </p>
             )}
             <p className={styles.condition}>Condition: {listing.condition.replace(/_/g, " ")}</p>
-            {listing.location && (
+            {(listing.geo_entity || listing.location) && (
               <p className={styles.location}>
                 <MapPin className={styles.locationIcon} />
-                {listing.location.name}
+                {listing.geo_entity?.name ?? listing.location?.name}
               </p>
             )}
             {listing.category && (

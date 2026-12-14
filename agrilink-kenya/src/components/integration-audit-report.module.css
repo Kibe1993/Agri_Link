@@ -1,0 +1,152 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.summary {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--color-neutral-100, #f5f5f5);
+  color: var(--color-neutral-700, #374151);
+}
+
+.statusPass {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.statusFail {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.statusPartial {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.triggerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-primary, #173F32);
+  background: var(--color-primary, #173F32);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.triggerButton:hover {
+  opacity: 0.9;
+}
+
+.personaSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.personaTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--color-neutral-800, #1f2937);
+}
+
+.tableWrapper {
+  overflow-x: auto;
+  border: 1px solid var(--color-neutral-200, #e5e7eb);
+  border-radius: 0.5rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.table th {
+  text-align: left;
+  padding: 0.625rem 0.75rem;
+  background: var(--color-neutral-50, #fafafa);
+  font-weight: 600;
+  color: var(--color-neutral-600, #6b7280);
+  border-bottom: 1px solid var(--color-neutral-200, #e5e7eb);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-neutral-100, #f3f4f6);
+  vertical-align: top;
+}
+
+.workflowCell {
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--color-neutral-600, #6b7280);
+}
+
+.loading,
+.error,
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--color-neutral-600, #6b7280);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.retryButton {
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-neutral-300, #d1d5db);
+  background: white;
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.runId {
+  font-size: 0.75rem;
+  color: var(--color-neutral-500, #9ca3af);
+  font-family: ui-monospace, monospace;
+}

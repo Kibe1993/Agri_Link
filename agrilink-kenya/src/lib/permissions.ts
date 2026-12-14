@@ -13,6 +13,7 @@ export type Permission =
   | "admin:pricing:read"
   | "admin:pricing:update"
   | "admin:audit:read"
+  | "admin:audit:trigger"
   | "admin:reports:read"
   | "admin:reports:update";
 
@@ -26,6 +27,7 @@ const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "admin:pricing:read",
   "admin:pricing:update",
   "admin:audit:read",
+  "admin:audit:trigger",
   "admin:reports:read",
   "admin:reports:update",
 ]);

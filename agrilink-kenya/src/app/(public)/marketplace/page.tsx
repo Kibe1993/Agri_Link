@@ -21,6 +21,7 @@ type SearchParams = {
   condition?: string;
   sort?: string;
   page?: string;
+  attributes?: string;
 };
 
 export default async function MarketplacePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -69,6 +70,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
             sellerType: params.sellerType,
             condition: params.condition,
             sort: params.sort,
+            attributes: params.attributes,
           }}
         />
 

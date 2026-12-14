@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Search, Leaf } from "lucide-react";
+import { Menu, Search, Leaf, Sparkles, Type } from "lucide-react";
 import { useAuth, UserButton } from "@clerk/nextjs";
 import { MobileNav } from "./mobile-nav";
+import { NLSearchInput } from "./nl-search-input";
 import styles from "./site-header.module.css";
 
 const NAV_LINKS = [
@@ -15,6 +16,7 @@ const NAV_LINKS = [
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [nlMode, setNlMode] = useState(false);
   const { isSignedIn } = useAuth();
 
   return (
@@ -35,15 +37,36 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className={styles.actions}>
-          <Link
-            href="/marketplace"
-            className={styles.searchButton}
-            aria-label="Search marketplace"
+        <div className={styles.searchArea}>
+          <button
+            type="button"
+            className={styles.searchModeToggle}
+            aria-pressed={nlMode}
+            aria-label={nlMode ? "Switch to keyword search" : "Switch to natural language search"}
+            onClick={() => setNlMode((mode) => !mode)}
           >
-            <Search className={styles.searchIcon} aria-hidden="true" />
-            <span className={styles.searchLabel}>Search</span>
-          </Link>
+            {nlMode ? (
+              <Type className={styles.toggleIcon} aria-hidden="true" />
+            ) : (
+              <Sparkles className={styles.toggleIcon} aria-hidden="true" />
+            )}
+            <span className={styles.toggleLabel}>{nlMode ? "Keyword" : "Describe"}</span>
+          </button>
+          {nlMode ? (
+            <NLSearchInput />
+          ) : (
+            <Link
+              href="/marketplace"
+              className={styles.searchButton}
+              aria-label="Search marketplace"
+            >
+              <Search className={styles.searchIcon} aria-hidden="true" />
+              <span className={styles.searchLabel}>Search</span>
+            </Link>
+          )}
+        </div>
+
+        <div className={styles.actions}>
           {isSignedIn ? (
             <UserButton />
           ) : (

@@ -1,0 +1,125 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background: var(--color-bg-elevated, #ffffff);
+  border: 1px solid var(--color-border, #e6e7de);
+  border-radius: 0.75rem;
+}
+
+.emptyTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-text-dark, #25332c);
+  margin: 0 0 0.5rem;
+}
+
+.emptyText {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted, #788178);
+  margin: 0;
+}
+
+.item {
+  padding: 1.25rem;
+  background: var(--color-bg-elevated, #ffffff);
+  border: 1px solid var(--color-border, #e6e7de);
+  border-radius: 0.75rem;
+}
+
+.itemHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.itemName {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-dark, #25332c);
+  margin: 0;
+}
+
+.badgeActive,
+.badgePaused {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  text-transform: capitalize;
+}
+
+.badgeActive {
+  background: var(--color-sage, #e4ebdd);
+  color: var(--color-primary, #173f32);
+}
+
+.badgePaused {
+  background: var(--color-bg-muted, #f5f1e7);
+  color: var(--color-text-muted, #788178);
+}
+
+.itemMeta {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted, #788178);
+}
+
+.metaUnread {
+  color: var(--color-primary, #173f32);
+  font-weight: 600;
+}
+
+.itemActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actionButton,
+.deleteButton {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--color-border, #e6e7de);
+  border-radius: 0.375rem;
+  background: var(--color-bg-base, #ffffff);
+  color: var(--color-text-dark, #25332c);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.actionButton:hover:not(:disabled) {
+  background: var(--color-sage, #e4ebdd);
+}
+
+.deleteButton {
+  color: var(--color-error, #c94f45);
+}
+
+.deleteButton:hover:not(:disabled) {
+  background: var(--color-error-bg, #fef2f2);
+}
+
+.actionButton:disabled,
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.errorBanner {
+  padding: 0.625rem 0.75rem;
+  background: var(--color-error-bg, #fef2f2);
+  border: 1px solid var(--color-error, #c94f45);
+  border-radius: 0.5rem;
+  color: var(--color-error, #c94f45);
+  font-size: 0.875rem;
+}

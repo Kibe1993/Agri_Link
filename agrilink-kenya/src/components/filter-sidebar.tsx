@@ -1,6 +1,10 @@
+"use client";
+
+import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
-import type { CategoryTreeNode } from "@/types/category.types";
+import type { CategoryTreeNode, CategoryAttribute } from "@/types/category.types";
 import type { County as CountyType } from "@/types/auth.types";
+import { CategoryFilterPanel } from "./category-filter-panel";
 import styles from "./filter-sidebar.module.css";
 
 type Props = {
@@ -16,10 +20,36 @@ type Props = {
     sellerType?: string;
     condition?: string;
     sort?: string;
+    attributes?: string;
   };
 };
 
 export function FilterSidebar({ categoryTree, counties, currentFilters }: Props) {
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, unknown>>(
+    () => parseAttributes(currentFilters.attributes),
+  );
+
+  const filterableAttributes = useMemo<CategoryAttribute[]>(() => {
+    if (!currentFilters.category) return [];
+    return findCategoryAttributes(categoryTree, currentFilters.category).filter((a) => a.is_filterable);
+  }, [categoryTree, currentFilters.category]);
+
+  const handleAttributeChange = useCallback(
+    (key: string, value: unknown) => {
+      setSelectedAttributes((prev) => {
+        const next = { ...prev };
+        if (value === undefined || value === "" || value === false) {
+          delete next[key];
+        } else {
+          next[key] = value;
+        }
+        updateFilter("attributes", Object.keys(next).length > 0 ? JSON.stringify(next) : "");
+        return next;
+      });
+    },
+    [],
+  );
+
   return (
     <aside className={styles.sidebar}>
       <h2 className={styles.title}>Filters</h2>
@@ -55,6 +85,12 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
           ))}
         </select>
       </div>
+
+      <CategoryFilterPanel
+        attributes={filterableAttributes}
+        selectedAttributes={selectedAttributes}
+        onAttributeChange={handleAttributeChange}
+      />
 
       <div className={styles.section}>
         <label className={styles.label}>County</label>
@@ -151,6 +187,29 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
       </Link>
     </aside>
   );
+}
+
+function findCategoryAttributes(tree: CategoryTreeNode[], categoryId: string): CategoryAttribute[] {
+  for (const cat of tree) {
+    if (cat.id === categoryId) return cat.attributes;
+    for (const sub of cat.subcategories) {
+      if (sub.id === categoryId) return sub.attributes;
+    }
+  }
+  return [];
+}
+
+function parseAttributes(json?: string): Record<string, unknown> {
+  if (!json) return {};
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // invalid JSON — ignore
+  }
+  return {};
 }
 
 function updateFilter(key: string, value: string) {

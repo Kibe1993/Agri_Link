@@ -32,6 +32,11 @@ export async function GET(request: NextRequest) {
       sort: parsed.data.sort,
       page: parsed.data.page,
       pageSize: parsed.data.pageSize,
+      attributes: parsed.data.attributes,
+      radiusKm: parsed.data.radius_km,
+      originLat: parsed.data.lat,
+      originLng: parsed.data.lng,
+      preferences: parsed.data.preferences as { preferred_county?: string } | undefined,
     });
     return NextResponse.json({ ok: true, data: result }, { status: 200 });
   } catch (error) {

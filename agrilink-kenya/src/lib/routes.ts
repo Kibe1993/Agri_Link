@@ -34,6 +34,8 @@ export const routes = {
   BUYER_SAVED: "/dashboard/buyer/saved",
   BUYER_CONTACTED: "/dashboard/buyer/contacted",
   BUYER_NOTIFICATIONS: "/dashboard/buyer/notifications",
+  BUYER_DISCOVERY: "/dashboard/buyer/discovery",
+  BUYER_SAVED_SEARCHES: "/dashboard/buyer/saved-searches",
 
   ADMIN: "/admin",
   ADMIN_USERS: "/admin/users",
@@ -44,6 +46,11 @@ export const routes = {
   ADMIN_AUDIT: "/admin/audit",
   ADMIN_REPORTS: "/admin/reports",
   ADMIN_TICKETS: "/admin/tickets",
+  ADMIN_CATEGORY_RELATIONSHIPS: "/admin/category-relationships",
+  ADMIN_RECOMMENDATION_WEIGHTS: "/admin/recommendation-weights",
+  ADMIN_GEO: "/admin/geo",
+  ADMIN_AUDIT_ALIGNMENT: "/admin/audit/alignment",
+  ADMIN_AUDIT_INTEGRATION: "/admin/audit/integration",
 
   API_SEARCH: "/api/search",
   API_FAVORITES: "/api/favorites",

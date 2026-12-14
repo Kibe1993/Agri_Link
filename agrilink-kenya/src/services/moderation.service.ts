@@ -3,6 +3,7 @@ import { writeAuditLog } from "@/services/audit.service";
 import { createNotification } from "@/services/notification.service";
 import { getPricingConfig } from "@/services/payment.service";
 import { requirePermission } from "@/lib/permissions";
+import { logError } from "@/lib/logger";
 import type { ModerationQueueItem, ModerationQueueResult, ModerationDecisionInput } from "@/types/moderation.types";
 import type { Listing, ListingStatus } from "@/types/listing.types";
 import type { NotificationType } from "@/types/notification.types";
@@ -197,4 +198,20 @@ export async function decide(
     type: notif.type,
     relatedEntityId: listingId,
   });
+
+  if (input.decision === "approve") {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const cronSecret = process.env.CRON_SECRET;
+    if (appUrl && cronSecret) {
+      void fetch(
+        `${appUrl}/api/cron/match-saved-searches?listing_id=${listingId}`,
+        { headers: { Authorization: `Bearer ${cronSecret}` } },
+      ).catch((err) => {
+        logError("saved_search.fire_and_forget.failed", {
+          listing_id: listingId,
+          error: err instanceof Error ? err.message : "unknown",
+        });
+      });
+    }
+  }
 }

@@ -25,9 +25,18 @@ export type PaginationMeta = {
   totalPages: number;
 };
 
+export type SearchPreferences = {
+  radius_km?: number;
+  lat?: number;
+  lng?: number;
+  preferred_county?: string;
+};
+
 export type SearchResult = {
   results: ListingSummary[];
   pagination: PaginationMeta;
+  alternatives?: ListingSummary[];
+  secondarySuggestions?: ListingSummary[];
 };
 
 export type SortOption = "recent" | "price_low" | "price_high" | "relevant" | "featured";
@@ -47,5 +56,6 @@ export type ListingDetail = {
   category: { id: string; name: string; slug: string } | null;
   seller: { id: string; full_name: string | null; profile_image_url: string | null; account_type: string } | null;
   location: { id: string; name: string } | null;
+  geo_entity: { id: string; name: string } | null;
   listing_image: Array<{ id: string; image_url: string | null; is_primary: boolean; display_order: number }>;
 };

@@ -6,7 +6,8 @@ export type NotificationType =
   | "corrections_requested"
   | "listing_expiry"
   | "renewal"
-  | "account_event";
+  | "account_event"
+  | "saved_search_match";
 
 export type Notification = {
   id: string;

@@ -1,6 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag } from "lucide-react";
+import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag, GitBranch, Sliders, Globe, ClipboardCheck, ShieldCheck } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
 import styles from "./layout.module.css";
 
@@ -13,7 +13,12 @@ const navItems: NavItem[] = [
   { href: "/admin/moderation", label: "Moderation", icon: Flag },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
   { href: "/admin/pricing", label: "Pricing", icon: Tags },
+  { href: "/admin/category-relationships", label: "Category relationships", icon: GitBranch },
+  { href: "/admin/recommendation-weights", label: "Recommendation weights", icon: Sliders },
+  { href: "/admin/geo", label: "Geo management", icon: Globe },
   { href: "/admin/audit", label: "Audit logs", icon: ScrollText },
+  { href: "/admin/audit/alignment", label: "Alignment audit", icon: ClipboardCheck },
+  { href: "/admin/audit/integration", label: "Integration audit", icon: ShieldCheck },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -7,6 +7,7 @@ export type DomainErrorCode =
   | "payment.not_found"
   | "payment.already_fulfilled"
   | "search.failed"
+  | "recommendation.failed"
   | "auth.unauthorized"
   | "auth.forbidden"
   | "auth.session_expired"

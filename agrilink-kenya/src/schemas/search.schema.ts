@@ -15,6 +15,11 @@ export const searchParamsSchema = z.object({
   sort: sortOptionSchema.optional(),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(50).default(20),
+  attributes: z.record(z.string(), z.unknown()).optional(),
+  preferences: z.record(z.string(), z.unknown()).optional(),
+  radius_km: z.coerce.number().int().min(1).max(500).optional(),
+  lat: z.coerce.number().optional(),
+  lng: z.coerce.number().optional(),
 });
 
 export type SearchParamsInput = z.infer<typeof searchParamsSchema>;

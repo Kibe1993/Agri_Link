@@ -21,6 +21,11 @@ type SearchParams = {
   sort?: SortOption;
   page?: number;
   pageSize?: number;
+  attributes?: Record<string, unknown>;
+  radiusKm?: number;
+  originLat?: number;
+  originLng?: number;
+  preferences?: { preferred_county?: string };
 };
 
 type SearchListingsRpcResult = {
@@ -75,6 +80,9 @@ const listingSummarySelect = `
   listing_image!left ( image_url, is_primary, display_order )
 `;
 
+// Seller privacy: geo_point (exact coordinates) is intentionally excluded from
+// this select — coordinates are used only for radius search, never exposed publicly.
+// geo_entity (general locality) is included for display. §5.3.1 R13, R15, R16.
 const listingDetailSelect = `
   id,
   title,
@@ -90,6 +98,7 @@ const listingDetailSelect = `
   category:category_id ( id, name, slug ),
   seller:seller_profile_id ( id, full_name, profile_image_url, account_type ),
   location:location_id ( id, name ),
+  geo_entity:geo_entity_id ( id, name ),
   listing_image ( id, image_url, is_primary, display_order )
 `;
 
@@ -142,6 +151,12 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
     p_sort: params.sort ?? "recent",
     p_page: page,
     p_page_size: pageSize,
+    p_attributes: params.attributes ?? null,
+    p_radius_km: params.radiusKm ?? null,
+    p_origin: params.originLat != null && params.originLng != null
+      ? `POINT(${params.originLng} ${params.originLat})`
+      : null,
+    p_preferences: params.preferences ?? null,
   });
 
   if (error || !data) {
@@ -206,7 +221,7 @@ export async function getVisibleListingById(id: string): Promise<ListingDetail |
   return data as ListingDetail;
 }
 
-export async function getSimilarListings(categoryId: string, excludeId: string, limit = 12): Promise<ListingSummary[]> {
+export async function getRecentInCategory(categoryId: string, excludeId: string, limit = 12): Promise<ListingSummary[]> {
   const supabase = await getSupabasePublic();
   const { data } = await supabase
     .from("listing")

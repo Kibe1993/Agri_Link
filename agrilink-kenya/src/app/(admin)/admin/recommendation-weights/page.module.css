@@ -1,0 +1,26 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-6) 0;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-page-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.note {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+  background-color: var(--color-sage);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  margin: 0;
+  line-height: var(--line-height-relaxed);
+  border-left: 3px solid var(--color-secondary);
+}

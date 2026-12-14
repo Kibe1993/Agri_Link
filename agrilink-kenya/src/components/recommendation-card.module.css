@@ -1,0 +1,140 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.card:hover {
+  border-color: var(--color-leaf);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.imageLink {
+  display: block;
+  text-decoration: none;
+}
+
+.image {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
+.imagePlaceholder {
+  width: 100%;
+  height: 180px;
+  background-color: var(--color-ivory);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.title:hover {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.price {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.priceUnit {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.explanation {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+}
+
+.confidenceIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--color-leaf);
+}
+
+.featured {
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  background-color: var(--color-sage);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.saveButton,
+.dismissButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.saveButton:hover {
+  border-color: var(--color-leaf);
+  color: var(--color-primary);
+}
+
+.dismissButton:hover {
+  border-color: var(--color-border);
+  color: var(--color-text);
+  background-color: var(--color-ivory);
+}
+
+.actionIcon {
+  width: 14px;
+  height: 14px;
+}

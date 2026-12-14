@@ -35,6 +35,8 @@ export type Database = {
           account_type: "individual" | "business" | "service_provider";
           is_active: boolean;
           onboarding_completed: boolean;
+          notification_preferences: Record<string, unknown>;
+          geo_entity_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -50,6 +52,8 @@ export type Database = {
           account_type?: "individual" | "business" | "service_provider";
           is_active?: boolean;
           onboarding_completed?: boolean;
+          notification_preferences?: Record<string, unknown>;
+          geo_entity_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -65,6 +69,8 @@ export type Database = {
           account_type?: "individual" | "business" | "service_provider";
           is_active?: boolean;
           onboarding_completed?: boolean;
+          notification_preferences?: Record<string, unknown>;
+          geo_entity_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -183,6 +189,7 @@ export type Database = {
           is_filterable: boolean;
           options: unknown | null;
           sort_order: number;
+          is_active: boolean;
         };
         Insert: {
           id?: string;
@@ -194,6 +201,7 @@ export type Database = {
           is_filterable?: boolean;
           options?: unknown | null;
           sort_order?: number;
+          is_active?: boolean;
         };
         Update: {
           id?: string;
@@ -205,6 +213,7 @@ export type Database = {
           is_filterable?: boolean;
           options?: unknown | null;
           sort_order?: number;
+          is_active?: boolean;
         };
         Relationships: [];
       };
@@ -215,6 +224,8 @@ export type Database = {
           business_profile_id: string | null;
           category_id: string;
           location_id: string | null;
+          geo_point: string | null;
+          geo_entity_id: string | null;
           title: string;
           slug: string;
           reference: string;
@@ -245,6 +256,8 @@ export type Database = {
           business_profile_id?: string | null;
           category_id: string;
           location_id?: string | null;
+          geo_point?: string | null;
+          geo_entity_id?: string | null;
           title: string;
           slug: string;
           reference: string;
@@ -275,6 +288,8 @@ export type Database = {
           business_profile_id?: string | null;
           category_id?: string;
           location_id?: string | null;
+          geo_point?: string | null;
+          geo_entity_id?: string | null;
           title?: string;
           slug?: string;
           reference?: string;
@@ -721,7 +736,7 @@ export type Database = {
           profile_id: string;
           title: string;
           message: string;
-          notification_type: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
+          notification_type: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event" | "saved_search_match";
           related_entity_id: string | null;
           is_read: boolean;
           created_at: string;
@@ -731,7 +746,7 @@ export type Database = {
           profile_id: string;
           title: string;
           message: string;
-          notification_type: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
+          notification_type: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event" | "saved_search_match";
           related_entity_id?: string | null;
           is_read?: boolean;
           created_at?: string;
@@ -853,6 +868,420 @@ export type Database = {
         };
         Relationships: [];
       };
+      ui_backend_alignment: {
+        Row: {
+          id: string;
+          control_identifier: string;
+          control_type: "button" | "form" | "filter" | "search_field" | "sort_control" | "pagination" | "dashboard_statistic" | "admin_action" | "link";
+          alignment_status: "fully_functional" | "visually_present_non_functional" | "functional_no_ui" | "backend_no_ui" | "decorative";
+          backend_operation: string | null;
+          evidence: string;
+          remediation_action: string | null;
+          audit_run_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          control_identifier: string;
+          control_type: "button" | "form" | "filter" | "search_field" | "sort_control" | "pagination" | "dashboard_statistic" | "admin_action" | "link";
+          alignment_status: "fully_functional" | "visually_present_non_functional" | "functional_no_ui" | "backend_no_ui" | "decorative";
+          backend_operation?: string | null;
+          evidence: string;
+          remediation_action?: string | null;
+          audit_run_id?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          control_identifier?: string;
+          control_type?: "button" | "form" | "filter" | "search_field" | "sort_control" | "pagination" | "dashboard_statistic" | "admin_action" | "link";
+          alignment_status?: "fully_functional" | "visually_present_non_functional" | "functional_no_ui" | "backend_no_ui" | "decorative";
+          backend_operation?: string | null;
+          evidence?: string;
+          remediation_action?: string | null;
+          audit_run_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+
+      integration_audit_result: {
+        Row: {
+          id: string;
+          persona: "buyer" | "seller" | "administrator";
+          workflow_name: string;
+          workflow_steps: unknown[];
+          pass_status: "pass" | "fail" | "partial";
+          failure_point: string | null;
+          failure_reason: string | null;
+          verified_at: string;
+          audit_run_id: string;
+        };
+        Insert: {
+          id?: string;
+          persona: "buyer" | "seller" | "administrator";
+          workflow_name: string;
+          workflow_steps?: unknown[];
+          pass_status: "pass" | "fail" | "partial";
+          failure_point?: string | null;
+          failure_reason?: string | null;
+          verified_at?: string;
+          audit_run_id: string;
+        };
+        Update: {
+          id?: string;
+          persona?: "buyer" | "seller" | "administrator";
+          workflow_name?: string;
+          workflow_steps?: unknown[];
+          pass_status?: "pass" | "fail" | "partial";
+          failure_point?: string | null;
+          failure_reason?: string | null;
+          verified_at?: string;
+          audit_run_id?: string;
+        };
+        Relationships: [];
+      };
+
+      geographical_entity: {
+        Row: {
+          id: string;
+          entity_type: "country" | "region" | "county" | "constituency" | "sub_county" | "ward" | "locality";
+          name: string;
+          slug: string;
+          parent_id: string | null;
+          geo_point: string | null;
+          is_verified: boolean;
+          aliases: string[];
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          entity_type: "country" | "region" | "county" | "constituency" | "sub_county" | "ward" | "locality";
+          name: string;
+          slug: string;
+          parent_id?: string | null;
+          geo_point?: string | null;
+          is_verified?: boolean;
+          aliases?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          entity_type?: "country" | "region" | "county" | "constituency" | "sub_county" | "ward" | "locality";
+          name?: string;
+          slug?: string;
+          parent_id?: string | null;
+          geo_point?: string | null;
+          is_verified?: boolean;
+          aliases?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      nl_search_interpretation: {
+        Row: {
+          id: string;
+          buyer_profile_id: string | null;
+          raw_phrase: string;
+          interpreted_filters: Record<string, unknown>;
+          interpretation_confidence: number;
+          is_confirmed: boolean;
+          fallback_used: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          buyer_profile_id?: string | null;
+          raw_phrase: string;
+          interpreted_filters?: Record<string, unknown>;
+          interpretation_confidence?: number;
+          is_confirmed?: boolean;
+          fallback_used?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          buyer_profile_id?: string | null;
+          raw_phrase?: string;
+          interpreted_filters?: Record<string, unknown>;
+          interpretation_confidence?: number;
+          is_confirmed?: boolean;
+          fallback_used?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      recommendation_weight: {
+        Row: {
+          id: string;
+          weight_key: "category_match" | "geographic_relevance" | "attribute_compatibility" | "price_compatibility" | "listing_freshness" | "seller_reliability";
+          weight_value: number;
+          updated_by: string | null;
+          updated_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          weight_key: "category_match" | "geographic_relevance" | "attribute_compatibility" | "price_compatibility" | "listing_freshness" | "seller_reliability";
+          weight_value: number;
+          updated_by?: string | null;
+          updated_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          weight_key?: "category_match" | "geographic_relevance" | "attribute_compatibility" | "price_compatibility" | "listing_freshness" | "seller_reliability";
+          weight_value?: number;
+          updated_by?: string | null;
+          updated_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      recommendation: {
+        Row: {
+          id: string;
+          buyer_profile_id: string;
+          listing_id: string;
+          source: "search_result" | "discovery_feed" | "saved_search_match" | "related_category";
+          relevance_score: number;
+          explanation: string | null;
+          is_dismissed: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          buyer_profile_id: string;
+          listing_id: string;
+          source: "search_result" | "discovery_feed" | "saved_search_match" | "related_category";
+          relevance_score: number;
+          explanation?: string | null;
+          is_dismissed?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          buyer_profile_id?: string;
+          listing_id?: string;
+          source?: "search_result" | "discovery_feed" | "saved_search_match" | "related_category";
+          relevance_score?: number;
+          explanation?: string | null;
+          is_dismissed?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "recommendation_buyer_profile_id_fkey"; columns: ["buyer_profile_id"]; referencedRelation: "profile"; referencedColumns: ["id"] },
+          { foreignKeyName: "recommendation_listing_id_fkey"; columns: ["listing_id"]; referencedRelation: "listing"; referencedColumns: ["id"] },
+        ];
+      };
+      recommendation_feedback: {
+        Row: {
+          id: string;
+          buyer_profile_id: string;
+          listing_id: string;
+          feedback_type: "dismissed" | "not_relevant" | "useful";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          buyer_profile_id: string;
+          listing_id: string;
+          feedback_type: "dismissed" | "not_relevant" | "useful";
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          buyer_profile_id?: string;
+          listing_id?: string;
+          feedback_type?: "dismissed" | "not_relevant" | "useful";
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "recommendation_feedback_buyer_profile_id_fkey"; columns: ["buyer_profile_id"]; referencedRelation: "profile"; referencedColumns: ["id"] },
+          { foreignKeyName: "recommendation_feedback_listing_id_fkey"; columns: ["listing_id"]; referencedRelation: "listing"; referencedColumns: ["id"] },
+        ];
+      };
+      category_relationship: {
+        Row: {
+          id: string;
+          source_category_id: string;
+          target_category_id: string;
+          relationship_type: "directional" | "bidirectional";
+          display_label: string;
+          sort_order: number;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          source_category_id: string;
+          target_category_id: string;
+          relationship_type?: "directional" | "bidirectional";
+          display_label?: string;
+          sort_order?: number;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          source_category_id?: string;
+          target_category_id?: string;
+          relationship_type?: "directional" | "bidirectional";
+          display_label?: string;
+          sort_order?: number;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "category_relationship_source_category_id_fkey"; columns: ["source_category_id"]; referencedRelation: "category"; referencedColumns: ["id"] },
+          { foreignKeyName: "category_relationship_target_category_id_fkey"; columns: ["target_category_id"]; referencedRelation: "category"; referencedColumns: ["id"] },
+        ];
+      };
+      behavioural_event: {
+        Row: {
+          id: string;
+          buyer_profile_id: string;
+          event_type: "search_executed" | "filters_selected" | "listing_viewed" | "listing_saved" | "seller_contacted" | "enquiry_made" | "negative_feedback" | "recommendation_dismissed";
+          event_context: Record<string, unknown>;
+          is_explicit: boolean;
+          decayed_weight: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          buyer_profile_id: string;
+          event_type: "search_executed" | "filters_selected" | "listing_viewed" | "listing_saved" | "seller_contacted" | "enquiry_made" | "negative_feedback" | "recommendation_dismissed";
+          event_context?: Record<string, unknown>;
+          is_explicit?: boolean;
+          decayed_weight?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          buyer_profile_id?: string;
+          event_type?: "search_executed" | "filters_selected" | "listing_viewed" | "listing_saved" | "seller_contacted" | "enquiry_made" | "negative_feedback" | "recommendation_dismissed";
+          event_context?: Record<string, unknown>;
+          is_explicit?: boolean;
+          decayed_weight?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "behavioural_event_buyer_profile_id_fkey"; columns: ["buyer_profile_id"]; referencedRelation: "profile"; referencedColumns: ["id"] },
+        ];
+      };
+      saved_search: {
+        Row: {
+          id: string;
+          buyer_profile_id: string;
+          name: string;
+          search_criteria: Record<string, unknown>;
+          preferences: Record<string, unknown>;
+          alert_frequency: "instant" | "daily" | "weekly" | "disabled";
+          is_paused: boolean;
+          criteria_hash: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          buyer_profile_id: string;
+          name: string;
+          search_criteria?: Record<string, unknown>;
+          preferences?: Record<string, unknown>;
+          alert_frequency?: "instant" | "daily" | "weekly" | "disabled";
+          is_paused?: boolean;
+          criteria_hash: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          buyer_profile_id?: string;
+          name?: string;
+          search_criteria?: Record<string, unknown>;
+          preferences?: Record<string, unknown>;
+          alert_frequency?: "instant" | "daily" | "weekly" | "disabled";
+          is_paused?: boolean;
+          criteria_hash?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "saved_search_buyer_profile_id_fkey"; columns: ["buyer_profile_id"]; referencedRelation: "profile"; referencedColumns: ["id"] },
+        ];
+      };
+      saved_search_match: {
+        Row: {
+          id: string;
+          saved_search_id: string;
+          listing_id: string;
+          relevance_score: number | null;
+          explanation: string | null;
+          notification_sent: boolean;
+          notified_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          saved_search_id: string;
+          listing_id: string;
+          relevance_score?: number | null;
+          explanation?: string | null;
+          notification_sent?: boolean;
+          notified_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          saved_search_id?: string;
+          listing_id?: string;
+          relevance_score?: number | null;
+          explanation?: string | null;
+          notification_sent?: boolean;
+          notified_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "saved_search_match_saved_search_id_fkey"; columns: ["saved_search_id"]; referencedRelation: "saved_search"; referencedColumns: ["id"] },
+          { foreignKeyName: "saved_search_match_listing_id_fkey"; columns: ["listing_id"]; referencedRelation: "listing"; referencedColumns: ["id"] },
+        ];
+      };
+      saved_search_match_queue: {
+        Row: {
+          id: string;
+          listing_id: string;
+          enqueued_at: string;
+          processed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          listing_id: string;
+          enqueued_at?: string;
+          processed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          listing_id?: string;
+          enqueued_at?: string;
+          processed_at?: string | null;
+        };
+        Relationships: [
+          { foreignKeyName: "saved_search_match_queue_listing_id_fkey"; columns: ["listing_id"]; referencedRelation: "listing"; referencedColumns: ["id"] },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -910,6 +1339,23 @@ export type Database = {
         Args: { p_listing_id: string };
         Returns: void;
       };
+      recommend_listings: {
+        Args: {
+          p_category_id?: string | null;
+          p_subcategory_id?: string | null;
+          p_attributes?: Record<string, unknown> | null;
+          p_min_price?: number | null;
+          p_max_price?: number | null;
+          p_location_id?: string | null;
+          p_radius_km?: number | null;
+          p_origin?: string | null;
+          p_buyer_profile_id?: string | null;
+          p_exclude_listing_ids?: string[] | null;
+          p_limit?: number | null;
+          p_offset?: number | null;
+        };
+        Returns: unknown;
+      };
       check_rate_limit: {
         Args: {
           p_identifier: string;
@@ -917,6 +1363,22 @@ export type Database = {
           p_max: number;
           p_window_minutes: number;
         };
+        Returns: unknown;
+      };
+      apply_behavioural_decay: {
+        Args: { p_half_life_days?: number; p_retention_days?: number };
+        Returns: number;
+      };
+      match_listings_for_saved_search: {
+        Args: { p_saved_search_id: string };
+        Returns: unknown;
+      };
+      match_saved_searches_for_listing: {
+        Args: { p_listing_id: string };
+        Returns: number;
+      };
+      get_discovery_feed: {
+        Args: { p_buyer_profile_id: string; p_limit?: number; p_offset?: number };
         Returns: unknown;
       };
     };
@@ -935,7 +1397,13 @@ export type Database = {
       report_status_enum: "open" | "assigned" | "resolved" | "dismissed";
       report_reason_enum: "inaccurate_description" | "prohibited_item" | "spam_or_fraud" | "inappropriate_content" | "price_manipulation" | "counterfeit_goods" | "other";
       support_ticket_status_enum: "open" | "in_progress" | "resolved" | "closed";
-      notification_type_enum: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event";
+      notification_type_enum: "listing_submitted" | "payment_confirmed" | "moderation_approved" | "moderation_rejected" | "corrections_requested" | "listing_expiry" | "renewal" | "account_event" | "saved_search_match";
+      ui_control_type_enum: "button" | "form" | "filter" | "search_field" | "sort_control" | "pagination" | "dashboard_statistic" | "admin_action" | "link";
+      ui_alignment_status_enum: "fully_functional" | "visually_present_non_functional" | "functional_no_ui" | "backend_no_ui" | "decorative";
+      geo_entity_type_enum: "country" | "region" | "county" | "constituency" | "sub_county" | "ward" | "locality";
+      alert_frequency_enum: "instant" | "daily" | "weekly" | "disabled";
+      audit_persona_enum: "buyer" | "seller" | "administrator";
+      audit_pass_status_enum: "pass" | "fail" | "partial";
     };
     CompositeTypes: Record<string, never>;
   };
