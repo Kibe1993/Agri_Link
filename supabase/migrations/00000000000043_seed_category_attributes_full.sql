@@ -4,7 +4,7 @@
 -- Helper: insert attributes for a category identified by slug
 -- Livestock attributes (R4)
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Species', 'species', 'select', true, true, '["cattle","goat","sheep","pig","rabbit","camel"]', 1),
@@ -23,7 +23,7 @@ on conflict do nothing;
 
 -- Crops & Produce attributes (R5)
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Crop', 'crop', 'text', true, true, null, 1),
@@ -39,7 +39,7 @@ on conflict do nothing;
 
 -- Poultry attributes
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Bird Type', 'bird_type', 'select', true, true, '["broiler","layer","indigenous","duck","turkey"]', 1),
@@ -53,7 +53,7 @@ on conflict do nothing;
 
 -- Dairy & Animal Products attributes (R6)
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Product Type', 'product_type', 'select', true, true, '["milk","yoghurt","honey","meat","eggs","cheese"]', 1),
@@ -67,7 +67,7 @@ on conflict do nothing;
 
 -- Equipment & Machinery attributes (R8)
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Equipment Type', 'equipment_type', 'select', true, true, '["tractor","plough","harvester","pump","sprayer","incubator","brooder"]', 1),
@@ -82,7 +82,7 @@ on conflict do nothing;
 
 -- Agricultural Inputs attributes (R7)
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Product Type', 'product_type', 'select', true, true, '["fertiliser","seed","pesticide","feed","veterinary"]', 1),
@@ -97,7 +97,7 @@ on conflict do nothing;
 
 -- Agricultural Services attributes (R9)
 insert into category_attribute (category_id, attribute_name, attribute_key, data_type, is_required, is_filterable, options, sort_order)
-select c.id, a.name, a.key, a.dtype, a.required, a.filterable, a.opts::jsonb, a.sort_order
+select c.id, a.name, a.key, a.dtype::attribute_data_type_enum, a.required, a.filterable, a.opts::jsonb, a.sort_order
 from category c
 cross join (values
   ('Service Type', 'service_type', 'select', true, true, '["transport","ploughing","veterinary","consulting","repair","irrigation"]', 1),

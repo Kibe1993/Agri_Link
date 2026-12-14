@@ -1,7 +1,7 @@
 -- D6-001: behavioural_event table
 -- §5.7.1 R1 (tracked events), R7 (privacy), §6.3 (data constraints)
 
-create type if not exists behavioural_event_type_enum as enum (
+create type behavioural_event_type_enum as enum (
   'search_executed',
   'filters_selected',
   'listing_viewed',

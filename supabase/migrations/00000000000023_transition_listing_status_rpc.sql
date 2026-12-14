@@ -40,7 +40,7 @@ begin
     when v_current_status = 'corrections_requested' and p_new_status in ('draft', 'suspended') then true
     when v_current_status = 'active' and p_new_status in ('sold', 'expired', 'suspended', 'paused') then true
     when v_current_status = 'rejected' and p_new_status in ('draft', 'suspended') then true
-    when v_current_status = 'sold' and p_new_status in () then true
+    when v_current_status = 'sold' and p_new_status = '__none__' then true
     when v_current_status = 'expired' and p_new_status in ('awaiting_payment', 'suspended') then true
     when v_current_status = 'paused' and p_new_status in ('active', 'suspended') then true
     when v_current_status = 'suspended' and p_new_status in ('active', 'draft', 'paused') then true

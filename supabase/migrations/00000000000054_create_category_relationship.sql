@@ -1,7 +1,7 @@
 -- D5-001: category_relationship table
 -- §5.6.1 R1 (managed relationships), R7 (directionality), §6.5 (data constraints)
 
-create type if not exists category_relationship_type_enum as enum (
+create type category_relationship_type_enum as enum (
   'directional',
   'bidirectional'
 );

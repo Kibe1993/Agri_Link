@@ -25,11 +25,7 @@ create table if not exists report (
   resolution_note text check (resolution_note is null or char_length(resolution_note) <= 2000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  resolved_at timestamptz,
-  -- Prevent self-reporting
-  constraint report_no_self_report check (reporter_profile_id <> (
-    select seller_profile_id from listing where id = listing_id
-  ))
+  resolved_at timestamptz
 );
 
 create index idx_report_listing on report(listing_id);

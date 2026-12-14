@@ -1,7 +1,7 @@
 -- D7-003: saved_search table
 -- §5.8.1 R1 (saved search creation), §6.1 (data constraints), R5 (alert frequency)
 
-create type if not exists alert_frequency_enum as enum (
+create type alert_frequency_enum as enum (
   'instant',
   'daily',
   'weekly',

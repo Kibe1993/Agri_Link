@@ -1,7 +1,7 @@
 -- D4-002: recommendation + recommendation_feedback tables
 -- §6.4 (recommendation data constraints), §5.7.1 R5 (negative feedback handling)
 
-create type if not exists recommendation_source_enum as enum (
+create type recommendation_source_enum as enum (
   'search_result',
   'discovery_feed',
   'saved_search_match',
@@ -40,7 +40,7 @@ create policy "buyer_dismiss_own_recommendation"
   using (buyer_profile_id = current_profile_id())
   with check (buyer_profile_id = current_profile_id());
 
-create type if not exists recommendation_feedback_type_enum as enum (
+create type recommendation_feedback_type_enum as enum (
   'dismissed',
   'not_relevant',
   'useful'

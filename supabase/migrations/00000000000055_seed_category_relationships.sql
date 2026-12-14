@@ -2,7 +2,7 @@
 -- §5.6.1 R2 (pigs), R3 (poultry), R4 (dairy)
 
 insert into category_relationship (source_category_id, target_category_id, relationship_type, display_label, sort_order)
-select s.id, t.id, rel.rtype, rel.label, rel.sort_order
+select s.id, t.id, rel.rtype::category_relationship_type_enum, rel.label, rel.sort_order
 from category s
 cross join category t
 cross join (values
@@ -35,7 +35,7 @@ where s.slug = rel.source_slug and t.slug = rel.target_slug
 on conflict (source_category_id, target_category_id) do nothing;
 
 insert into category_relationship (source_category_id, target_category_id, relationship_type, display_label, sort_order)
-select s.id, t.id, rel.rtype, rel.label, rel.sort_order
+select s.id, t.id, rel.rtype::category_relationship_type_enum, rel.label, rel.sort_order
 from category s
 cross join category t
 cross join (values

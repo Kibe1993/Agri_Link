@@ -1,13 +1,13 @@
 -- D10-001: integration_audit_result table
 -- §6.10 (data constraints), §5.10.1 R1 (end-to-end workflow verification)
 
-create type if not exists audit_persona_enum as enum (
+create type audit_persona_enum as enum (
   'buyer',
   'seller',
   'administrator'
 );
 
-create type if not exists audit_pass_status_enum as enum (
+create type audit_pass_status_enum as enum (
   'pass',
   'fail',
   'partial'

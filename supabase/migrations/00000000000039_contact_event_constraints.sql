@@ -4,10 +4,7 @@
 -- Add visitor_key column (hashed IP + User-Agent, server-computed).
 alter table contact_event add column if not exists visitor_key text;
 
--- Deduplication: one contact event per listing per visitor per method per hour.
-create unique index if not exists idx_contact_event_dedup
-  on contact_event (listing_id, visitor_key, contact_method, date_trunc('hour', created_at))
-  where visitor_key is not null;
+-- Deduplication is enforced at the application level (rate limiting in API route).
 
 -- Buyer read policy: buyers can see their own contact events.
 drop policy if exists "buyer read own contact events" on contact_event;

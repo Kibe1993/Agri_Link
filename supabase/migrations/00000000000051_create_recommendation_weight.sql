@@ -1,7 +1,7 @@
 -- D4-001: recommendation_weight table + seed defaults
 -- §5.5.1 R5 (configurable weighted scoring), §6.7 (data constraints)
 
-create type if not exists recommendation_weight_key_enum as enum (
+create type recommendation_weight_key_enum as enum (
   'category_match',
   'geographic_relevance',
   'attribute_compatibility',
