@@ -763,3 +763,75 @@ Exit gate green. Integration audit infrastructure in place. E2E workflow skeleto
 | link integrity | ✅ |
 | Behavioral verification | ❌ Not performed |
 
+---
+
+## Resume Queue — Tomorrow's Work (Priority Order)
+
+> **Start here on next session.** Items are ordered by priority (critical → low) and by dependency (fix schema/env bugs before tests that would exercise them). Each item has a concrete acceptance criterion.
+
+### Priority 1 — CRITICAL: Fix runtime bugs first (so tests can pass when written)
+
+| # | Task | Files | Acceptance criterion | Effort |
+|---|------|-------|---------------------|--------|
+| R1 | **Fix schema drift in saved-search matching RPCs** (L4) — migration `00000000000063_match_saved_searches_rpc.sql` references legacy `county` table + `l.locality` column. Rewrite both RPCs (`match_listings_for_saved_search`, `match_saved_searches_for_listing`) to use `geographical_entity` + `l.geo_entity_id` + `l.geo_point` with `ST_DWithin`. | `supabase/migrations/00000000000063_match_saved_searches_rpc.sql` (rewrite), `supabase/migrations/00000000000067_fix_saved_search_geo_refs.sql` (new — or fold into 63 if not yet applied to prod) | `npx supabase db reset` succeeds; saved-search matching RPCs execute without error against the new geo schema | M |
+| R2 | **Wire `DISCOVERY_FEED_FRESHNESS_DAYS` env var into RPC** (L5) — `discovery-feed.service.ts:29` reads env into `_` (unused). Pass it as `p_freshness_days` parameter to `get_discovery_feed` RPC; update migration 65 to accept the param instead of hardcoded `interval '30 days'`. | `src/services/discovery-feed.service.ts`, `supabase/migrations/00000000000065_discovery_feed_rpc.sql` (ALTER FUNCTION) | Changing `DISCOVERY_FEED_FRESHNESS_DAYS` env var changes feed staleness behavior; no dead code | S |
+| R3 | **Fix audit trigger population** (L3) — `api/admin/audit/alignment/route.ts:36` and `api/admin/audit/integration/route.ts:41` call `triggerAlignmentAudit([], ...)` / `triggerIntegrationAudit([], ...)` with empty arrays. Wire them to: (a) run the static analysis script (`scripts/audit-ui-alignment.ts`) and pass real findings; (b) execute Playwright E2E suite and pass real results. | `src/app/api/admin/audit/alignment/route.ts`, `src/app/api/admin/audit/integration/route.ts`, `src/services/alignment-audit.service.ts`, `src/services/integration-audit.service.ts` | Admin "Trigger audit" button populates `ui_backend_alignment` / `integration_audit_result` with real rows, not empty | M |
+
+### Priority 2 — HIGH: Replace false-confidence tests (L2) before writing new tests
+
+| # | Task | Files | Acceptance criterion | Effort |
+|---|------|-------|---------------------|--------|
+| R4 | **Delete or rewrite Pattern B no-op tests** (L2) — `category-relationships.test.ts` (4 `expect(true).toBe(true)`), `recommendation-engine.test.ts` (7), `category-relationship.service.test.ts` (4), `recommendation.service.test.ts` (7). Either implement real assertions or convert to `test.skip()` stubs honestly labeled. | `tests/integration/category-relationships.test.ts`, `tests/integration/recommendation-engine.test.ts`, `tests/unit/services/category-relationship.service.test.ts`, `tests/unit/services/recommendation.service.test.ts` | Zero `expect(true).toBe(true)` in codebase; `npm test` count reflects reality | S |
+
+### Priority 3 — CRITICAL: Implement real tests (L1) — the largest remaining block
+
+> **Prerequisite:** Local Supabase stack (`npx supabase start`) + Clerk test users configured in `.env.local`. These are environment preconditions, not code tasks — confirm they're available before starting.
+
+| # | Task | Files | Acceptance criterion | Effort |
+|---|------|-------|---------------------|--------|
+| R5 | **Service unit tests** — mock Supabase client, exercise every branch of: `nl-search.service.ts` (parsePhrase, lookupCategory, lookupGeo, confidence threshold), `recommendation.service.ts` (composeScore, generateExplanation, geoScore, dismissRecommendation), `saved-search.service.ts` (createSavedSearch Direction A, drainMatchQueue Direction B, dedup, pause/resume, max-50 limit), `discovery-feed.service.ts` (new-user fallback, source reasons, pagination), `geo.service.ts` (hierarchy build, search, CRUD), `behavioural.service.ts` (recordEvent, getPersonalizationSignals, decay), `category-relationship.service.ts` (CRUD, relationship graph). | `tests/unit/services/*.test.ts` (7 files — replace stubs) | Each service has ≥1 test per public function; branch coverage ≥80%; `npm test` shows real assertions | L |
+| R6 | **Integration tests** — seed real DB via migrations, call RPCs and services against local Supabase, assert against DB state: attribute filtering, geo filtering (PostGIS ST_DWithin), search-extended (attributes + radius), behavioural events (dual-write + decay), category relationships, recommendation engine (hard constraints + scoring), saved-search matching (Direction A + B + dedup + expired exclusion), discovery feed (multi-source + fallback), admin analytics (real data, 403 for non-admin). | `tests/integration/*.test.ts` (9 files — replace stubs) | `npm test` runs integration tests against local Supabase; all pass; no `expect.fail()` or `expect(true).toBe(true)` | L |
+| R7 | **E2E tests — buyer workflows** (D10-005) — remove `test.skip()`, implement 8 workflows: registration→onboarding→browse; keyword+structured+radius search; NL search→confirm→results; recommendation→explanation→save→feedback; save search→immediate matches→alerts; discovery feed→save/feedback; listing detail→contact seller→contacted sellers; favorites→saved searches→notifications. Each verifies UI→API→auth→DB→response→UI→feedback (§5.1.1 R5). | `tests/e2e/buyer-workflows.spec.ts` | `npm run test:e2e -- buyer` — all 8 workflows pass | XL |
+| R8 | **E2E tests — seller workflows** (D10-006) — 7 workflows: registration→onboarding→dashboard; create listing (7-step wizard)→upload→draft; purchase credits→pay→publish→pending review; moderation approval→active→search; edit (no credit consumption); confirm availability→dashboard stats; mark sold→pause→reactivate. | `tests/e2e/seller-workflows.spec.ts` | `npm run test:e2e -- seller` — all 7 workflows pass | XL |
+| R9 | **E2E tests — admin workflows** (D10-007) — 8 workflows: login→overview; category+attribute management; geo management; listing moderation; reports+payments+credit ledger; recommendation weight config (audit logged); category relationship config (audit logged); audit log→alignment audit→integration audit. | `tests/e2e/admin-workflows.spec.ts` | `npm run test:e2e -- admin` — all 8 workflows pass | XL |
+| R10 | **E2E — state consistency** (D10-008) — 5 checks: save favorite→UI+DB+refetch; save search→UI+DB+matches; dismiss recommendation→UI+DB+exclusion; contact seller→UI+DB+contacted list; publish listing→UI+DB+moderation queue. | `tests/e2e/state-consistency.spec.ts` | `npm run test:e2e -- state-consistency` — all 5 pass | L |
+| R11 | **E2E — actual data verification** (D10-009) — 5 checks: admin overview stats, seller dashboard stats, buyer dashboard stats, saved-search analytics, recommendation analytics — each compares displayed UI value to direct DB query; fail if mismatch. | `tests/e2e/actual-data-verification.spec.ts` | `npm run test:e2e -- actual-data-verification` — all 5 pass; zero placeholder data | L |
+
+### Priority 4 — LOW: Documentation cleanup
+
+| # | Task | Files | Acceptance criterion | Effort |
+|---|------|-------|---------------------|--------|
+| R12 | **Fix misleading test name** (L6) — `behavioural-events.test.ts` says "inserts both listing_view and behavioural_event" but the service is single-write; dual-write is in callers. Update test name to match reality once R6 is implemented. | `tests/integration/behavioural-events.test.ts` | Test description accurately describes what's verified | S |
+| R13 | **Final exit gate with E2E** — once R1–R11 are done, run `npm run typecheck && npm run lint && npm run build && npm test && npm run test:links && npm run test:e2e` — ALL must pass. Update `IMPLEMENTATION_PROGRESS.md` with final "true Definition of Done" entry. | `agrilink-kenya/IMPLEMENTATION_PROGRESS.md` | Full gate green; behavioral verification ✅ | S |
+
+### Dependency graph
+
+```
+R1 (schema drift) ──┐
+R2 (env var)     ────┤
+R3 (audit trigger) ──┤
+                     ├──→ R5 (unit tests) ──→ R6 (integration tests) ──→ R7-R11 (E2E) ──→ R13 (final gate)
+R4 (Pattern B)   ────┘                                          ↑
+                     R12 (test name) ─────────────────────────────┘
+```
+
+### Environment preconditions (confirm before starting R5–R11)
+
+- [ ] `npx supabase start` runs locally and `npx supabase db reset` applies all 66 migrations cleanly
+- [ ] Clerk test users created (buyer, seller, admin) with known credentials in `.env.local`
+- [ ] `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` set for integration/E2E test runner
+- [ ] Playwright browsers installed (`npx playwright install`)
+
+### Estimated effort
+
+| Block | Effort | Items |
+|-------|--------|-------|
+| Runtime bug fixes | M | R1, R2, R3 |
+| False-confidence test cleanup | S | R4 |
+| Service unit tests | L | R5 |
+| Integration tests | L | R6 |
+| E2E tests | XL | R7, R8, R9, R10, R11 |
+| Docs + final gate | S | R12, R13 |
+
+**Resume point: R1 (fix schema drift in migration 63).**
+
