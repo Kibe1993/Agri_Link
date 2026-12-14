@@ -835,3 +835,134 @@ R4 (Pattern B)   ────┘                                          ↑
 
 **Resume point: R1 (fix schema drift in migration 63).**
 
+---
+
+## Session Log — 2026-12-14 (Late Session)
+
+### Completed today
+
+| # | Task | Commit | Result |
+|---|------|--------|--------|
+| S1 | Resumed Phase 10 exit gate — fixed `expect.fail()` typecheck errors in 5 E2E spec files | `e4bbe90` | typecheck + lint + build + 221 tests + links all green |
+| S2 | Post-completion audit — documented 6 loopholes (L1–L6) | `7465e30` | IMPLEMENTATION_PROGRESS.md updated with loopholes + resume queue |
+| S3 | Added prioritized resume queue (R1–R13) to doc | `7b5774c` | 13 items with dependency graph + env preconditions |
+| S4 | Fixed conflicting slug names in `/api/listings` dynamic routes (`[slug]` → `[id]`) | `fa39683` | `npm run dev` no longer errors on route conflict |
+| S5 | **Flattened folder structure** — eliminated `agrilink-kenya/` nesting | `963852c` | `Agrilink/src/app/...` directly; all path refs updated |
+| S6 | **Pushed 51 migrations to remote Supabase** — fixed 6 syntax errors across 8 files | `8eb4066` | All migrations applied to production DB (`agri_link` project) |
+| S7 | **Fixed `account_type_enum = text` operator mismatch** in `search_listings` RPC | `362ad3e` | Migration 67 applied; homepage loads without SearchError |
+
+### Migration syntax fixes applied (S6)
+
+| Migration | Issue | Fix |
+|-----------|-------|-----|
+| 23, 64 | `IN ()` empty list invalid SQL | `= '__none__'` sentinel for `sold` state (no valid transitions) |
+| 31 | Subquery in CHECK constraint | Removed constraint (self-report prevention enforced in API code) |
+| 39 | `date_trunc` in index (STABLE not IMMUTABLE) | Removed expression index (dedup handled in app-level rate limiting) |
+| 43 | `text` → `attribute_data_type_enum` implicit cast | Explicit `::attribute_data_type_enum` cast in seed SELECT |
+| 45 | `postgis_geography` extension not available on Supabase | Core `postgis` only (includes `geography` type + `ST_DWithin`) |
+| 51, 52, 54, 56, 60, 66 | `CREATE TYPE IF NOT EXISTS` not valid PostgreSQL | Plain `CREATE TYPE` (migrations are first-time, types don't exist yet) |
+| 55 | `text` → `category_relationship_type_enum` implicit cast | Explicit `::category_relationship_type_enum` cast in seed SELECT |
+
+### Migration 67 (S7)
+
+`search_listings` RPC received `p_seller_type` as `text` but compared against `account_type_enum` column. PostgreSQL requires explicit cast. Migration 67 recreates the function with `p_seller_type::account_type_enum` in both count and select queries.
+
+### Folder restructure (S5)
+
+All files moved from `agrilink-kenya/` subdirectory to repo root. Path references updated in:
+- `AGENTS.md` (spec paths: `../.codeartsdoer/` → `./.codeartsdoer/`)
+- `PROGRESS.md`, `IMPLEMENTATION_PROGRESS.md`, `generate_pdf.py` (removed `agrilink-kenya/` prefix)
+- `.codeartsdoer/specs/` (4 spec files: design.md + tasks.md for both workstreams)
+- `eslint.config.mjs` (added `.codeartsdoer/**` to ignores)
+
+### Known warnings (non-blocking)
+
+1. **Clerk `createRouteMatcher` deprecation** — Clerk v7 deprecates middleware-based auth checks in favor of resource-based auth (per-page/layout/route checks). Currently functional but will be removed in next major release. Add as future task.
+2. **Next.js `middleware` convention deprecated** — should be renamed to `proxy`. Run `npx @next/codemod@canary middleware-to-proxy .` when ready.
+3. **47 lint warnings** — all `page` unused in skip-gated E2E skeletons. Will resolve when E2E tests are implemented (R7–R11).
+
+### Current state
+
+- **Dev server:** `npm run dev` runs from repo root, homepage loads successfully
+- **Remote Supabase:** All 52 migrations applied (00000000000014–00000000000067), `search_listings` RPC functional
+- **Exit gate:** typecheck ✅, lint ✅ (0 errors, 47 warnings), build ✅, 221 tests passed, links ✅
+- **Behavioral verification:** ❌ Not yet performed (tests are stubs — see R5–R11)
+
+---
+
+## Updated Resume Queue — Tomorrow's Work
+
+> **Start here on next session.** R1 is still the resume point. The remote Supabase now has all migrations applied, so R1 can be tested against the remote DB directly (no local Docker needed).
+
+### Priority 1 — CRITICAL: Fix runtime bugs
+
+| # | Task | Files | Acceptance criterion | Effort | Status |
+|---|------|-------|---------------------|--------|--------|
+| R1 | **Fix schema drift in saved-search matching RPCs** (L4) — migration 63 references legacy `county` table + `l.locality` column. Rewrite both RPCs to use `geographical_entity` + `l.geo_entity_id` + `l.geo_point` with `ST_DWithin`. Create migration 68 with the fix. | `supabase/migrations/00000000000068_fix_saved_search_geo_refs.sql` (new) | `npx supabase db push --remote --yes` succeeds; saved-search RPCs execute without error | M | ⬜ |
+| R2 | **Wire `DISCOVERY_FEED_FRESHNESS_DAYS` env var into RPC** (L5) — pass as `p_freshness_days` parameter to `get_discovery_feed` RPC instead of hardcoded `interval '30 days'`. | `src/services/discovery-feed.service.ts`, `supabase/migrations/00000000000069_fix_discovery_feed_freshness.sql` (new ALTER FUNCTION) | Env var changes feed staleness behavior; no dead code | S | ⬜ |
+| R3 | **Fix audit trigger population** (L3) — wire `triggerAlignmentAudit` / `triggerIntegrationAudit` to real findings/results, not empty arrays. | `src/app/api/admin/audit/alignment/route.ts`, `src/app/api/admin/audit/integration/route.ts`, `src/services/alignment-audit.service.ts`, `src/services/integration-audit.service.ts` | Admin "Trigger audit" button populates tables with real rows | M | ⬜ |
+
+### Priority 2 — HIGH: Clean up false-confidence tests
+
+| # | Task | Files | Acceptance criterion | Effort | Status |
+|---|------|-------|---------------------|--------|--------|
+| R4 | **Delete or rewrite Pattern B no-op tests** (L2) — 22 `expect(true).toBe(true)` tests across 4 files. | `tests/integration/category-relationships.test.ts`, `tests/integration/recommendation-engine.test.ts`, `tests/unit/services/category-relationship.service.test.ts`, `tests/unit/services/recommendation.service.test.ts` | Zero `expect(true).toBe(true)` in codebase | S | ⬜ |
+
+### Priority 3 — CRITICAL: Implement real tests (largest remaining block)
+
+> **Prerequisite update:** Remote Supabase now has all migrations applied. Integration tests can run against the remote (with care — use test schemas or cleanup). E2E tests still need a running dev server + Clerk test users.
+
+| # | Task | Files | Acceptance criterion | Effort | Status |
+|---|------|-------|---------------------|--------|--------|
+| R5 | **Service unit tests** — mock Supabase client, exercise every branch of all 7 discovery_intel services. | `tests/unit/services/*.test.ts` (7 files) | ≥1 test per public function; branch coverage ≥80% | L | ⬜ |
+| R6 | **Integration tests** — call RPCs and services against Supabase, assert against DB state. | `tests/integration/*.test.ts` (9 files) | All pass; no `expect.fail()` or `expect(true).toBe(true)` | L | ⬜ |
+| R7 | **E2E — buyer workflows** (8 workflows) | `tests/e2e/buyer-workflows.spec.ts` | `npm run test:e2e -- buyer` — all 8 pass | XL | ⬜ |
+| R8 | **E2E — seller workflows** (7 workflows) | `tests/e2e/seller-workflows.spec.ts` | `npm run test:e2e -- seller` — all 7 pass | XL | ⬜ |
+| R9 | **E2E — admin workflows** (8 workflows) | `tests/e2e/admin-workflows.spec.ts` | `npm run test:e2e -- admin` — all 8 pass | XL | ⬜ |
+| R10 | **E2E — state consistency** (5 checks) | `tests/e2e/state-consistency.spec.ts` | `npm run test:e2e -- state-consistency` — all 5 pass | L | ⬜ |
+| R11 | **E2E — actual data verification** (5 checks) | `tests/e2e/actual-data-verification.spec.ts` | `npm run test:e2e -- actual-data-verification` — all 5 pass | L | ⬜ |
+
+### Priority 4 — LOW: Cleanup + future tasks
+
+| # | Task | Files | Acceptance criterion | Effort | Status |
+|---|------|-------|---------------------|--------|--------|
+| R12 | **Fix misleading test name** (L6) | `tests/integration/behavioural-events.test.ts` | Test description matches reality | S | ⬜ |
+| R13 | **Final exit gate with E2E** | `IMPLEMENTATION_PROGRESS.md` | Full gate green; behavioral verification ✅ | S | ⬜ |
+| R14 | **Migrate `middleware` → `proxy`** (Next.js deprecation) | `npx @next/codemod@canary middleware-to-proxy .` | No deprecation warning on `npm run dev` | S | ⬜ |
+| R15 | **Migrate Clerk `createRouteMatcher` → resource-based auth** (Clerk v7 deprecation) | Per-page/layout/route auth checks instead of middleware path matching | No Clerk deprecation warning | M | ⬜ |
+
+### Dependency graph
+
+```
+R1 (schema drift) ──┐
+R2 (env var)     ────┤
+R3 (audit trigger) ──┤──→ R5 (unit tests) ──→ R6 (integration) ──→ R7-R11 (E2E) ──→ R13 (final gate)
+R4 (Pattern B)   ────┘                                            ↑
+                     R12 (test name) ─────────────────────────────┘
+                     R14 (middleware→proxy) ── independent
+                     R15 (Clerk auth migration) ── independent
+```
+
+### Environment preconditions
+
+- [x] Remote Supabase has all 52 migrations applied (confirmed 2026-12-14)
+- [x] `npm run dev` runs from repo root, homepage loads
+- [ ] Clerk test users created (buyer, seller, admin) with known credentials in `.env.local`
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` set for integration test runner
+- [ ] Playwright browsers installed (`npx playwright install`)
+- [ ] Local Docker available for `npx supabase start` (optional — can use remote with care)
+
+### Estimated effort
+
+| Block | Effort | Items |
+|-------|--------|-------|
+| Runtime bug fixes | M | R1, R2, R3 |
+| False-confidence test cleanup | S | R4 |
+| Service unit tests | L | R5 |
+| Integration tests | L | R6 |
+| E2E tests | XL | R7, R8, R9, R10, R11 |
+| Docs + final gate | S | R12, R13 |
+| Deprecation migrations | S–M | R14, R15 |
+
+**Resume point: R1 (fix schema drift in saved-search matching RPCs — create migration 68).**
+
