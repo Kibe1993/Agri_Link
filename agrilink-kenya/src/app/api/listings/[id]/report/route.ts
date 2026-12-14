@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
-import { getListingBySlug } from "@/services/search.service";
 import { z } from "zod";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 
@@ -20,13 +19,13 @@ const reportSchema = z.object({
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!session.profile) return NextResponse.json({ error: "Profile required" }, { status: 400 });
 
-  const { slug } = await params;
+  const { id } = await params;
 
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
@@ -34,14 +33,20 @@ export async function POST(
   if (!parsed.success) return NextResponse.json({ error: "Validation failed", details: parsed.error.issues }, { status: 422 });
 
   try {
-    const listing = await getListingBySlug(slug);
+    const supabase = await getSupabaseAuthenticated();
+    const { data: listing, error: lookupError } = await supabase
+      .from("listing")
+      .select("id, seller_profile_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (lookupError) throw new Error(`Failed to look up listing: ${lookupError.message}`);
     if (!listing) throw new NotFoundError("Listing not found");
 
-    if (listing.seller?.id === session.profile.id) {
+    if (listing.seller_profile_id === session.profile.id) {
       throw new AuthorizationError("Cannot report your own listing", 422);
     }
 
-    const supabase = await getSupabaseAuthenticated();
     const { error } = await supabase.from("report").insert({
       listing_id: listing.id,
       reporter_profile_id: session.profile.id,

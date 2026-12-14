@@ -164,7 +164,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
           />
 
           {isLoggedIn && (
-            <ReportListingModal slug={slug} />
+            <ReportListingModal listingId={listing.id} />
           )}
         </aside>
       </div>

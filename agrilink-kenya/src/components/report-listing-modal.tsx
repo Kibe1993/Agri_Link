@@ -23,7 +23,7 @@ const REASON_LABELS: Record<ReportReason, string> = {
   other: "Other",
 };
 
-export function ReportListingModal({ slug }: { slug: string }) {
+export function ReportListingModal({ listingId }: { listingId: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason>("inaccurate_description");
   const [description, setDescription] = useState("");
@@ -36,7 +36,7 @@ export function ReportListingModal({ slug }: { slug: string }) {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/listings/${slug}/report`, {
+      const res = await fetch(`/api/listings/${listingId}/report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason, description }),
