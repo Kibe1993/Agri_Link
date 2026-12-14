@@ -183,7 +183,9 @@ describe("logger helper functions", () => {
 
   it("accepts optional correlationId", () => {
     logInfo("test.event", { key: "value" }, "corr-123");
-    const parsed = JSON.parse(consoleLogSpy.mock.calls[0][0] as string);
+    const firstCall = consoleLogSpy.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const parsed = JSON.parse(firstCall![0] as string);
     expect(parsed.correlationId).toBe("corr-123");
   });
 });
@@ -207,7 +209,9 @@ describe("logger output format", () => {
       correlationId: "corr-123",
     });
 
-    const parsed = JSON.parse(consoleLogSpy.mock.calls[0][0] as string);
+    const firstCall = consoleLogSpy.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const parsed = JSON.parse(firstCall![0] as string);
     expect(parsed.event).toBe("test.event");
     expect(parsed.level).toBe("info");
     expect(parsed.timestamp).toBeDefined();
@@ -217,7 +221,9 @@ describe("logger output format", () => {
 
   it("auto-generates timestamp if not provided", () => {
     log({ event: "test.event", level: "info" });
-    const parsed = JSON.parse(consoleLogSpy.mock.calls[0][0] as string);
+    const firstCall = consoleLogSpy.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const parsed = JSON.parse(firstCall![0] as string);
     expect(parsed.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
   });
 });

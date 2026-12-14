@@ -342,32 +342,48 @@ describe("parseDarajaCallback", () => {
 describe("validateAttributesAgainstCategory", () => {
   const categoryAttrs: CategoryAttribute[] = [
     {
+      id: "attr-variety",
+      category_id: "cat-grains",
       attribute_key: "variety",
       attribute_name: "Variety",
       data_type: "text",
       is_required: true,
+      is_filterable: false,
       options: null,
+      sort_order: 0,
     },
     {
+      id: "attr-moisture",
+      category_id: "cat-grains",
       attribute_key: "moisture_content",
       attribute_name: "Moisture Content",
       data_type: "number",
       is_required: false,
+      is_filterable: true,
       options: null,
+      sort_order: 1,
     },
     {
+      id: "attr-organic",
+      category_id: "cat-grains",
       attribute_key: "organic",
       attribute_name: "Organic",
       data_type: "boolean",
       is_required: false,
+      is_filterable: true,
       options: null,
+      sort_order: 2,
     },
     {
+      id: "attr-grade",
+      category_id: "cat-grains",
       attribute_key: "grade",
       attribute_name: "Grade",
       data_type: "select",
       is_required: false,
+      is_filterable: true,
       options: ["A", "B", "C"],
+      sort_order: 3,
     },
   ];
 
