@@ -1,18 +1,10 @@
-import Link from "next/link";
-import { Building2 } from "lucide-react";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InstitutionalFilterSidebar } from "@/components/institutional-filter-sidebar";
 import { InstitutionalOfferingCard } from "@/components/institutional-offering-card";
+import { Building2 } from "lucide-react";
 import styles from "./page.module.css";
-
-const OFFERING_TYPES = [
-  { value: "loan", label: "Loans" },
-  { value: "financing_programme", label: "Financing" },
-  { value: "savings_product", label: "Savings" },
-  { value: "insurance_product", label: "Insurance" },
-  { value: "cooperative_programme", label: "Cooperative" },
-  { value: "grant_initiative", label: "Grants" },
-];
 
 export default async function FinanceMarketplacePage() {
   const supabase = await getSupabasePublic();
@@ -60,33 +52,25 @@ export default async function FinanceMarketplacePage() {
         description="Discover loans, savings, insurance, and grant programmes from verified institutions."
       />
 
-      <div className={styles.filters}>
-        {OFFERING_TYPES.map((type) => (
-          <Link
-            key={type.value}
-            href={`/finance?type=${type.value}`}
-            className={styles.filterTag}
-          >
-            {type.label}
-          </Link>
-        ))}
-      </div>
+      <div className={styles.layout}>
+        <InstitutionalFilterSidebar />
 
-      {offeringsList.length === 0 ? (
-        <div className={styles.emptyState}>
-          <Building2 className={styles.emptyIcon} />
-          <h2 className={styles.emptyTitle}>No financial products available yet</h2>
-          <p className={styles.emptyText}>
-            Financial offerings from verified institutions will appear here.
-          </p>
-        </div>
-      ) : (
-        <div className={styles.grid}>
-          {offeringsList.map((offering) => (
-            <InstitutionalOfferingCard key={offering.id} offering={offering} />
-          ))}
-        </div>
-      )}
+        <main className={styles.main}>
+          {offeringsList.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="No financial products available yet"
+              message="Financial offerings from verified institutions will appear here."
+            />
+          ) : (
+            <div className={styles.grid}>
+              {offeringsList.map((offering) => (
+                <InstitutionalOfferingCard key={offering.id} offering={offering} />
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

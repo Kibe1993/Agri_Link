@@ -3,6 +3,10 @@ import { getCategoryTree } from "@/services/category.service";
 import { getCounties } from "@/services/profile.service";
 import { ListingCard } from "@/components/listing-card";
 import { FilterSidebar } from "@/components/filter-sidebar";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
+import { PackageSearch } from "lucide-react";
 import type { ListingSummary } from "@/types/search.types";
 import type { CategoryTreeNode } from "@/types/category.types";
 import type { County } from "@/types/auth.types";
@@ -49,12 +53,10 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Marketplace</h1>
-        <p className={styles.subtitle}>
-          Browse agricultural products and services across Kenya.
-        </p>
-      </header>
+      <PageHeader
+        title="Marketplace"
+        description="Browse agricultural products and services across Kenya."
+      />
 
       <div className={styles.layout}>
         <FilterSidebar
@@ -76,12 +78,16 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
 
         <main className={styles.main}>
           {searchResult.results.length === 0 ? (
-            <div className={styles.emptyState}>
-              <h2 className={styles.emptyTitle}>No listings found</h2>
-              <p className={styles.emptyText}>
-                Try broadening your filters or searching with different keywords.
-              </p>
-            </div>
+            <EmptyState
+              icon={PackageSearch}
+              title="No listings found"
+              message="Try broadening your filters or searching with different keywords."
+              action={
+                <Button as="link" href="/marketplace" variant="secondary" size="md">
+                  Clear filters
+                </Button>
+              }
+            />
           ) : (
             <>
               <div className={styles.resultsMeta}>

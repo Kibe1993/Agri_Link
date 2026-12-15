@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import type { CategoryTreeNode, CategoryAttribute } from "@/types/category.types";
 import type { County as CountyType } from "@/types/auth.types";
 import { CategoryFilterPanel } from "./category-filter-panel";
+import { BottomSheet } from "./ui/bottom-sheet";
 import styles from "./filter-sidebar.module.css";
 
 type Props = {
@@ -26,14 +29,42 @@ type Props = {
 };
 
 export function FilterSidebar({ categoryTree, counties, currentFilters }: Props) {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, unknown>>(
     () => parseAttributes(currentFilters.attributes),
+  );
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const updateFilter = useCallback(
+    (key: string, value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) {
+        params.set(key, value);
+      } else {
+        params.delete(key);
+      }
+      params.set("page", "1");
+      router.push(`/marketplace?${params.toString()}`);
+    },
+    [router, searchParams],
   );
 
   const filterableAttributes = useMemo<CategoryAttribute[]>(() => {
     if (!currentFilters.category) return [];
     return findCategoryAttributes(categoryTree, currentFilters.category).filter((a) => a.is_filterable);
   }, [categoryTree, currentFilters.category]);
+
+  const activeFilterCount = useMemo(() => {
+    const keys: Array<keyof typeof currentFilters> = [
+      "q", "category", "county", "locality", "minPrice", "maxPrice",
+      "sellerType", "condition", "attributes", "isSupplier",
+    ];
+    return keys.filter((k) => {
+      const v = currentFilters[k];
+      return v && v !== "" && k !== "sort";
+    }).length;
+  }, [currentFilters]);
 
   const handleAttributeChange = useCallback(
     (key: string, value: unknown) => {
@@ -48,13 +79,11 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
         return next;
       });
     },
-    [],
+    [updateFilter],
   );
 
-  return (
-    <aside className={styles.sidebar}>
-      <h2 className={styles.title}>Filters</h2>
-
+  const filterPanel = (
+    <>
       <div className={styles.section}>
         <label className={styles.label}>Search</label>
         <input
@@ -197,7 +226,37 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
       <Link href="/marketplace" className={styles.clearLink}>
         Clear all filters
       </Link>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.mobileToggle}
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open filters"
+      >
+        <SlidersHorizontal className={styles.toggleIcon} aria-hidden="true" />
+        <span>Filters</span>
+        {activeFilterCount > 0 && (
+          <span className={styles.badge} aria-label={`${activeFilterCount} active filters`}>
+            {activeFilterCount}
+          </span>
+        )}
+      </button>
+
+      <BottomSheet open={mobileOpen} onClose={() => setMobileOpen(false)} title="Filters">
+        <div className={styles.sheetContent}>
+          {filterPanel}
+        </div>
+      </BottomSheet>
+
+      <aside className={styles.sidebar}>
+        <h2 className={styles.title}>Filters</h2>
+        {filterPanel}
+      </aside>
+    </>
   );
 }
 
@@ -222,15 +281,4 @@ function parseAttributes(json?: string): Record<string, unknown> {
     // invalid JSON — ignore
   }
   return {};
-}
-
-function updateFilter(key: string, value: string) {
-  const url = new URL(window.location.href);
-  if (value) {
-    url.searchParams.set(key, value);
-  } else {
-    url.searchParams.delete(key);
-  }
-  url.searchParams.set("page", "1");
-  window.location.href = url.toString();
 }

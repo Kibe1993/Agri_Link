@@ -1,19 +1,13 @@
-import Link from "next/link";
-import { Briefcase } from "lucide-react";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { ServiceCard } from "@/components/service-card";
+import { ServiceFilterSidebar } from "@/components/service-filter-sidebar";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Briefcase } from "lucide-react";
 import styles from "./page.module.css";
 
 export default async function ServicesMarketplacePage() {
   const supabase = await getSupabasePublic();
-
-  const { data: categories } = await supabase
-    .from("category")
-    .select("id, name, slug")
-    .eq("applicable_offering_family", "professional_service")
-    .is("parent_category_id", null)
-    .order("name");
 
   const { data: offerings } = await supabase
     .from("service_offering")
@@ -48,29 +42,25 @@ export default async function ServicesMarketplacePage() {
     <div className={styles.page}>
       <PageHeader title="Professional Services" description="Find agricultural experts, consultants, and service providers." />
 
-      {categories && categories.length > 0 && (
-        <div className={styles.categories}>
-          {(categories as Array<{ id: string; name: string; slug: string }>).map((cat) => (
-            <Link key={cat.id} href={`/services?category=${cat.slug}`} className={styles.categoryTag}>
-              {cat.name}
-            </Link>
-          ))}
-        </div>
-      )}
+      <div className={styles.layout}>
+        <ServiceFilterSidebar />
 
-      {services.length === 0 ? (
-        <div className={styles.emptyState}>
-          <Briefcase className={styles.emptyIcon} />
-          <h2 className={styles.emptyTitle}>No services available yet</h2>
-          <p className={styles.emptyText}>Professional service offerings will appear here.</p>
-        </div>
-      ) : (
-        <div className={styles.grid}>
-          {services.map((service) => (
-            <ServiceCard key={service.id} service={service} />
-          ))}
-        </div>
-      )}
+        <main className={styles.main}>
+          {services.length === 0 ? (
+            <EmptyState
+              icon={Briefcase}
+              title="No services available yet"
+              message="Professional service offerings will appear here once providers list them."
+            />
+          ) : (
+            <div className={styles.grid}>
+              {services.map((service) => (
+                <ServiceCard key={service.id} service={service} />
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

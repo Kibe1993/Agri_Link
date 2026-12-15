@@ -1,7 +1,9 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { BottomSheet } from "./ui/bottom-sheet";
 import styles from "./service-filter-sidebar.module.css";
 
 const PRICING_MODELS = [
@@ -15,6 +17,7 @@ const PRICING_MODELS = [
 ];
 
 export function ServiceFilterSidebar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -31,10 +34,12 @@ export function ServiceFilterSidebar() {
     [router, searchParams],
   );
 
-  return (
-    <aside className={styles.sidebar}>
-      <h3 className={styles.title}>Filters</h3>
+  const activeCount = ["pricingModel", "minPrice", "maxPrice"].filter(
+    (k) => searchParams.get(k),
+  ).length;
 
+  const filterPanel = (
+    <>
       <div className={styles.section}>
         <label className={styles.label}>Pricing model</label>
         <select
@@ -72,6 +77,36 @@ export function ServiceFilterSidebar() {
           onChange={(e) => updateParam("maxPrice", e.target.value || null)}
         />
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.mobileToggle}
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open filters"
+      >
+        <SlidersHorizontal className={styles.toggleIcon} aria-hidden="true" />
+        <span>Filters</span>
+        {activeCount > 0 && (
+          <span className={styles.badge} aria-label={`${activeCount} active filters`}>
+            {activeCount}
+          </span>
+        )}
+      </button>
+
+      <BottomSheet open={mobileOpen} onClose={() => setMobileOpen(false)} title="Filters">
+        <div className={styles.sheetContent}>
+          {filterPanel}
+        </div>
+      </BottomSheet>
+
+      <aside className={styles.sidebar}>
+        <h3 className={styles.title}>Filters</h3>
+        {filterPanel}
+      </aside>
+    </>
   );
 }
