@@ -45,9 +45,16 @@
 }
 
 .gallery {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
   gap: var(--space-3);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.gallery::-webkit-scrollbar {
+  display: none;
 }
 
 .galleryImage {
@@ -57,6 +64,16 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   background-color: var(--color-sage);
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 768px) {
+  .gallery {
+    display: grid;
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
 }
 
 .image {
@@ -145,6 +162,20 @@
   position: sticky;
   top: 80px;
   align-self: start;
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    position: sticky;
+    bottom: 0;
+    top: auto;
+    padding: var(--space-3);
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-md);
+    z-index: var(--z-header, 100);
+  }
 }
 
 .listingCard {

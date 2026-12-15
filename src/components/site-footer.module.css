@@ -61,8 +61,8 @@
 
 .linkGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-8) var(--space-6);
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
 }
 
 .linkColumn {

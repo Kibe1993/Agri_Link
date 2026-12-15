@@ -15,7 +15,7 @@ const FOOTER_SECTIONS = [
   {
     title: "For sellers",
     links: [
-      { href: "/dashboard/seller/listings/new", label: "List a product" },
+      { href: "/dashboard/sell", label: "List a product" },
       { href: "/dashboard/seller", label: "Seller dashboard" },
       { href: "/pricing", label: "Pricing" },
       { href: "/how-it-works", label: "How it works" },

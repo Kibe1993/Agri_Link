@@ -5,7 +5,8 @@ import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getListingBySlug, getRecentInCategory } from "@/services/search.service";
-import { ListingCard } from "@/components/listing-card";
+import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
+import { ProfileSummary } from "@/components/ui/profile-summary";
 import { SellerContact } from "@/components/seller-contact";
 import { ReportListingModal } from "@/components/report-listing-modal";
 import type { ListingSummary } from "@/types/search.types";
@@ -95,7 +96,10 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               <h2 className={styles.sectionTitle}>More in this category</h2>
               <div className={styles.similarGrid}>
                 {similar.map((item: ListingSummary) => (
-                  <ListingCard key={item.id} listing={item} />
+                  <ListingCardDispatcher
+                    key={item.id}
+                    listing={{ ...item, card_type: "produce" } as DispatchableListing}
+                  />
                 ))}
               </div>
             </div>
@@ -136,19 +140,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <div className={styles.sellerCard}>
               <h3 className={styles.sellerTitle}>Seller</h3>
               <Link href={`/sellers/${listing.seller.id}`} className={styles.sellerLink}>
-                {listing.seller.profile_image_url && (
-                  <Image
-                    src={listing.seller.profile_image_url}
-                    alt={listing.seller.full_name ?? "Seller"}
-                    width={48}
-                    height={48}
-                    className={styles.sellerAvatar}
-                  />
-                )}
-                <div className={styles.sellerInfo}>
-                  <span className={styles.sellerName}>{listing.seller.full_name ?? "Anonymous seller"}</span>
-                  <span className={styles.sellerType}>{listing.seller.account_type.replace(/_/g, " ")}</span>
-                </div>
+                <ProfileSummary
+                  name={listing.seller.full_name ?? "Anonymous seller"}
+                  avatarUrl={listing.seller.profile_image_url}
+                  size="sm"
+                />
               </Link>
               <div className={styles.safetyAdvice}>
                 <ShieldCheck className={styles.shieldIcon} />
