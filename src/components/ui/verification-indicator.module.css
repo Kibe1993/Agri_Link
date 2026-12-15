@@ -1,0 +1,27 @@
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-success);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.label {
+  font-size: var(--text-metadata);
+}
+
+.sm .icon {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.md .icon {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.md .label {
+  font-size: var(--text-body-sm);
+}

@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { Building2, Tag, ExternalLink } from "lucide-react";
+import { Tag, ExternalLink } from "lucide-react";
+import type { VerificationStatus } from "@/types/auth.types";
+import { CardShell } from "@/components/cards/card-shell";
+import { VerificationIndicator } from "@/components/ui/verification-indicator";
 import styles from "./institutional-offering-card.module.css";
 
 export type InstitutionalOfferingCardData = {
@@ -19,49 +21,53 @@ export type InstitutionalOfferingCardData = {
 
 type Props = {
   offering: InstitutionalOfferingCardData;
+  verification_status?: VerificationStatus;
 };
 
-export function InstitutionalOfferingCard({ offering }: Props) {
+export function InstitutionalOfferingCard({ offering, verification_status }: Props) {
   const typeLabel = offering.offering_type.replace(/_/g, " ");
 
   return (
-    <Link href={`/finance/${offering.id}`} className={styles.card}>
-      <div className={styles.content}>
-        <h3 className={styles.title}>{offering.title}</h3>
+    <CardShell href={`/finance/${offering.id}`} image={null}>
+      <div className={styles.typeRow}>
         <span className={styles.type}>
-          <Tag className={styles.typeIcon} />
+          <Tag className={styles.typeIcon} aria-hidden="true" />
           {typeLabel}
         </span>
-        {offering.description && (
-          <p className={styles.description}>{offering.description.slice(0, 120)}</p>
+        {verification_status && (
+          <VerificationIndicator status={verification_status} size="sm" />
         )}
-        <div className={styles.financialInfo}>
-          {offering.loan_amount_min != null && (
-            <span className={styles.financialItem}>
-              From KES {offering.loan_amount_min.toLocaleString()}
-              {offering.loan_amount_max != null &&
-                ` to KES ${offering.loan_amount_max.toLocaleString()}`}
-            </span>
-          )}
-          {offering.interest_rate_min != null && (
-            <span className={styles.financialItem}>
-              {offering.interest_rate_min}%
-              {offering.interest_rate_max != null && ` – ${offering.interest_rate_max}%`} interest
-            </span>
-          )}
-        </div>
-        <div className={styles.footer}>
-          {offering.application_method === "external_redirect" && (
-            <span className={styles.applyExternal}>
-              <ExternalLink className={styles.externalIcon} />
-              Apply on official site
-            </span>
-          )}
-          {offering.application_method === "contact_enquiry" && (
-            <span className={styles.enquiry}>Enquire to apply</span>
-          )}
-        </div>
       </div>
-    </Link>
+      <h3 className={styles.title}>{offering.title}</h3>
+      {offering.description && (
+        <p className={styles.description}>{offering.description.slice(0, 120)}</p>
+      )}
+      <div className={styles.financialInfo}>
+        {offering.loan_amount_min != null && (
+          <span className={styles.financialItem}>
+            From KES {offering.loan_amount_min.toLocaleString()}
+            {offering.loan_amount_max != null &&
+              ` to KES ${offering.loan_amount_max.toLocaleString()}`}
+          </span>
+        )}
+        {offering.interest_rate_min != null && (
+          <span className={styles.financialItem}>
+            {offering.interest_rate_min}%
+            {offering.interest_rate_max != null && ` – ${offering.interest_rate_max}%`} interest
+          </span>
+        )}
+      </div>
+      <div className={styles.footer}>
+        {offering.application_method === "external_redirect" && (
+          <span className={styles.applyExternal}>
+            <ExternalLink className={styles.externalIcon} aria-hidden="true" />
+            Apply on official site
+          </span>
+        )}
+        {offering.application_method === "contact_enquiry" && (
+          <span className={styles.enquiry}>Enquire to apply</span>
+        )}
+      </div>
+    </CardShell>
   );
 }
