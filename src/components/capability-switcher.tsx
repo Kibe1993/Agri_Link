@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, type KeyboardEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ShoppingBag, Store, Wrench, Truck, Building2, Briefcase, ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Capability } from "@/types/auth.types";
@@ -35,7 +35,7 @@ type CapabilitySwitcherProps = {
 
 export function CapabilitySwitcher({ capabilities, activeCapability }: CapabilitySwitcherProps) {
   const router = useRouter();
-  const pathname = usePathname();
+
   const [isOpen, setIsOpen] = useState(false);
   const [focusIndex, setFocusIndex] = useState(0);
   const toggleRef = useRef<HTMLButtonElement>(null);

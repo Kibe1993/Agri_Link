@@ -73,7 +73,7 @@ export function DashboardNav({
         <Tabs
           tabs={tabItems}
           activeId={activeId}
-          onChange={(id) => {}}
+          onChange={() => {}}
           variant="pills"
           ariaLabel={`${heading} sections`}
         />

@@ -1,4 +1,3 @@
-import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { addCapability } from "@/services/capability.service";
@@ -6,7 +5,7 @@ import { createInstitutionSchema, updateInstitutionSchema } from "@/schemas/inst
 import type { CreateInstitutionInput, UpdateInstitutionInput } from "@/schemas/institution-profile.schema";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
-import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { AuthorizationError } from "@/types/auth.types";
 import type { Json } from "@/types/database.types";
 
 type OrganisationInsert = Database["public"]["Tables"]["organisation"]["Insert"];

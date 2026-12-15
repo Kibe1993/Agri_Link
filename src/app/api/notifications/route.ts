@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { getNotifications, markAllNotificationsRead } from "@/services/notification.service";
 

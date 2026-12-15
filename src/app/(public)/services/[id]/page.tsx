@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, MapPin, Tag } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
@@ -89,7 +90,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
           {service.service_offering_image
             .sort((a, b) => a.display_order - b.display_order)
             .map((img) => (
-              <img key={img.id} src={img.image_url ?? ""} alt={service.title} className={styles.image} />
+              <Image key={img.id} src={img.image_url ?? ""} alt={service.title} width={400} height={300} className={styles.image} />
             ))}
         </div>
       )}

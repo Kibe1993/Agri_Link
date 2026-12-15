@@ -1,4 +1,4 @@
-import Link from "next/link";
+
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { CrossMarketDiscovery } from "@/components/cross-market-discovery";
 

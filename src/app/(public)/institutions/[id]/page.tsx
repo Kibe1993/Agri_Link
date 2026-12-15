@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Building2, BadgeCheck, Mail, Phone, Globe, MapPin } from "lucide-react";
+import { BadgeCheck, Mail, Phone, Globe, MapPin } from "lucide-react";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { PageHeader } from "@/components/ui/page-header";
 import { InstitutionalOfferingCard } from "@/components/institutional-offering-card";

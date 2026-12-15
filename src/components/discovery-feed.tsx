@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
+import Image from "next/image";
 
 import type { DiscoveryFeedItem, DiscoveryFeedResult } from "@/types/discovery-feed.types";
 import styles from "./discovery-feed.module.css";
@@ -82,9 +83,11 @@ export function DiscoveryFeed({ initialItems, initialHasHistory }: DiscoveryFeed
       {allItems.map((item) => (
         <article key={`${item.listing_id}-${item.source}`} className={styles.item}>
           {item.primary_image_url && (
-            <img
+            <Image
               src={item.primary_image_url}
               alt={item.title}
+              width={80}
+              height={80}
               className={styles.image}
               loading="lazy"
             />

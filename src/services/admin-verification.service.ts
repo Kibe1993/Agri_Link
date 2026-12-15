@@ -5,7 +5,7 @@ import { reviewSubmission, getSubmissions } from "@/services/verification.servic
 import type { VerificationSubmission } from "@/services/verification.service";
 import type { ReviewVerificationInput, VerificationSubmissionFilters } from "@/schemas/verification.schema";
 import type { Session } from "@/types/auth.types";
-import type { Database } from "@/types/database.types";
+
 
 export type VerificationReviewRecord = {
   id: string;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ShieldCheck, MapPin, Package } from "lucide-react";
 import type { SupplierStorefront } from "@/types/supplier.types";
 import styles from "./storefront-card.module.css";
@@ -18,7 +19,7 @@ export function StorefrontCard({ supplier }: Props) {
     <Link href={href} className={styles.card}>
       <div className={styles.header}>
         {supplier.business_logo_url ? (
-          <img src={supplier.business_logo_url} alt={supplier.business_name} className={styles.logo} />
+          <Image src={supplier.business_logo_url} alt={supplier.business_name} width={48} height={48} className={styles.logo} />
         ) : (
           <div className={styles.logoPlaceholder}>
             {supplier.business_name.charAt(0).toUpperCase()}

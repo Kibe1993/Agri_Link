@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/services/audit.service";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
-import { NotFoundError } from "@/types/auth.types";
+
 import { z } from "zod";
 
 type PricingRuleRow = Database["public"]["Tables"]["pricing_rule"]["Row"];

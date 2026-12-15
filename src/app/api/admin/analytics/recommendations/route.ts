@@ -38,7 +38,7 @@ export async function GET() {
     const notRelevantCount = feedback.filter((f) => (f as { feedback_type: string }).feedback_type === "not_relevant").length;
     const dismissedCount = feedback.filter((f) => (f as { feedback_type: string }).feedback_type === "dismissed").length;
 
-    const totalFeedback = feedback.length;
+
     const dismissalRate = totalRecommendations && totalRecommendations > 0
       ? dismissedCount / totalRecommendations
       : 0;

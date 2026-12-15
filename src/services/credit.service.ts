@@ -1,7 +1,7 @@
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { ListingCredit, CreditTransaction, CreditSummary } from "@/types/credit.types";
-import type { Database } from "@/types/database.types";
+
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
 

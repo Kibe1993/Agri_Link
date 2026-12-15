@@ -5,7 +5,7 @@ import { ShieldCheck, MapPin, Calendar, Package, Mail, Phone } from "lucide-reac
 import { auth } from "@clerk/nextjs/server";
 import { getSupplierStorefront } from "@/services/supplier.service";
 import { ListingCard } from "@/components/listing-card";
-import { StorefrontCard } from "@/components/supplier/storefront-card";
+
 import styles from "./page.module.css";
 
 export default async function SupplierStorefrontPage({ params }: { params: Promise<{ id: string }> }) {

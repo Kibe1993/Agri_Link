@@ -1,5 +1,5 @@
 import { getAdminMarketplaceAnalytics } from "@/services/admin.service";
-import type { AdminMarketplaceAnalytics } from "@/services/admin.service";
+
 import { PageHeader } from "@/components/ui/page-header";
 import styles from "./page.module.css";
 

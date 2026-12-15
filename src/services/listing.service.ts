@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDraftSchema, updateListingSchema, validateAttributesAgainstCategory } from "@/schemas/listing.schema";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
 import type { Listing, ListingImage, ListingStatusHistory } from "@/types/listing.types";
-import type { CategoryAttribute } from "@/types/category.types";
+
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";

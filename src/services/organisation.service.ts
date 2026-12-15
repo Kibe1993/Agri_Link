@@ -1,5 +1,5 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
-import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+
 import { createOrganisationSchema, updateOrganisationSchema } from "@/schemas/organisation.schema";
 import type { CreateOrganisationInput, UpdateOrganisationInput } from "@/schemas/organisation.schema";
 import type { Session } from "@/types/auth.types";

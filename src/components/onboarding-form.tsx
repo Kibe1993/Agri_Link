@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/profile.schema";
@@ -38,7 +38,7 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<OnboardingInput>({
     resolver: zodResolver(onboardingSchema),
@@ -49,7 +49,7 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
     },
   });
 
-  const accountType = watch("account_type");
+  const accountType = useWatch({ control, name: "account_type" });
   const isBusiness = accountType === "business";
 
   async function onSubmit(values: OnboardingInput) {

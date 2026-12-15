@@ -1,4 +1,4 @@
-/* eslint-disable */
+
 /* Agrilink Kenya service worker — allowlist-based caching with privacy-safe header inspection */
 
 const CACHE_VERSION = new URL(self.location.href).searchParams.get("v") ?? "dev";

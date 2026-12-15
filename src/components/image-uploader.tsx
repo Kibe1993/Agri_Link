@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
+import NextImage from "next/image";
 import { Upload, X, Star, AlertCircle } from "lucide-react";
 import type { ListingImage } from "@/types/listing.types";
 import {
@@ -265,9 +266,11 @@ export function ImageUploader({ listingId }: Props) {
           {images.map((img) => (
             <div key={img.id} className={styles.imageCard}>
               {img.thumbnail_url && (
-                <img
+                <NextImage
                   src={img.thumbnail_url}
                   alt="Listing image"
+                  width={100}
+                  height={100}
                   className={styles.thumbnail}
                 />
               )}

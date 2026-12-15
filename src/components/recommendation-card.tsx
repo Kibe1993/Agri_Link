@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Heart, X, Star } from "lucide-react";
 import type { RecommendationItem } from "@/types/recommendation.types";
 import styles from "./recommendation-card.module.css";
@@ -45,7 +46,7 @@ export function RecommendationCard({ recommendation, onSave, onDismiss }: Props)
     <article className={styles.card}>
       <Link href={`/listings/${listing.slug}`} className={styles.imageLink}>
         {listing.primary_image_url ? (
-          <img src={listing.primary_image_url} alt={listing.title} className={styles.image} />
+          <Image src={listing.primary_image_url} alt={listing.title} width={400} height={180} className={styles.image} />
         ) : (
           <div className={styles.imagePlaceholder} aria-hidden="true" />
         )}

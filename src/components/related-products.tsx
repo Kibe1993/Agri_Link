@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { getRelatedCategories } from "@/services/category-relationship.service";
 import { getRecentInCategory } from "@/services/search.service";
 import type { ListingSummary } from "@/types/search.types";
@@ -61,9 +62,11 @@ export async function RelatedProducts({ categoryId, excludeListingId }: Props) {
                 className={styles.listingCard}
               >
                 {listing.primary_image_url && (
-                  <img
+                  <Image
                     src={listing.primary_image_url}
                     alt={listing.title}
+                    width={400}
+                    height={120}
                     className={styles.listingImage}
                   />
                 )}

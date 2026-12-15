@@ -1,4 +1,3 @@
-import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { addCapability } from "@/services/capability.service";
@@ -6,8 +5,7 @@ import { professionalProfileSchema } from "@/schemas/professional-profile.schema
 import type { ProfessionalProfileInput } from "@/schemas/professional-profile.schema";
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
-import { AuthorizationError, NotFoundError } from "@/types/auth.types";
-import type { Json } from "@/types/database.types";
+import { AuthorizationError } from "@/types/auth.types";
 
 type ProfileUpdate = Database["public"]["Tables"]["profile"]["Update"];
 
@@ -56,15 +54,6 @@ export async function onboardProfessional(
 
   if (profileError) throw new Error(`Failed to update profile: ${profileError.message}`);
 
-  const metadata = {
-    specialisation: parsed.specialisation,
-    qualifications: parsed.qualifications ?? null,
-    certifications: parsed.certifications ?? null,
-    registration_number: parsed.registration_number ?? null,
-    years_of_experience: parsed.years_of_experience ?? null,
-    service_coverage_areas: parsed.service_coverage_areas ?? [],
-    bio: parsed.bio ?? null,
-  };
 
   const { data: existing } = await supabase
     .from("business_profile")
