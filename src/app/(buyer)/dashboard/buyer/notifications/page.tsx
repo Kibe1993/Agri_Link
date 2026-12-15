@@ -1,6 +1,7 @@
 import { getSession } from "@/services/auth.service";
 import { getNotifications } from "@/services/notification.service";
 import { NotificationsList } from "@/components/notifications-list";
+import { PageHeader } from "@/components/ui/page-header";
 import styles from "./page.module.css";
 
 export default async function BuyerNotificationsPage() {
@@ -8,8 +9,7 @@ export default async function BuyerNotificationsPage() {
   if (!session?.profile) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>Notifications</h1>
-        <p className={styles.subtitle}>Complete your profile to view notifications.</p>
+        <PageHeader title="Notifications" description="Complete your profile to view notifications." />
       </div>
     );
   }
@@ -18,7 +18,7 @@ export default async function BuyerNotificationsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Notifications</h1>
+      <PageHeader title="Notifications" />
       <NotificationsList notifications={notifications} />
     </div>
   );

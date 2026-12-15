@@ -1,6 +1,8 @@
+import { Mail } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getEnquiriesForProvider } from "@/services/service-enquiry.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function ProfessionalEnquiriesPage() {
@@ -20,10 +22,7 @@ export default async function ProfessionalEnquiriesPage() {
     <div className={styles.page}>
       <PageHeader title="Enquiries" description="Service enquiries from farmers and buyers." />
       {enquiries.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No enquiries yet</h2>
-          <p className={styles.emptyText}>When someone enquires about your services, they will appear here.</p>
-        </div>
+        <EmptyState icon={Mail} title="No enquiries yet" message="When someone enquires about your services, they will appear here." />
       ) : (
         <ul className={styles.list}>
           {enquiries.map((enquiry) => (

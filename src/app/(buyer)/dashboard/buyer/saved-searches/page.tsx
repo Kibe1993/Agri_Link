@@ -2,6 +2,7 @@ import { getSession } from "@/services/auth.service";
 import { getSavedSearches } from "@/services/saved-search.service";
 import { SavedSearchList } from "@/components/saved-search-list";
 import { SavedSearchForm } from "@/components/saved-search-form";
+import { PageHeader } from "@/components/ui/page-header";
 import styles from "./page.module.css";
 
 export default async function SavedSearchesPage() {
@@ -9,8 +10,7 @@ export default async function SavedSearchesPage() {
   if (!session?.profile) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>Saved searches</h1>
-        <p className={styles.subtitle}>Sign in and complete your profile to save searches.</p>
+        <PageHeader title="Saved searches" description="Sign in and complete your profile to save searches." />
       </div>
     );
   }
@@ -19,10 +19,10 @@ export default async function SavedSearchesPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Saved searches</h1>
-      <p className={styles.subtitle}>
-        Get alerts when new listings match your search criteria.
-      </p>
+      <PageHeader
+        title="Saved searches"
+        description="Get alerts when new listings match your search criteria."
+      />
 
       <section className={styles.createSection}>
         <h2 className={styles.sectionTitle}>Save a new search</h2>

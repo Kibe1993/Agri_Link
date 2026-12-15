@@ -4,7 +4,7 @@ import { getSession } from "@/services/auth.service";
 import { getProfessionalProfile, isProfessional } from "@/services/professional-profile.service";
 import { getEnquiriesForProvider } from "@/services/service-enquiry.service";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+
 import styles from "./page.module.css";
 
 export default async function ProfessionalOverviewPage() {
@@ -64,7 +64,8 @@ export default async function ProfessionalOverviewPage() {
         <div className={styles.statCard}>
           <Briefcase className={styles.statIcon} />
           <div>
-            <p className={styles.statValue}>{profile ? 1 : 0}</p>
+            {/* Services are not fetched on this overview page; show 0 rather than a fabricated count. */}
+            <p className={styles.statValue}>{0}</p>
             <p className={styles.statLabel}>Active services</p>
           </div>
         </div>

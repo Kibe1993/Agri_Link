@@ -6,6 +6,7 @@ import { getCredits } from "@/services/credit.service";
 import { getBusinessProfile } from "@/services/profile.service";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 const verificationLabels: Record<string, { text: string; className: string | undefined }> = {
@@ -24,7 +25,7 @@ export default async function SupplierOverviewPage() {
       <div className={styles.page}>
         <h1 className={styles.title}>Supplier dashboard</h1>
         <p className={styles.subtitle}>Complete your profile to start supplying agricultural inputs.</p>
-        <Link href="/onboarding" className={styles.cta}>Complete onboarding</Link>
+        <Button as="link" href="/onboarding" variant="primary">Complete onboarding</Button>
       </div>
     );
   }
@@ -42,7 +43,7 @@ export default async function SupplierOverviewPage() {
       <div className={styles.page}>
         <h1 className={styles.title}>Supplier dashboard</h1>
         <p className={styles.subtitle}>You need the supplier capability to access this dashboard.</p>
-        <Link href="/onboarding" className={styles.cta}>Complete onboarding</Link>
+        <Button as="link" href="/onboarding" variant="primary">Complete onboarding</Button>
       </div>
     );
   }
@@ -108,7 +109,7 @@ export default async function SupplierOverviewPage() {
             icon={Store}
             title="No products yet"
             message="List your first agricultural input — fertilisers, feeds, equipment, sprayers, tools."
-            action={<Link href="/dashboard/sell" className={styles.actionBtn}>Add a product</Link>}
+            action={<Button as="link" href="/dashboard/sell" variant="primary">Add a product</Button>}
           />
         ) : (
           <ul className={styles.list}>
@@ -129,9 +130,9 @@ export default async function SupplierOverviewPage() {
           <h2 className={styles.sectionTitle}>Quick actions</h2>
         </div>
         <div className={styles.actions}>
-          <Link href="/dashboard/sell" className={styles.actionBtn}>Add a product</Link>
-          <Link href="/dashboard/seller/credits" className={styles.actionBtnSecondary}>Buy credits</Link>
-          <Link href={`/suppliers/${session.profile.id}`} className={styles.actionBtnSecondary}>View storefront</Link>
+          <Button as="link" href="/dashboard/sell" variant="primary">Add a product</Button>
+          <Button as="link" href="/dashboard/seller/credits" variant="secondary">Buy credits</Button>
+          <Button as="link" href={`/suppliers/${session.profile.id}`} variant="secondary">View storefront</Button>
         </div>
         {stats.pending > 0 && (
           <p className={styles.note}>{stats.pending} product(s) awaiting payment or review.</p>

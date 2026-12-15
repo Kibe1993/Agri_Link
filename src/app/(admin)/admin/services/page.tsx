@@ -1,5 +1,9 @@
+import { Briefcase } from "lucide-react";
 import { getAdminServiceOfferings } from "@/services/admin.service";
 import type { AdminServiceOffering } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +13,13 @@ export default async function AdminServiceOfferingsPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Service offerings</h1>
-        <p className={styles.subtitle}>{offerings.length} service offering(s) registered.</p>
-      </header>
+      <PageHeader
+        title="Service offerings"
+        description={`${offerings.length} service offering(s) registered.`}
+      />
 
       {offerings.length === 0 ? (
-        <p className={styles.empty}>No service offerings found.</p>
+        <EmptyState icon={Briefcase} title="No service offerings" message="No service offerings found." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -48,7 +52,7 @@ export default async function AdminServiceOfferingsPage() {
                   <td>
                     {offering.status === "active" && (
                       <form action={`/api/admin/services/${offering.id}/suspend`} method="post">
-                        <button type="submit" className={styles.suspendButton}>Suspend</button>
+                        <Button type="submit" variant="danger">Suspend</Button>
                       </form>
                     )}
                   </td>

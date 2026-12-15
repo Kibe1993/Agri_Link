@@ -1,4 +1,7 @@
+import { CreditCard } from "lucide-react";
 import { getAdminPayments } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 const purposeLabels: Record<string, string> = {
@@ -14,13 +17,13 @@ export default async function AdminPaymentsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Payments</h1>
+      <PageHeader title="Payments" />
       <p className={styles.note}>
         Administrators cannot manually manufacture successful M-Pesa confirmations. Any adjustment is recorded in the audit log.
       </p>
 
       {payments.length === 0 ? (
-        <p className={styles.empty}>No payments found.</p>
+        <EmptyState icon={CreditCard} title="No payments" message="No payments found." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

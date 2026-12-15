@@ -1,4 +1,7 @@
+import { Users } from "lucide-react";
 import { getAdminUsers } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function AdminUsersPage() {
@@ -6,10 +9,10 @@ export default async function AdminUsersPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Users</h1>
+      <PageHeader title="Users" />
 
       {users.length === 0 ? (
-        <p className={styles.empty}>No users found.</p>
+        <EmptyState icon={Users} title="No users" message="No users found." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

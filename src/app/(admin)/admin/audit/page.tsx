@@ -1,4 +1,7 @@
+import { ScrollText } from "lucide-react";
 import { getAdminAuditLog } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function AdminAuditPage() {
@@ -6,13 +9,13 @@ export default async function AdminAuditPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Audit logs</h1>
+      <PageHeader title="Audit logs" />
       <p className={styles.note}>
         Every sensitive administrative action is recorded. Logs cannot be modified from this interface.
       </p>
 
       {logs.length === 0 ? (
-        <p className={styles.empty}>No audit entries yet.</p>
+        <EmptyState icon={ScrollText} title="No audit entries" message="No audit entries yet." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

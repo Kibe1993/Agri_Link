@@ -1,4 +1,7 @@
+import { Globe } from "lucide-react";
 import { getGeoHierarchy } from "@/services/geo.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function AdminGeoPage() {
@@ -13,18 +16,15 @@ export default async function AdminGeoPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Geo management</h1>
-      <p className={styles.subtitle}>
-        Manage the geographical hierarchy: countries, regions, counties, constituencies,
-        sub-counties, wards, and localities.
-      </p>
+      <PageHeader
+        title="Geo management"
+        description="Manage the geographical hierarchy: countries, regions, counties, constituencies, sub-counties, wards, and localities."
+      />
 
       {error && <div className={styles.error}>{error}</div>}
 
       {hierarchy.length === 0 && !error ? (
-        <div className={styles.empty}>
-          <p>No geo entities found. Seed the hierarchy to begin.</p>
-        </div>
+        <EmptyState icon={Globe} title="No geo entities" message="No geo entities found. Seed the hierarchy to begin." />
       ) : (
         <div className={styles.tree}>
           {hierarchy.map((entity) => (

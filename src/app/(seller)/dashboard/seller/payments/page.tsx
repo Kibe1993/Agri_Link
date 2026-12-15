@@ -1,5 +1,8 @@
+import { CreditCard } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSellerPayments } from "@/services/payment.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 const purposeLabels: Record<string, string> = {
@@ -25,13 +28,10 @@ export default async function PaymentsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Payments</h1>
+      <PageHeader title="Payments" />
 
       {payments.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No payments yet</h2>
-          <p className={styles.emptyText}>Your payment history will appear here.</p>
-        </div>
+        <EmptyState icon={CreditCard} title="No payments yet" message="Your payment history will appear here." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

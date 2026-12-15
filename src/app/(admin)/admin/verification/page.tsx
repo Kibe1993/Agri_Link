@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
+import { BadgeCheck } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getPendingSubmissions, getVerificationStats, getEvidenceRequirements } from "@/services/admin-verification.service";
 import type { VerificationSubmission } from "@/services/verification.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +19,10 @@ export default async function AdminVerificationPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Verification review queue</h1>
-        <p className={styles.subtitle}>{stats.pending} pending submission(s) awaiting review.</p>
-      </header>
+      <PageHeader
+        title="Verification review queue"
+        description={`${stats.pending} pending submission(s) awaiting review.`}
+      />
 
       <div className={styles.stats}>
         <div className={styles.statCard}>
@@ -40,9 +44,7 @@ export default async function AdminVerificationPage() {
       </div>
 
       {submissions.length === 0 ? (
-        <div className={styles.empty}>
-          <p>No pending verification submissions.</p>
-        </div>
+        <EmptyState icon={BadgeCheck} title="No submissions" message="No pending verification submissions." />
       ) : (
         <div className={styles.queue}>
           {submissions.map((submission: VerificationSubmission) => {
@@ -80,15 +82,15 @@ export default async function AdminVerificationPage() {
                 <div className={styles.itemActions}>
                   <form action={`/api/admin/verification/${submission.id}/review`} method="post">
                     <input type="hidden" name="decision" value="approved" />
-                    <button type="submit" className={styles.approveButton}>Approve</button>
+                    <Button type="submit" variant="primary">Approve</Button>
                   </form>
                   <form action={`/api/admin/verification/${submission.id}/review`} method="post">
                     <input type="hidden" name="decision" value="rejected" />
-                    <button type="submit" className={styles.rejectButton}>Reject</button>
+                    <Button type="submit" variant="danger">Reject</Button>
                   </form>
                   <form action={`/api/admin/verification/${submission.id}/review`} method="post">
                     <input type="hidden" name="decision" value="corrections_requested" />
-                    <button type="submit" className={styles.correctionsButton}>Corrections</button>
+                    <Button type="submit" variant="secondary">Corrections</Button>
                   </form>
                 </div>
               </div>

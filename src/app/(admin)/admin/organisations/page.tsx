@@ -1,5 +1,9 @@
+import { Building2 } from "lucide-react";
 import { getAdminOrganisations } from "@/services/admin.service";
 import type { AdminOrganisation } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +13,13 @@ export default async function AdminOrganisationsPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Organisations</h1>
-        <p className={styles.subtitle}>{organisations.length} organisation(s) registered.</p>
-      </header>
+      <PageHeader
+        title="Organisations"
+        description={`${organisations.length} organisation(s) registered.`}
+      />
 
       {organisations.length === 0 ? (
-        <p className={styles.empty}>No organisations found.</p>
+        <EmptyState icon={Building2} title="No organisations" message="No organisations found." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -53,11 +57,11 @@ export default async function AdminOrganisationsPage() {
                     <div className={styles.actions}>
                       {org.status === "active" ? (
                         <form action={`/api/admin/organisations/${org.id}/suspend`} method="post">
-                          <button type="submit" className={styles.suspendButton}>Suspend</button>
+                          <Button type="submit" variant="danger">Suspend</Button>
                         </form>
                       ) : (
                         <form action={`/api/admin/organisations/${org.id}/reactivate`} method="post">
-                          <button type="submit" className={styles.activateButton}>Reactivate</button>
+                          <Button type="submit" variant="primary">Reactivate</Button>
                         </form>
                       )}
                     </div>

@@ -2,6 +2,7 @@ import { getAllRelationships } from "@/services/category-relationship.service";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { CategoryRelationshipManager } from "@/components/category-relationship-manager";
 import type { Database } from "@/types/database.types";
+import { PageHeader } from "@/components/ui/page-header";
 import styles from "./page.module.css";
 
 type Category = Database["public"]["Tables"]["category"]["Row"];
@@ -19,7 +20,7 @@ export default async function AdminCategoryRelationshipsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Category Relationships</h1>
+      <PageHeader title="Category Relationships" />
       <p className={styles.note}>
         Manage relationships between categories for secondary suggestions.
         Relationships are admin-managed only — no AI inference.

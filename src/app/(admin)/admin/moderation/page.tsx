@@ -2,8 +2,12 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { Flag } from "lucide-react";
 import { getModerationQueue } from "@/services/moderation.service";
 import type { ModerationQueueItem, OfferingFamily } from "@/types/moderation.types";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -30,12 +34,10 @@ export default async function ModerationPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Moderation queue</h1>
-        <p className={styles.subtitle}>
-          {queue.total} item{queue.total !== 1 ? "s" : ""} awaiting review.
-        </p>
-      </header>
+      <PageHeader
+        title="Moderation queue"
+        description={`${queue.total} item${queue.total !== 1 ? "s" : ""} awaiting review.`}
+      />
 
       <div className={styles.familyFilters}>
         <Link
@@ -65,9 +67,7 @@ export default async function ModerationPage({
       </div>
 
       {queue.items.length === 0 ? (
-        <div className={styles.empty}>
-          <p>No items pending review.</p>
-        </div>
+        <EmptyState icon={Flag} title="No items" message="No items pending review." />
       ) : (
         <div className={styles.queue}>
           {queue.items.map((item: ModerationQueueItem) => (
@@ -123,19 +123,19 @@ function ModerationActions({ itemId, family }: { itemId: string; family: Offerin
     <div className={styles.actionButtons}>
       <form action={actionBase} method="post">
         <input type="hidden" name="decision" value="approve" />
-        <button type="submit" className={styles.approveButton}>Approve</button>
+        <Button type="submit" variant="primary">Approve</Button>
       </form>
       <form action={actionBase} method="post">
         <input type="hidden" name="decision" value="reject" />
-        <button type="submit" className={styles.rejectButton}>Reject</button>
+        <Button type="submit" variant="danger">Reject</Button>
       </form>
       <form action={actionBase} method="post">
         <input type="hidden" name="decision" value="corrections" />
-        <button type="submit" className={styles.correctionsButton}>Corrections</button>
+        <Button type="submit" variant="secondary">Corrections</Button>
       </form>
       <form action={actionBase} method="post">
         <input type="hidden" name="decision" value="suspend" />
-        <button type="submit" className={styles.suspendButton}>Suspend</button>
+        <Button type="submit" variant="danger">Suspend</Button>
       </form>
     </div>
   );

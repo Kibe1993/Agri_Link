@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Eye, MousePointerClick, TrendingUp } from "lucide-react";
+import { Eye, MousePointerClick, TrendingUp, Package } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSellerListings } from "@/services/listing.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function PerformancePage() {
@@ -22,7 +24,7 @@ export default async function PerformancePage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Listing performance</h1>
+      <PageHeader title="Listing performance" />
       <p className={styles.note}>
         Views and contact clicks indicate interest, not completed sales. A sale is only confirmed when you mark a listing as sold.
       </p>
@@ -54,7 +56,7 @@ export default async function PerformancePage() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Most viewed listings</h2>
         {sortedByViews.length === 0 ? (
-          <p className={styles.empty}>No listings yet.</p>
+          <EmptyState icon={Package} title="No listings yet" />
         ) : (
           <ul className={styles.list}>
             {sortedByViews.slice(0, 10).map((listing) => (

@@ -1,7 +1,10 @@
+import { Users } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getMyInstitution } from "@/services/institution-profile.service";
 import { listMembers } from "@/services/organisation-member.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function InstitutionMembersPage() {
@@ -32,16 +35,13 @@ export default async function InstitutionMembersPage() {
       <PageHeader title="Members" description="Manage institution members and their roles." />
 
       <div className={styles.actions}>
-        <a href={`/api/organisations/${institution.id}/invitations`} className={styles.inviteBtn}>
+        <Button as="link" href={`/api/organisations/${institution.id}/invitations`} variant="primary">
           Invite member
-        </a>
+        </Button>
       </div>
 
       {members.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No members</h2>
-          <p className={styles.emptyText}>Invite members to help manage your institution.</p>
-        </div>
+        <EmptyState icon={Users} title="No members" message="Invite members to help manage your institution." />
       ) : (
         <div className={styles.table}>
           <div className={styles.tableHeader}>

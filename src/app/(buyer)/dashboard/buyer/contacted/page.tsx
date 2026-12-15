@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Phone, MessageCircle } from "lucide-react";
+import { Phone, MessageCircle, MessageSquare } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getContactedSellers } from "@/services/favorite.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function ContactedSellersPage() {
@@ -9,8 +11,7 @@ export default async function ContactedSellersPage() {
   if (!session?.profile) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>Contacted sellers</h1>
-        <p className={styles.subtitle}>Sign in and complete your profile to see sellers you have contacted.</p>
+        <PageHeader title="Contacted sellers" description="Sign in and complete your profile to see sellers you have contacted." />
       </div>
     );
   }
@@ -19,17 +20,12 @@ export default async function ContactedSellersPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Contacted sellers</h1>
+      <PageHeader title="Contacted sellers" />
       <p className={styles.note}>
         This records contact clicks, not completed transactions. Arranging payment and collection is up to you and the seller.
       </p>
       {contacted.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No contact activity yet</h2>
-          <p className={styles.emptyText}>
-            When you contact a seller from a listing, it will appear here.
-          </p>
-        </div>
+        <EmptyState icon={MessageSquare} title="No contact activity yet" message="When you contact a seller from a listing, it will appear here." />
       ) : (
         <ul className={styles.list}>
           {contacted.map((entry) => {

@@ -6,6 +6,7 @@ import { getSellerPayments } from "@/services/payment.service";
 import { getCredits } from "@/services/credit.service";
 import { getBusinessProfile } from "@/services/profile.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
@@ -113,7 +114,7 @@ export default async function SellerOverviewPage() {
           <h2 className={styles.sectionTitle}>Quick actions</h2>
         </div>
         <div className={styles.actions}>
-          <Link href="/dashboard/sell" className={styles.actionBtn}>Create a listing</Link>
+          <Button as="link" href="/dashboard/sell" variant="primary">Create a listing</Button>
           <Link href="/dashboard/seller/credits" className={styles.actionBtnSecondary}>Buy credits</Link>
         </div>
         {pendingListings.length > 0 && (

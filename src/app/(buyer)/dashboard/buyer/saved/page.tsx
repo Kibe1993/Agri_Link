@@ -1,6 +1,9 @@
+import { Heart } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSavedListings } from "@/services/favorite.service";
 import { ListingCard } from "@/components/listing-card";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function SavedListingsPage() {
@@ -8,8 +11,7 @@ export default async function SavedListingsPage() {
   if (!session?.profile) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>Saved listings</h1>
-        <p className={styles.subtitle}>Sign in and complete your profile to save listings.</p>
+        <PageHeader title="Saved listings" description="Sign in and complete your profile to save listings." />
       </div>
     );
   }
@@ -18,14 +20,9 @@ export default async function SavedListingsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Saved listings</h1>
+      <PageHeader title="Saved listings" />
       {savedListings.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No saved listings yet</h2>
-          <p className={styles.emptyText}>
-            Browse the marketplace and save products you are interested in.
-          </p>
-        </div>
+        <EmptyState icon={Heart} title="No saved listings yet" message="Browse the marketplace and save products you are interested in." />
       ) : (
         <div className={styles.grid}>
           {savedListings.map((listing) => (

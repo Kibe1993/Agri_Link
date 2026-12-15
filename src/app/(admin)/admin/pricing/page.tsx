@@ -1,5 +1,8 @@
+import { Tags } from "lucide-react";
 import { getAdminPricingConfig } from "@/services/admin.service";
 import { listPricingRules } from "@/services/pricing-rule.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 const keyLabels: Record<string, string> = {
@@ -20,7 +23,7 @@ export default async function AdminPricingPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Pricing</h1>
+      <PageHeader title="Pricing" />
       <p className={styles.note}>
         Price changes apply to new payments only. Historical payment records are never silently altered.
       </p>
@@ -28,7 +31,7 @@ export default async function AdminPricingPage() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Pricing configuration</h2>
         {pricing.length === 0 ? (
-          <p className={styles.empty}>No pricing configuration found.</p>
+          <EmptyState icon={Tags} title="No pricing configuration" message="No pricing configuration found." />
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -61,7 +64,7 @@ export default async function AdminPricingPage() {
           Rules are resolved by highest specificity, then highest priority. Ambiguous rules (same specificity + priority) raise an error.
         </p>
         {rules.length === 0 ? (
-          <p className={styles.empty}>No pricing rules found.</p>
+          <EmptyState icon={Tags} title="No pricing rules" message="No pricing rules found." />
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>

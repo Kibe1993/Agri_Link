@@ -1,5 +1,9 @@
+import { Landmark } from "lucide-react";
 import { getAdminInstitutionalOfferings } from "@/services/admin.service";
 import type { AdminInstitutionalOffering } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +13,13 @@ export default async function AdminInstitutionalOfferingsPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Institutional offerings</h1>
-        <p className={styles.subtitle}>{offerings.length} institutional offering(s) registered.</p>
-      </header>
+      <PageHeader
+        title="Institutional offerings"
+        description={`${offerings.length} institutional offering(s) registered.`}
+      />
 
       {offerings.length === 0 ? (
-        <p className={styles.empty}>No institutional offerings found.</p>
+        <EmptyState icon={Landmark} title="No institutional offerings" message="No institutional offerings found." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -46,7 +50,7 @@ export default async function AdminInstitutionalOfferingsPage() {
                   <td>
                     {offering.status === "active" && (
                       <form action={`/api/admin/institutional-offerings/${offering.id}/suspend`} method="post">
-                        <button type="submit" className={styles.suspendButton}>Suspend</button>
+                        <Button type="submit" variant="danger">Suspend</Button>
                       </form>
                     )}
                   </td>

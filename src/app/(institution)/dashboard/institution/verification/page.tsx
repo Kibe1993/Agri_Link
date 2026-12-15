@@ -1,7 +1,10 @@
+import { BadgeCheck } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getMyInstitution } from "@/services/institution-profile.service";
 import { getMySubmissions } from "@/services/verification.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function InstitutionVerificationPage() {
@@ -34,7 +37,7 @@ export default async function InstitutionVerificationPage() {
 
       {institution && institution.verification_status !== "verified" && (
         <div className={styles.actions}>
-          <a href="/api/verification/create" className={styles.cta}>New verification submission</a>
+          <Button as="link" href="/api/verification/create" variant="primary">New verification submission</Button>
         </div>
       )}
 
@@ -48,10 +51,7 @@ export default async function InstitutionVerificationPage() {
       )}
 
       {submissions.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No submissions yet</h2>
-          <p className={styles.emptyText}>Submit your institution documents for review.</p>
-        </div>
+        <EmptyState icon={BadgeCheck} title="No submissions yet" message="Submit your institution documents for review." />
       ) : (
         <ul className={styles.list}>
           {submissions.map((submission) => (

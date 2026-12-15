@@ -1,8 +1,11 @@
+import { FileText } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getMyBuyerRequests } from "@/services/buyer-request.service";
 import { getCategoryTree } from "@/services/category.service";
 import { getCounties } from "@/services/profile.service";
 import { BuyerRequestForm } from "@/components/buyer-request-form";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { CategoryTreeNode } from "@/types/category.types";
 import type { County } from "@/types/auth.types";
 import styles from "./page.module.css";
@@ -12,8 +15,7 @@ export default async function MyRequestsPage() {
   if (!session?.profile) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>My requests</h1>
-        <p className={styles.subtitle}>Complete your profile to post buyer requests.</p>
+        <PageHeader title="My requests" description="Complete your profile to post buyer requests." />
       </div>
     );
   }
@@ -26,7 +28,7 @@ export default async function MyRequestsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>My requests</h1>
+      <PageHeader title="My requests" />
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Post a new request</h2>
@@ -36,7 +38,7 @@ export default async function MyRequestsPage() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Your requests</h2>
         {requests.length === 0 ? (
-          <p className={styles.empty}>You have not posted any buyer requests yet.</p>
+          <EmptyState icon={FileText} title="No buyer requests yet" message="You have not posted any buyer requests yet." />
         ) : (
           <ul className={styles.list}>
             {requests.map((request) => (

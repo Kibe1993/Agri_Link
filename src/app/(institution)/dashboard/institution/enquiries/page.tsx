@@ -1,7 +1,9 @@
+import { Mail } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getMyInstitution } from "@/services/institution-profile.service";
 import { getEnquiriesForInstitution } from "@/services/institutional-enquiry.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function InstitutionEnquiriesPage() {
@@ -31,12 +33,7 @@ export default async function InstitutionEnquiriesPage() {
     <div className={styles.page}>
       <PageHeader title="Enquiries" description="Enquiries and referral tracking for your offerings." />
       {enquiries.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No enquiries yet</h2>
-          <p className={styles.emptyText}>
-            When someone enquires about your offerings, they will appear here.
-          </p>
-        </div>
+        <EmptyState icon={Mail} title="No enquiries yet" message="When someone enquires about your offerings, they will appear here." />
       ) : (
         <ul className={styles.list}>
           {enquiries.map((enquiry) => (

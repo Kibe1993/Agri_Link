@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { Store } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSupplierProducts } from "@/services/supplier.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function SupplierProductsPage() {
@@ -18,18 +22,17 @@ export default async function SupplierProductsPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>My products</h1>
-        <Link href="/dashboard/sell" className={styles.cta}>Add product</Link>
-      </div>
+      <PageHeader
+        title="My products"
+        primaryAction={<Button as="link" href="/dashboard/sell" variant="primary">Add product</Button>}
+      />
 
       {products.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No products yet</h2>
-          <p className={styles.emptyText}>
-            List your first agricultural input — fertilisers, feeds, equipment, sprayers, or tools.
-          </p>
-        </div>
+        <EmptyState
+          icon={Store}
+          title="No products yet"
+          message="List your first agricultural input — fertilisers, feeds, equipment, sprayers, or tools."
+        />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

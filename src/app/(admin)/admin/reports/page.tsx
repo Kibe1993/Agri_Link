@@ -1,4 +1,7 @@
+import { BarChart3 } from "lucide-react";
 import { getAdminReports } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "../page.module.css";
 
 export default async function AdminReportsPage() {
@@ -6,9 +9,9 @@ export default async function AdminReportsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Reports</h1>
+      <PageHeader title="Reports" />
       {reports.length === 0 ? (
-        <p className={styles.note}>No reports submitted.</p>
+        <EmptyState icon={BarChart3} title="No reports" message="No reports submitted." />
       ) : (
         <div className={styles.stats}>
           {reports.map((report) => (

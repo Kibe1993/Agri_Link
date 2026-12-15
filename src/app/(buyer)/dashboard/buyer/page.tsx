@@ -7,6 +7,7 @@ import { ListingCard } from "@/components/listing-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function BuyerOverviewPage() {
@@ -16,7 +17,7 @@ export default async function BuyerOverviewPage() {
       <div className={styles.page}>
         <h1 className={styles.title}>Buyer dashboard</h1>
         <p className={styles.subtitle}>Complete your profile to start using the buyer dashboard.</p>
-        <Link href="/onboarding" className={styles.cta}>Complete onboarding</Link>
+        <Button as="link" href="/onboarding" variant="primary">Complete onboarding</Button>
       </div>
     );
   }

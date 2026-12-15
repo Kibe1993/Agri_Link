@@ -2,6 +2,8 @@ import { Coins, TrendingUp, TrendingDown } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getCredits, getCreditTransactions } from "@/services/credit.service";
 import { getCreditBundles } from "@/services/payment.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 const txnLabels: Record<string, string> = {
@@ -29,7 +31,7 @@ export default async function CreditsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Listing credits</h1>
+      <PageHeader title="Listing credits" />
       <p className={styles.note}>
         Credits let you publish listings without paying per advertisement. Buy a bundle to top up.
       </p>
@@ -75,7 +77,7 @@ export default async function CreditsPage() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Credit transactions</h2>
         {transactions.length === 0 ? (
-          <p className={styles.empty}>No credit transactions yet.</p>
+          <EmptyState icon={Coins} title="No credit transactions yet" />
         ) : (
           <ul className={styles.list}>
             {transactions.map((txn) => (

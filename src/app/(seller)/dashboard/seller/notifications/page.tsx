@@ -1,6 +1,7 @@
 import { getSession } from "@/services/auth.service";
 import { getNotifications } from "@/services/notification.service";
 import { NotificationsList } from "@/components/notifications-list";
+import { PageHeader } from "@/components/ui/page-header";
 import styles from "./page.module.css";
 
 export default async function SellerNotificationsPage() {
@@ -18,7 +19,7 @@ export default async function SellerNotificationsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Notifications</h1>
+      <PageHeader title="Notifications" />
       <NotificationsList notifications={notifications} />
     </div>
   );

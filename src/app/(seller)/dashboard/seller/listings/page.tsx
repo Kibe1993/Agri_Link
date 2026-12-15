@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { Package } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSellerListings } from "@/services/listing.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function MyListingsPage() {
@@ -18,16 +22,13 @@ export default async function MyListingsPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>My listings</h1>
-        <Link href="/dashboard/sell" className={styles.cta}>Create listing</Link>
-      </div>
+      <PageHeader
+        title="My listings"
+        primaryAction={<Button as="link" href="/dashboard/sell" variant="primary">Create listing</Button>}
+      />
 
       {listings.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No listings yet</h2>
-          <p className={styles.emptyText}>Create your first agricultural advertisement.</p>
-        </div>
+        <EmptyState icon={Package} title="No listings yet" message="Create your first agricultural advertisement." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

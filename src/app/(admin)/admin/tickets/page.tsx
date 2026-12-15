@@ -1,4 +1,7 @@
+import { ClipboardCheck } from "lucide-react";
 import { getAdminTickets } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "../page.module.css";
 
 export default async function AdminTicketsPage() {
@@ -6,9 +9,9 @@ export default async function AdminTicketsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Support Tickets</h1>
+      <PageHeader title="Support Tickets" />
       {tickets.length === 0 ? (
-        <p className={styles.note}>No support tickets.</p>
+        <EmptyState icon={ClipboardCheck} title="No tickets" message="No support tickets." />
       ) : (
         <div className={styles.stats}>
           {tickets.map((ticket) => (

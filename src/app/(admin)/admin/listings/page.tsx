@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { ListPlus } from "lucide-react";
 import { getAdminListings } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import styles from "./page.module.css";
 
 export default async function AdminListingsPage() {
@@ -7,10 +10,10 @@ export default async function AdminListingsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Listings</h1>
+      <PageHeader title="Listings" />
 
       {listings.length === 0 ? (
-        <p className={styles.empty}>No listings found.</p>
+        <EmptyState icon={ListPlus} title="No listings" message="No listings found." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

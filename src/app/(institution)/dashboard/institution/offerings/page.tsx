@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { Landmark } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getMyInstitution } from "@/services/institution-profile.service";
 import { getMyInstitutionalOfferings } from "@/services/institutional-offering.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function InstitutionOfferingsPage() {
@@ -37,18 +40,13 @@ export default async function InstitutionOfferingsPage() {
       <PageHeader title="Offerings" description="Manage your institutional offerings." />
 
       <div className={styles.actions}>
-        <Link href="/dashboard/institution/offerings/new" className={styles.createBtn}>
+        <Button as="link" href="/dashboard/institution/offerings/new" variant="primary">
           Create offering
-        </Link>
+        </Button>
       </div>
 
       {offerings.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No offerings yet</h2>
-          <p className={styles.emptyText}>
-            Create your first institutional offering to reach farmers and buyers.
-          </p>
-        </div>
+        <EmptyState icon={Landmark} title="No offerings yet" message="Create your first institutional offering to reach farmers and buyers." />
       ) : (
         <div className={styles.table}>
           <div className={styles.tableHeader}>

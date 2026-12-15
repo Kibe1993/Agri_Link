@@ -1,5 +1,6 @@
 import { getAdminMarketplaceAnalytics } from "@/services/admin.service";
 import type { AdminMarketplaceAnalytics } from "@/services/admin.service";
+import { PageHeader } from "@/components/ui/page-header";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -9,10 +10,7 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Marketplace analytics</h1>
-        <p className={styles.subtitle}>Platform-wide statistics for all entity types.</p>
-      </header>
+      <PageHeader title="Marketplace analytics" description="Platform-wide statistics for all entity types." />
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Organisations</h2>

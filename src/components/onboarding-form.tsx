@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/profile.schema";
 import type { County } from "@/types/auth.types";
 import { getDashboardRoute } from "@/lib/routes";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import styles from "./onboarding-form.module.css";
 
 type OnboardingPageProps = {
@@ -93,31 +95,35 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
       </fieldset>
 
       <div className={styles.fieldRow}>
-        <label className={styles.field}>
-          <span className={styles.label}>Full name</span>
-          <input className={styles.input} type="text" {...register("full_name")} />
-          {errors.full_name && (
-            <span className={styles.error}>{errors.full_name.message}</span>
-          )}
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Phone number</span>
-          <input className={styles.input} type="tel" {...register("phone_number")} />
-          {errors.phone_number && (
-            <span className={styles.error}>{errors.phone_number.message}</span>
-          )}
-        </label>
+        <FormField label="Full name" htmlFor="full_name" error={errors.full_name?.message} required>
+          <input id="full_name" className={styles.input} type="text" {...register("full_name")} />
+        </FormField>
+        <FormField
+          label="Phone number"
+          htmlFor="phone_number"
+          error={errors.phone_number?.message}
+          required
+        >
+          <input
+            id="phone_number"
+            className={styles.input}
+            type="tel"
+            {...register("phone_number")}
+          />
+        </FormField>
       </div>
 
       <div className={styles.fieldRow}>
-        <label className={styles.field}>
-          <span className={styles.label}>Email address</span>
-          <input className={styles.input} type="email" {...register("email")} />
-          {errors.email && <span className={styles.error}>{errors.email.message}</span>}
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>County</span>
-          <select className={styles.select} {...register("county_id")} defaultValue="">
+        <FormField label="Email address" htmlFor="email" error={errors.email?.message} required>
+          <input id="email" className={styles.input} type="email" {...register("email")} />
+        </FormField>
+        <FormField label="County" htmlFor="county_id" error={errors.county_id?.message} required>
+          <select
+            id="county_id"
+            className={styles.select}
+            {...register("county_id")}
+            defaultValue=""
+          >
             <option value="" disabled>
               Select county
             </option>
@@ -127,17 +133,17 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
               </option>
             ))}
           </select>
-          {errors.county_id && (
-            <span className={styles.error}>{errors.county_id.message}</span>
-          )}
-        </label>
+        </FormField>
       </div>
 
-      <label className={styles.field}>
-        <span className={styles.label}>Town or locality</span>
-        <input className={styles.input} type="text" {...register("locality")} />
-        {errors.locality && <span className={styles.error}>{errors.locality.message}</span>}
-      </label>
+      <FormField
+        label="Town or locality"
+        htmlFor="locality"
+        error={errors.locality?.message}
+        required
+      >
+        <input id="locality" className={styles.input} type="text" {...register("locality")} />
+      </FormField>
 
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>I want to</legend>
@@ -163,68 +169,90 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>Business details</legend>
           <div className={styles.fieldRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Business name</span>
-              <input className={styles.input} type="text" {...register("business.business_name")} />
-              {errors.business?.business_name && (
-                <span className={styles.error}>{errors.business.business_name.message}</span>
-              )}
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Business type</span>
-              <input className={styles.input} type="text" {...register("business.business_type")} />
-              {errors.business?.business_type && (
-                <span className={styles.error}>{errors.business.business_type.message}</span>
-              )}
-            </label>
+            <FormField
+              label="Business name"
+              htmlFor="business_name"
+              error={errors.business?.business_name?.message}
+              required
+            >
+              <input
+                id="business_name"
+                className={styles.input}
+                type="text"
+                {...register("business.business_name")}
+              />
+            </FormField>
+            <FormField
+              label="Business type"
+              htmlFor="business_type"
+              error={errors.business?.business_type?.message}
+              required
+            >
+              <input
+                id="business_type"
+                className={styles.input}
+                type="text"
+                {...register("business.business_type")}
+              />
+            </FormField>
           </div>
           <div className={styles.fieldRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Business phone</span>
-              <input className={styles.input} type="tel" {...register("business.business_phone")} />
-              {errors.business?.business_phone && (
-                <span className={styles.error}>{errors.business.business_phone.message}</span>
-              )}
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Business email</span>
+            <FormField
+              label="Business phone"
+              htmlFor="business_phone"
+              error={errors.business?.business_phone?.message}
+              required
+            >
               <input
+                id="business_phone"
+                className={styles.input}
+                type="tel"
+                {...register("business.business_phone")}
+              />
+            </FormField>
+            <FormField
+              label="Business email"
+              htmlFor="business_email"
+              error={errors.business?.business_email?.message}
+              required
+            >
+              <input
+                id="business_email"
                 className={styles.input}
                 type="email"
                 {...register("business.business_email")}
               />
-              {errors.business?.business_email && (
-                <span className={styles.error}>{errors.business.business_email.message}</span>
-              )}
-            </label>
+            </FormField>
           </div>
-          <label className={styles.field}>
-            <span className={styles.label}>Business location</span>
+          <FormField
+            label="Business location"
+            htmlFor="business_location"
+            error={errors.business?.business_location?.message}
+            required
+          >
             <input
+              id="business_location"
               className={styles.input}
               type="text"
               {...register("business.business_location")}
             />
-            {errors.business?.business_location && (
-              <span className={styles.error}>{errors.business.business_location.message}</span>
-            )}
-          </label>
-          <label className={styles.field}>
-            <span className={styles.label}>Business description (optional)</span>
+          </FormField>
+          <FormField label="Business description (optional)" htmlFor="business_description">
             <textarea
+              id="business_description"
               className={styles.textarea}
               rows={3}
               {...register("business.business_description")}
             />
-          </label>
+          </FormField>
         </fieldset>
       )}
 
       {submitError && <span className={styles.error}>{submitError}</span>}
 
-      <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
+      <Button type="submit" variant="primary" fullWidth loading={isSubmitting}>
         {isSubmitting ? "Saving…" : "Complete onboarding"}
-      </button>
+      </Button>
     </form>
   );
 }

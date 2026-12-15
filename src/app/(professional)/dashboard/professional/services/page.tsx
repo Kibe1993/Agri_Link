@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Briefcase } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default async function ProfessionalServicesPage() {
@@ -44,14 +47,11 @@ export default async function ProfessionalServicesPage() {
     <div className={styles.page}>
       <PageHeader title="My services" description="Manage your professional service offerings." />
       <div className={styles.header}>
-        <Link href="/dashboard/professional/services/new" className={styles.cta}>Create service</Link>
+        <Button as="link" href="/dashboard/professional/services/new" variant="primary">Create service</Button>
       </div>
 
       {services.length === 0 ? (
-        <div className={styles.emptyState}>
-          <h2 className={styles.emptyTitle}>No services yet</h2>
-          <p className={styles.emptyText}>Create your first service offering.</p>
-        </div>
+        <EmptyState icon={Briefcase} title="No services yet" message="Create your first service offering." />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
