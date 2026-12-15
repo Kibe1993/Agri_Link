@@ -74,4 +74,22 @@
   --z-drawer: 200;
   --z-modal: 300;
   --z-toast: 400;
+
+  --sidebar-width: 260px;
+  --sidebar-width-admin: 280px;
+  --bottom-nav-height: 64px;
+  --touch-target-min: 44px;
+  --container-pad-mobile: 1rem;
+  --container-pad-desktop: 1.25rem;
+  --container-max-wide: 1320px;
+  --search-max-width: 480px;
+  --bottom-sheet-max-height: 85vh;
+  --bottom-sheet-radius: 18px;
+  --card-image-aspect: 4 / 3;
+  --color-primary-10: rgba(23, 63, 50, 0.1);
+  --color-primary-20: rgba(23, 63, 50, 0.2);
+  --color-surface-overlay: rgba(255, 255, 255, 0.96);
+  --space-7: 1.75rem;
+  --text-hero-mobile: 2.25rem;
+  --header-height: 64px;
 }
