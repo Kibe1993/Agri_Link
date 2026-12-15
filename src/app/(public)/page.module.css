@@ -47,55 +47,9 @@
   line-height: var(--line-height-relaxed);
 }
 
-.searchBar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  max-width: 520px;
-  padding: var(--space-2);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  margin-top: var(--space-2);
-}
-
-.searchIcon {
-  width: 18px;
-  height: 18px;
-  color: var(--color-text-secondary);
-  margin-left: var(--space-2);
-  flex-shrink: 0;
-}
-
-.searchInput {
-  flex: 1;
-  border: none;
-  outline: none;
-  padding: var(--space-2);
-  font-size: var(--text-body);
-  font-family: var(--font-body);
-  background: transparent;
-  color: var(--color-text);
-  min-width: 0;
-}
-
-.searchButton {
-  padding: var(--space-2) var(--space-5);
-  background-color: var(--color-primary);
-  color: var(--color-surface);
-  font-weight: 600;
-  font-size: var(--text-body-sm);
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--transition-fast);
-}
-
-.searchButton:hover {
-  background-color: var(--color-primary-deep);
+.inlineIcon {
+  width: 16px;
+  height: 16px;
 }
 
 .heroActions {
@@ -106,56 +60,47 @@
   flex-wrap: wrap;
 }
 
-.browseButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  background-color: var(--color-primary);
-  color: var(--color-surface);
-  font-weight: 600;
-  font-size: var(--text-body-sm);
-  text-decoration: none;
-  border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast);
-}
-
-.browseButton:hover {
-  background-color: var(--color-primary-deep);
-  text-decoration: none;
-}
-
-.browseIcon {
-  width: 16px;
-  height: 16px;
-}
-
-.sellLink {
-  color: var(--color-primary);
-  font-weight: 600;
-  font-size: var(--text-body-sm);
-  text-decoration: none;
-  border-bottom: 2px solid var(--color-leaf);
-  padding-bottom: 2px;
-  transition: border-color var(--transition-fast);
-}
-
-.sellLink:hover {
-  border-color: var(--color-primary);
-  text-decoration: none;
-}
-
 .heroImage {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background-color: var(--color-sage);
+  background-color: var(--color-primary);
 }
 
-.heroImg {
-  object-fit: cover;
+.heroGradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    var(--color-primary) 0%,
+    var(--color-primary-deep) 30%,
+    var(--color-secondary) 70%,
+    var(--color-leaf) 100%
+  );
+}
+
+.heroGradient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 20% 80%,
+    rgba(212, 154, 74, 0.15) 0%,
+    transparent 50%
+  );
+}
+
+.heroGradient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 80% 20%,
+    rgba(138, 174, 105, 0.2) 0%,
+    transparent 50%
+  );
 }
 
 /* === TRUST SECTION === */
@@ -238,6 +183,72 @@
   text-decoration: underline;
 }
 
+/* === MARKETPLACE AREAS === */
+.areasGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.areaCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.areaCard:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-leaf);
+  text-decoration: none;
+}
+
+.areaIconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-sage);
+  color: var(--color-primary);
+}
+
+.areaIcon {
+  width: 24px;
+  height: 24px;
+}
+
+.areaName {
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.areaDescription {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: var(--line-height-normal);
+}
+
+.areaCount {
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  margin: 0;
+}
+
 /* === CATEGORY GRID === */
 .categoryGrid {
   display: grid;
@@ -251,12 +262,15 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   text-decoration: none;
-  color: inherit;
+  color: var(--color-surface);
+  display: flex;
+  align-items: flex-end;
   transition: transform var(--transition-fast);
 }
 
 .categoryTile:hover {
   text-decoration: none;
+  transform: scale(1.02);
 }
 
 .categoryTileLarge {
@@ -264,26 +278,34 @@
   aspect-ratio: 2 / 1;
 }
 
-.categoryImage {
-  object-fit: cover;
-  transition: transform var(--transition-slow);
+.gradient1 {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
 }
 
-.categoryTile:hover .categoryImage {
-  transform: scale(1.05);
+.gradient2 {
+  background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-leaf) 100%);
 }
 
-.categoryOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(23, 63, 50, 0.7) 0%, rgba(23, 63, 50, 0.1) 60%, transparent 100%);
+.gradient3 {
+  background: linear-gradient(135deg, var(--color-copper) 0%, var(--color-gold) 100%);
+}
+
+.gradient4 {
+  background: linear-gradient(135deg, var(--color-primary-deep) 0%, var(--color-primary) 100%);
+}
+
+.gradient5 {
+  background: linear-gradient(135deg, var(--color-leaf) 0%, var(--color-secondary) 100%);
+}
+
+.gradient6 {
+  background: linear-gradient(135deg, var(--color-gold) 0%, var(--color-copper) 100%);
 }
 
 .categoryInfo {
-  position: absolute;
-  bottom: var(--space-3);
-  left: var(--space-3);
-  right: var(--space-3);
+  position: relative;
+  z-index: 1;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -309,44 +331,11 @@
   gap: var(--space-4);
 }
 
-/* === EMPTY STATE === */
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-16) var(--space-4);
-  text-align: center;
-  background-color: var(--color-surface);
-  border-radius: var(--radius-lg);
-}
-
-.emptyTitle {
-  font-size: var(--text-section-heading);
-  margin: 0;
-}
-
-.emptyText {
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.emptyCta {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-3) var(--space-5);
-  background-color: var(--color-primary);
-  color: var(--color-surface);
-  font-weight: 600;
-  font-size: var(--text-body-sm);
-  text-decoration: none;
-  border-radius: var(--radius-md);
-  margin-top: var(--space-2);
-}
-
-.emptyCta:hover {
-  background-color: var(--color-primary-deep);
-  text-decoration: none;
+/* === CARD GRID (services + finance) === */
+.cardGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
 }
 
 /* === HOW IT WORKS === */
@@ -514,6 +503,9 @@
   .listingGrid {
     grid-template-columns: repeat(4, 1fr);
   }
+  .cardGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
   .steps {
     grid-template-columns: 1fr 1fr 1fr;
   }
@@ -522,6 +514,9 @@
   }
   .categoryTileLarge {
     grid-column: span 2;
+  }
+  .areasGrid {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 

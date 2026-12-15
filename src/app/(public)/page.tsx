@@ -1,33 +1,156 @@
 import Link from "next/link";
-import Image from "next/image";
-import { Search, ArrowRight, Sprout, ShoppingCart, ShieldCheck, TrendingUp, MapPin } from "lucide-react";
+import { ArrowRight, Sprout, ShoppingCart, Briefcase, Landmark, ShieldCheck, MapPin, PackageSearch } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { getCategoryTree } from "@/services/category.service";
 import { getRecentListings } from "@/services/search.service";
+import { getCounties } from "@/services/profile.service";
+import { getSupabasePublic } from "@/lib/supabase/public";
 import { ListingCard } from "@/components/listing-card";
+import { ServiceCard, type ServiceCardData } from "@/components/service-card";
+import {
+  InstitutionalOfferingCard,
+  type InstitutionalOfferingCardData,
+} from "@/components/institutional-offering-card";
+import { HeroSearch } from "@/components/hero-search";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { routes } from "@/lib/routes";
 import type { CategoryTreeNode } from "@/types/category.types";
 import type { ListingSummary } from "@/types/search.types";
+import type { County } from "@/types/auth.types";
 import styles from "./page.module.css";
 
-const HERO_IMAGE = "https://images.unsplash.com/photo-1500382019468-68422ea6cc4f?w=900&q=80&auto=format&fit=crop";
+const GRADIENT_CLASSES = [
+  styles.gradient1,
+  styles.gradient2,
+  styles.gradient3,
+  styles.gradient4,
+  styles.gradient5,
+  styles.gradient6,
+];
 
-const CATEGORY_IMAGES: Record<string, string> = {
-  "Livestock": "https://images.unsplash.com/photo-16050007577-83cc7d5f2b32?w=400&q=80&auto=format&fit=crop",
-  "Crops & Produce": "https://images.unsplash.com/photo-1601593768-d0a76e1e0b51?w=400&q=80&auto=format&fit=crop",
-  "Poultry & Eggs": "https://images.unsplash.com/photo-1548553994-5f8e8e8e8e8e?w=400&q=80&auto=format&fit=crop",
-  "Farm Equipment": "https://images.unsplash.com/photo-1595378984-5f8e8e8e8e8e?w=400&q=80&auto=format&fit=crop",
-  "Agricultural Inputs": "https://images.unsplash.com/photo-1595378984-5f8e8e8e8e8e?w=400&q=80&auto=format&fit=crop",
-  "Services": "https://images.unsplash.com/photo-1605378984-5f8e8e8e8e8e?w=400&q=80&auto=format&fit=crop",
+type MarketArea = {
+  name: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+  count: number;
 };
 
 export default async function HomePage() {
-  const [categoryTree, recentListings] = await Promise.all([
+  const supabase = await getSupabasePublic();
+
+  const [
+    categoryTree,
+    recentListings,
+    counties,
+    listingCountResult,
+    serviceCountResult,
+    financeCountResult,
+    servicesResult,
+    financeResult,
+  ] = await Promise.all([
     getCategoryTree(),
     getRecentListings(8),
+    getCounties(),
+    supabase
+      .from("listing")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active")
+      .eq("moderation_status", "approved"),
+    supabase
+      .from("service_offering")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active"),
+    supabase
+      .from("institutional_offering")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active"),
+    supabase
+      .from("service_offering")
+      .select(`
+        id,
+        title,
+        slug,
+        description,
+        pricing_model,
+        price,
+        category:category_id ( id, name, slug ),
+        provider:provider_profile_id ( id, full_name, profile_image_url ),
+        service_offering_image!left ( image_url, is_primary, display_order )
+      `)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(4),
+    supabase
+      .from("institutional_offering")
+      .select(`
+        id,
+        title,
+        slug,
+        description,
+        offering_type,
+        organisation_id,
+        application_method,
+        external_application_url,
+        loan_amount_min,
+        loan_amount_max,
+        interest_rate_min,
+        interest_rate_max
+      `)
+      .eq("status", "active")
+      .eq("moderation_status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(4),
   ]);
 
-  const mainCategories = (categoryTree as CategoryTreeNode[]).filter((c) => c.parent_id === null);
-  const featuredListings = recentListings.filter((l: ListingSummary) => l.is_featured).slice(0, 4);
-  const otherListings = recentListings.filter((l: ListingSummary) => !l.is_featured).slice(0, 4);
+  const mainCategories = (categoryTree as CategoryTreeNode[]).filter(
+    (c) => c.parent_id === null,
+  );
+  const featuredListings = recentListings
+    .filter((l: ListingSummary) => l.is_featured)
+    .slice(0, 4);
+  const otherListings = recentListings
+    .filter((l: ListingSummary) => !l.is_featured)
+    .slice(0, 4);
+
+  const listingCount = listingCountResult.count ?? 0;
+  const serviceCount = serviceCountResult.count ?? 0;
+  const financeCount = financeCountResult.count ?? 0;
+
+  const services = (servicesResult.data ?? []) as ServiceCardData[];
+  const financeOfferings = (financeResult.data ?? []) as InstitutionalOfferingCardData[];
+
+  const areas: MarketArea[] = [
+    {
+      name: "Produce",
+      description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
+      href: routes.MARKETPLACE,
+      icon: Sprout,
+      count: listingCount,
+    },
+    {
+      name: "Products",
+      description: "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
+      href: `${routes.MARKETPLACE}?family=products`,
+      icon: ShoppingCart,
+      count: listingCount,
+    },
+    {
+      name: "Services",
+      description: "Professional agricultural services — consulting, veterinary, training, and more.",
+      href: "/services",
+      icon: Briefcase,
+      count: serviceCount,
+    },
+    {
+      name: "Finance",
+      description: "Loans, savings, insurance, and grant programmes from verified institutions.",
+      href: "/finance",
+      icon: Landmark,
+      count: financeCount,
+    },
+  ];
 
   return (
     <div className={styles.page}>
@@ -41,36 +164,19 @@ export default async function HomePage() {
           <p className={styles.heroSubtitle}>
             Discover agricultural products, connect with trusted sellers and find buyers across all 47 counties of Kenya.
           </p>
-          <form action="/marketplace" method="get" className={styles.searchBar}>
-            <Search className={styles.searchIcon} aria-hidden="true" />
-            <input
-              type="text"
-              name="q"
-              placeholder="Search maize, cattle, tractors, seeds..."
-              className={styles.searchInput}
-              aria-label="Search marketplace"
-            />
-            <button type="submit" className={styles.searchButton}>Search</button>
-          </form>
+          <HeroSearch counties={counties as County[]} />
           <div className={styles.heroActions}>
-            <Link href="/marketplace" className={styles.browseButton}>
+            <Button as="link" href={routes.MARKETPLACE} variant="secondary" size="md">
               Browse marketplace
-              <ArrowRight className={styles.browseIcon} aria-hidden="true" />
-            </Link>
-            <Link href="/dashboard/seller/listings/new" className={styles.sellLink}>
-              Sell your products
-            </Link>
+              <ArrowRight className={styles.inlineIcon} aria-hidden="true" />
+            </Button>
+            <Button as="link" href={routes.SELLER_SELL} variant="primary" size="md">
+              Post a listing
+            </Button>
           </div>
         </div>
-        <div className={styles.heroImage}>
-          <Image
-            src={HERO_IMAGE}
-            alt="Kenyan farmer tending to crops in a green field"
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className={styles.heroImg}
-          />
+        <div className={styles.heroImage} aria-hidden="true">
+          <div className={styles.heroGradient} />
         </div>
       </section>
 
@@ -95,6 +201,29 @@ export default async function HomePage() {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>Marketplace areas</h2>
+        </div>
+        <div className={styles.areasGrid}>
+          {areas.map((area) => {
+            const Icon = area.icon;
+            return (
+              <Link key={area.name} href={area.href} className={styles.areaCard}>
+                <div className={styles.areaIconWrap}>
+                  <Icon className={styles.areaIcon} aria-hidden="true" />
+                </div>
+                <h3 className={styles.areaName}>{area.name}</h3>
+                <p className={styles.areaDescription}>{area.description}</p>
+                <p className={styles.areaCount}>
+                  {area.count} {area.count === 1 ? "listing" : "listings"}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Browse by category</h2>
           <Link href="/marketplace" className={styles.seeAll}>
             View all categories
@@ -102,23 +231,14 @@ export default async function HomePage() {
         </div>
         <div className={styles.categoryGrid}>
           {mainCategories.slice(0, 6).map((cat, idx) => {
-            const img = CATEGORY_IMAGES[cat.name] ?? "https://images.unsplash.com/photo-1500382019468-68422ea6cc4f?w=400&q=80&auto=format&fit=crop";
+            const gradientClass = GRADIENT_CLASSES[idx % GRADIENT_CLASSES.length] ?? "";
             const isLarge = idx === 0 || idx === 3;
             return (
               <Link
                 key={cat.id}
                 href={`/marketplace?category=${cat.id}`}
-                className={`${styles.categoryTile} ${isLarge ? styles.categoryTileLarge : ""}`}
+                className={`${styles.categoryTile} ${gradientClass} ${isLarge ? styles.categoryTileLarge : ""}`}
               >
-                <Image
-                  src={img}
-                  alt={cat.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className={styles.categoryImage}
-                  loading="lazy"
-                />
-                <div className={styles.categoryOverlay} />
                 <div className={styles.categoryInfo}>
                   <span className={styles.categoryName}>{cat.name}</span>
                   <span className={styles.categoryCount}>
@@ -165,15 +285,62 @@ export default async function HomePage() {
 
       {recentListings.length === 0 && (
         <section className={styles.section}>
-          <div className={styles.emptyState}>
-            <h2 className={styles.emptyTitle}>No listings yet</h2>
-            <p className={styles.emptyText}>Be the first to list your agricultural products on Agrilink.</p>
-            <Link href="/dashboard/seller/listings/new" className={styles.emptyCta}>
-              List your first product
-            </Link>
-          </div>
+          <EmptyState
+            icon={PackageSearch}
+            title="No listings yet"
+            message="Be the first to list your agricultural products on Agrilink."
+            action={
+              <Button as="link" href={routes.SELLER_SELL} variant="primary" size="md">
+                List your first product
+              </Button>
+            }
+          />
         </section>
       )}
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>Services highlights</h2>
+          <Link href="/services" className={styles.seeAll}>
+            See all
+          </Link>
+        </div>
+        {services.length > 0 ? (
+          <div className={styles.cardGrid}>
+            {services.map((service) => (
+              <ServiceCard key={service.id} service={service} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={Briefcase}
+            title="No services yet"
+            message="Service providers will appear here once they list their offerings."
+          />
+        )}
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>Finance highlights</h2>
+          <Link href="/finance" className={styles.seeAll}>
+            See all
+          </Link>
+        </div>
+        {financeOfferings.length > 0 ? (
+          <div className={styles.cardGrid}>
+            {financeOfferings.map((offering) => (
+              <InstitutionalOfferingCard key={offering.id} offering={offering} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={Landmark}
+            title="No finance products yet"
+            message="Financial institutions will appear here once they list their offerings."
+          />
+        )}
+      </section>
 
       <section className={styles.howItWorksSection}>
         <div className={styles.howItWorksInner}>
@@ -213,11 +380,11 @@ export default async function HomePage() {
             Join Agrilink today. List your products, reach buyers across Kenya and grow your market.
           </p>
           <div className={styles.ctaActions}>
-            <Link href="/dashboard/seller/listings/new" className={styles.ctaPrimary}>
+            <Link href={routes.SELLER_SELL} className={styles.ctaPrimary}>
               Start selling
               <ArrowRight className={styles.ctaIcon} aria-hidden="true" />
             </Link>
-            <Link href="/marketplace" className={styles.ctaSecondary}>
+            <Link href={routes.MARKETPLACE} className={styles.ctaSecondary}>
               Browse marketplace
             </Link>
           </div>
