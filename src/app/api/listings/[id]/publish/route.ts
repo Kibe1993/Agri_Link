@@ -4,10 +4,12 @@ import { getSession } from "@/services/auth.service";
 import { getListingById, transitionStatus, evaluatePublicationConditions } from "@/services/listing.service";
 import { initiatePayment, calculateFee } from "@/services/payment.service";
 import { useCreditForListing, getCredits } from "@/services/credit.service";
+import { checkAndConsumeSubscription } from "@/services/subscription.service";
 
 
 const publishSchema = z.object({
   useCredit: z.boolean().default(false),
+  useSubscription: z.boolean().default(false),
 });
 
 export async function POST(
@@ -70,6 +72,23 @@ export async function POST(
         status: "pending_review",
         message: "Listing submitted for review using a credit.",
       });
+    }
+
+    if (parsed.data.useSubscription) {
+      const consumed = await checkAndConsumeSubscription(session);
+      if (consumed) {
+        await transitionStatus(session, id, "awaiting_payment", "Publication requested with subscription allowance");
+
+        return NextResponse.json({
+          status: "pending_review",
+          message: "Listing submitted for review using a subscription allowance.",
+        });
+      }
+
+      return NextResponse.json(
+        { error: "No active subscription with remaining listings available." },
+        { status: 402 },
+      );
     }
 
     await transitionStatus(session, id, "awaiting_payment", "Publication requested");

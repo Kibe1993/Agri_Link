@@ -100,11 +100,6 @@ export async function confirmUpload(
     throw new AuthorizationError("Upload path was not issued for this listing", 403);
   }
 
-  await supabase
-    .from("pending_upload")
-    .delete()
-    .eq("id", (pendingUpload as { id: string }).id);
-
   const { data: fileList, error: listError } = await serviceClient.storage
     .from(LISTING_IMAGES_BUCKET)
     .list(storagePath.split("/")[0]!);
@@ -118,6 +113,11 @@ export async function confirmUpload(
   if (!objectExists) {
     throw new NotFoundError("Uploaded file not found in storage");
   }
+
+  await supabase
+    .from("pending_upload")
+    .delete()
+    .eq("id", (pendingUpload as { id: string }).id);
 
   const { data: existingImages } = await supabase
     .from("listing_image")

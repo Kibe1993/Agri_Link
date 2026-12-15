@@ -79,7 +79,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       quantity_unit: parsed.quantity_unit ?? null,
       condition: parsed.condition,
       location_id: parsed.location_id ?? session.profile.county_id ?? null,
-      attributes: parsed.attributes,
+      attributes: parsed.attributes as unknown as ListingInsert["attributes"],
       status: "draft",
       contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
     };
@@ -133,7 +133,10 @@ export async function updateListing(session: Session, listingId: string, input: 
     }
   }
 
-  const updateValue: ListingUpdate = { ...parsed };
+  const updateValue: ListingUpdate = {
+    ...parsed,
+    attributes: parsed.attributes as unknown as ListingUpdate["attributes"],
+  };
   if (parsed.status && parsed.status !== "draft") {
     throw new AuthorizationError("Cannot set status from browser", 422);
   }
@@ -267,7 +270,7 @@ export async function transitionStatus(
     p_listing_id: listingId,
     p_new_status: to,
     p_actor: session.clerkUserId,
-    p_reason: reason ?? null,
+    p_reason: reason ?? undefined,
   });
 
   if (rpcError) throw new Error(`Failed to transition status: ${rpcError.message}`);

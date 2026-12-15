@@ -294,3 +294,318 @@ export async function reactivateUser(session: Session, userId: string): Promise<
     after: { is_active: true },
   });
 }
+export type AdminOrganisation = {
+  id: string;
+  name: string;
+  organisation_type: string;
+  verification_status: string;
+  status: string;
+  created_at: string;
+  member_count: number;
+  owner_name: string | null;
+};
+
+export type AdminServiceOffering = {
+  id: string;
+  title: string;
+  slug: string;
+  price: number;
+  pricing_model: string;
+  status: string;
+  provider_name: string | null;
+  category_name: string;
+  created_at: string;
+};
+
+export type AdminInstitutionalOffering = {
+  id: string;
+  title: string;
+  slug: string;
+  offering_type: string;
+  status: string;
+  organisation_name: string | null;
+  category_name: string;
+  created_at: string;
+};
+
+export type AdminMarketplaceAnalytics = {
+  totalOrganisations: number;
+  verifiedOrganisations: number;
+  totalServiceOfferings: number;
+  activeServiceOfferings: number;
+  totalInstitutionalOfferings: number;
+  activeInstitutionalOfferings: number;
+  pendingVerifications: number;
+  activeSubscriptions: number;
+  totalServiceEnquiries: number;
+  totalInstitutionalEnquiries: number;
+};
+
+export async function getAdminOrganisations(
+  filters?: { type?: string; verification_status?: string; status?: string },
+  limit = 50,
+): Promise<AdminOrganisation[]> {
+  const supabase = await getSupabase();
+  let query = supabase
+    .from("organisation")
+    .select(
+      `
+        id,
+        name,
+        organisation_type,
+        verification_status,
+        status,
+        created_at,
+        organisation_member!inner ( profile_id ),
+        owner:organisation_member!inner ( profile:profile_id ( full_name ) )
+      `,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (filters?.type) query = query.eq("organisation_type", filters.type as Database["public"]["Enums"]["organisation_type_enum"]);
+  if (filters?.verification_status) query = query.eq("verification_status", filters.verification_status as Database["public"]["Enums"]["verification_status_enum"]);
+  if (filters?.status) query = query.eq("status", filters.status as Database["public"]["Enums"]["organisation_status_enum"]);
+
+  const { data } = await query;
+  if (!data) return [];
+
+  return (data as unknown[]).map((row) => {
+    const r = row as Record<string, unknown>;
+    const members = (r.organisation_member as unknown[]) ?? [];
+    const ownerData = r.owner as unknown[];
+    const ownerEntry = (ownerData as Array<{ profile: { full_name: string | null } } | null>)?.[0];
+    return {
+      id: r.id as string,
+      name: r.name as string,
+      organisation_type: r.organisation_type as string,
+      verification_status: r.verification_status as string,
+      status: r.status as string,
+      created_at: r.created_at as string,
+      member_count: members.length,
+      owner_name: ownerEntry?.profile?.full_name ?? null,
+    };
+  });
+}
+
+export async function suspendOrganisation(session: Session, organisationId: string): Promise<void> {
+  requirePermission(session, "admin:organisations:manage");
+  const supabase = await getSupabase();
+  const { error } = await supabase
+    .from("organisation")
+    .update({ status: "suspended" as Database["public"]["Enums"]["organisation_status_enum"] })
+    .eq("id", organisationId);
+  if (error) throw new Error(`Failed to suspend organisation: ${error.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "organisation_suspend",
+    entity_type: "organisation",
+    entity_id: organisationId,
+    after: { status: "suspended" },
+  });
+}
+
+export async function reactivateOrganisation(session: Session, organisationId: string): Promise<void> {
+  requirePermission(session, "admin:organisations:manage");
+  const supabase = await getSupabase();
+  const { error } = await supabase
+    .from("organisation")
+    .update({ status: "active" as Database["public"]["Enums"]["organisation_status_enum"] })
+    .eq("id", organisationId);
+  if (error) throw new Error(`Failed to reactivate organisation: ${error.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "organisation_reactivate",
+    entity_type: "organisation",
+    entity_id: organisationId,
+    after: { status: "active" },
+  });
+}
+
+export async function dissolveOrganisation(session: Session, organisationId: string): Promise<void> {
+  requirePermission(session, "admin:organisations:manage");
+  const supabase = await getSupabase();
+
+  const { data: org } = await supabase
+    .from("organisation")
+    .select("name")
+    .eq("id", organisationId)
+    .maybeSingle();
+
+  if (!org) throw new Error("Organisation not found");
+
+  const { error: memberError } = await supabase.from("organisation_member").delete().eq("organisation_id", organisationId);
+  if (memberError) throw new Error(`Failed to remove members: ${memberError.message}`);
+
+  const { error: orgError } = await supabase.from("organisation").delete().eq("id", organisationId);
+  if (orgError) throw new Error(`Failed to dissolve organisation: ${orgError.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "organisation_dissolve",
+    entity_type: "organisation",
+    entity_id: organisationId,
+    before: { name: (org as { name: string }).name },
+  });
+}
+
+export async function getAdminServiceOfferings(limit = 50): Promise<AdminServiceOffering[]> {
+  const supabase = await getSupabase();
+  const { data } = await supabase
+    .from("service_offering")
+    .select(
+      `
+        id,
+        title,
+        slug,
+        price,
+        pricing_model,
+        status,
+        created_at,
+        category:category_id ( name ),
+        provider:provider_profile_id ( full_name )
+      `,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (!data) return [];
+
+  return (data as unknown[]).map((row) => {
+    const r = row as Record<string, unknown>;
+    const category = r.category as { name: string } | null;
+    const provider = r.provider as { full_name: string | null } | null;
+    return {
+      id: r.id as string,
+      title: r.title as string,
+      slug: r.slug as string,
+      price: Number(r.price),
+      pricing_model: r.pricing_model as string,
+      status: r.status as string,
+      provider_name: provider?.full_name ?? null,
+      category_name: category?.name ?? "",
+      created_at: r.created_at as string,
+    };
+  });
+}
+
+export async function suspendServiceOffering(session: Session, offeringId: string): Promise<void> {
+  requirePermission(session, "admin:services:read");
+  const supabase = await getSupabase();
+
+  const { error: rpcError } = await supabase.rpc("transition_service_offering_status", {
+    p_offering_id: offeringId,
+    p_new_status: "suspended",
+    p_actor: session.clerkUserId,
+  });
+  if (rpcError) throw new Error(`Failed to suspend service offering: ${rpcError.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "service_offering_suspend",
+    entity_type: "service_offering",
+    entity_id: offeringId,
+    after: { status: "suspended" },
+  });
+}
+
+export async function getAdminInstitutionalOfferings(limit = 50): Promise<AdminInstitutionalOffering[]> {
+  const supabase = await getSupabase();
+  const { data } = await supabase
+    .from("institutional_offering")
+    .select(
+      `
+        id,
+        title,
+        slug,
+        offering_type,
+        status,
+        created_at,
+        category:category_id ( name ),
+        organisation:organisation_id ( name )
+      `,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (!data) return [];
+
+  return (data as unknown[]).map((row) => {
+    const r = row as Record<string, unknown>;
+    const category = r.category as { name: string } | null;
+    const org = r.organisation as { name: string } | null;
+    return {
+      id: r.id as string,
+      title: r.title as string,
+      slug: r.slug as string,
+      offering_type: r.offering_type as string,
+      status: r.status as string,
+      organisation_name: org?.name ?? null,
+      category_name: category?.name ?? "",
+      created_at: r.created_at as string,
+    };
+  });
+}
+
+export async function suspendInstitutionalOffering(session: Session, offeringId: string): Promise<void> {
+  requirePermission(session, "admin:institutional:read");
+  const supabase = await getSupabase();
+
+  const { error: rpcError } = await supabase.rpc("transition_institutional_offering_status", {
+    p_offering_id: offeringId,
+    p_new_status: "suspended",
+    p_actor: session.clerkUserId,
+  });
+  if (rpcError) throw new Error(`Failed to suspend institutional offering: ${rpcError.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "institutional_offering_suspend",
+    entity_type: "institutional_offering",
+    entity_id: offeringId,
+    after: { status: "suspended" },
+  });
+}
+
+export async function getAdminMarketplaceAnalytics(): Promise<AdminMarketplaceAnalytics> {
+  const supabase = await getSupabase();
+
+  const [
+    orgsResult,
+    verifiedOrgsResult,
+    serviceOfferingsResult,
+    activeServiceOfferingsResult,
+    institutionalOfferingsResult,
+    activeInstitutionalOfferingsResult,
+    pendingVerificationsResult,
+    activeSubscriptionsResult,
+    serviceEnquiriesResult,
+    institutionalEnquiriesResult,
+  ] = await Promise.all([
+    supabase.from("organisation").select("id", { count: "exact", head: true }),
+    supabase.from("organisation").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+    supabase.from("service_offering").select("id", { count: "exact", head: true }),
+    supabase.from("service_offering").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("institutional_offering").select("id", { count: "exact", head: true }),
+    supabase.from("institutional_offering").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("verification_submission").select("id", { count: "exact", head: true }).eq("status", "submitted"),
+    supabase.from("subscription").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("service_enquiry").select("id", { count: "exact", head: true }),
+    supabase.from("institutional_enquiry").select("id", { count: "exact", head: true }),
+  ]);
+
+  return {
+    totalOrganisations: orgsResult.count ?? 0,
+    verifiedOrganisations: verifiedOrgsResult.count ?? 0,
+    totalServiceOfferings: serviceOfferingsResult.count ?? 0,
+    activeServiceOfferings: activeServiceOfferingsResult.count ?? 0,
+    totalInstitutionalOfferings: institutionalOfferingsResult.count ?? 0,
+    activeInstitutionalOfferings: activeInstitutionalOfferingsResult.count ?? 0,
+    pendingVerifications: pendingVerificationsResult.count ?? 0,
+    activeSubscriptions: activeSubscriptionsResult.count ?? 0,
+    totalServiceEnquiries: serviceEnquiriesResult.count ?? 0,
+    totalInstitutionalEnquiries: institutionalEnquiriesResult.count ?? 0,
+  };
+}

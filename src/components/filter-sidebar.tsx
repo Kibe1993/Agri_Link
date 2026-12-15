@@ -21,6 +21,7 @@ type Props = {
     condition?: string;
     sort?: string;
     attributes?: string;
+    isSupplier?: string;
   };
 };
 
@@ -165,6 +166,17 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
           <option value="refurbished">Refurbished</option>
           <option value="not_applicable">Not applicable</option>
         </select>
+      </div>
+
+      <div className={styles.section}>
+        <label className={styles.label}>
+          <input
+            type="checkbox"
+            defaultChecked={currentFilters.isSupplier === "true"}
+            onChange={(e) => updateFilter("isSupplier", e.target.checked ? "true" : "")}
+          />
+          {" "}Supplier products only
+        </label>
       </div>
 
       <div className={styles.section}>

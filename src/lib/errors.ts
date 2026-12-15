@@ -15,7 +15,8 @@ export type DomainErrorCode =
   | "rls.blocked"
   | "rate_limited"
   | "validation.failed"
-  | "internal.error";
+  | "internal.error"
+  | "audit.preconditions_unmet";
 
 export type DomainError = {
   code: DomainErrorCode;

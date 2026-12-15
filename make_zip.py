@@ -23,6 +23,13 @@ EXCLUDE_DIRS = {
     ".DS_Store",
 }
 
+EXCLUDE_PATH_PARTS = {
+    (".codeartsdoer", "temp"),
+    (".codeartsdoer", ".codebase"),
+    (".codeartsdoer", "mcp"),
+    (".codeartsdoer", "rule"),
+}
+
 EXCLUDE_FILE_PATTERNS = (
     ".env",
     ".env.local",
@@ -30,6 +37,7 @@ EXCLUDE_FILE_PATTERNS = (
     ".env.development",
     ".env.staging",
     ".env.test",
+    ".env.example",
     ".env.example.local",
     ".env.*.local",
 )
@@ -69,6 +77,9 @@ with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
             try:
                 rel = full.relative_to(ROOT)
             except ValueError:
+                continue
+            rel_parts = rel.parts
+            if any(rel_parts[:len(pat)] == pat for pat in EXCLUDE_PATH_PARTS):
                 continue
             zf.write(full, rel.as_posix())
             count += 1

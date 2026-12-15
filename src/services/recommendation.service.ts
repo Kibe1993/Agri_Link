@@ -2,6 +2,7 @@ import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getEnv } from "@/lib/env";
 import { getWeights } from "@/services/recommendation-weight.service";
+import type { Database } from "@/types/database.types";
 import type {
   RecommendationParams,
   RecommendationResult,
@@ -102,16 +103,16 @@ export async function getRecommendations(
   const supabase = await getSupabasePublic();
 
   const { data, error } = await supabase.rpc("recommend_listings", {
-    p_category_id: params.categoryId ?? null,
-    p_subcategory_id: params.subcategoryId ?? null,
-    p_attributes: params.attributes ?? null,
-    p_min_price: params.minPrice ?? null,
-    p_max_price: params.maxPrice ?? null,
-    p_location_id: params.locationId ?? null,
-    p_radius_km: params.radiusKm ?? null,
+    p_category_id: params.categoryId ?? undefined,
+    p_subcategory_id: params.subcategoryId ?? undefined,
+    p_attributes: params.attributes as unknown as Database["public"]["Functions"]["recommend_listings"]["Args"]["p_attributes"],
+    p_min_price: params.minPrice ?? undefined,
+    p_max_price: params.maxPrice ?? undefined,
+    p_location_id: params.locationId ?? undefined,
+    p_radius_km: params.radiusKm ?? undefined,
     p_origin: origin,
-    p_buyer_profile_id: params.buyerProfileId ?? null,
-    p_exclude_listing_ids: params.excludeListingIds ?? null,
+    p_buyer_profile_id: params.buyerProfileId ?? undefined,
+    p_exclude_listing_ids: params.excludeListingIds ?? undefined,
     p_limit: Math.min(limit + offset, env.RECOMMENDATION_CANDIDATE_LIMIT),
     p_offset: 0,
   });

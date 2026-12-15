@@ -168,4 +168,220 @@ describe.skipIf(!SUPABASE_AVAILABLE)("RLS — Row Level Security policies", () =
       expect.fail("Not implemented");
     });
   });
+
+  describe("organisation table", () => {
+    it("public can read active organisations", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can read own organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-member cannot read suspended organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("only owner/admin role can update organisation details", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("staff_member cannot update organisation details", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("organisation_member table", () => {
+    it("organisation member can read members of own organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-member cannot read members of another organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("owner can insert new members", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("owner can update member roles", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("owner can remove members", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("organisation_invitation table", () => {
+    it("organisation member can read invitations for own organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-member cannot read invitations", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("owner/admin can create invitations", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("invitee can accept invitation via token", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("expired invitations cannot be accepted", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("service_offering table", () => {
+    it("public can read active + approved service offerings", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("provider can read own offerings (any status)", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("provider can insert own offerings", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("provider can update own offerings (non-status fields)", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("provider cannot change status via authenticated client", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can manage offerings for own organisation", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("institutional_offering table", () => {
+    it("public can read active + approved institutional offerings", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can read own offerings (any status)", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can insert offerings for own organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-member cannot insert offerings for organisation", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("member cannot change status via authenticated client", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("subscription table", () => {
+    it("owner profile can read own subscriptions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can read own organisation subscriptions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-owner cannot read another profile's subscriptions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("authenticated client cannot insert subscriptions (service-role only)", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("authenticated client cannot update subscriptions (service-role only)", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("verification_submission table", () => {
+    it("submitter can read own submissions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("submitter can create submissions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("submitter can update own submissions (for corrections)", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-submitter cannot read another user's submissions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("admin can read all submissions via service role", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("verification_review table", () => {
+    it("submitter can read reviews for own submissions", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-submitter cannot read reviews", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("authenticated client cannot insert reviews (service-role only)", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("service_enquiry table", () => {
+    it("enquirer can read own enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("provider can read enquiries for own offerings", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("enquirer can create enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("provider can respond to enquiries for own offerings", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-related user cannot read enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+  });
+
+  describe("institutional_enquiry table", () => {
+    it("enquirer can read own enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can read enquiries for own offerings", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("enquirer can create enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("organisation member can respond to enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+
+    it("non-related user cannot read enquiries", async () => {
+      expect.fail("Not implemented");
+    });
+  });
 });

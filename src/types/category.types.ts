@@ -1,5 +1,7 @@
 export type AttributeDataType = "text" | "number" | "select" | "boolean";
 
+export type OfferingFamily = "physical_product" | "professional_service" | "institutional_offer";
+
 export type Category = {
   id: string;
   name: string;
@@ -10,6 +12,7 @@ export type Category = {
   is_active: boolean;
   sort_order: number;
   created_at: string;
+  applicable_offering_family: OfferingFamily;
 };
 
 export type CategoryAttribute = {

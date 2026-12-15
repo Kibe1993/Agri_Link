@@ -1,6 +1,19 @@
 export type AccountType = "individual" | "business" | "service_provider";
-export type Capability = "buyer" | "individual_seller" | "business_seller" | "service_provider";
-export type VerificationStatus = "pending" | "verified" | "rejected";
+export type Capability =
+  | "buyer"
+  | "individual_seller"
+  | "business_seller"
+  | "service_provider"
+  | "supplier"
+  | "institution_representative"
+  | "organisation_administrator";
+export type VerificationStatus =
+  | "pending"
+  | "verified"
+  | "rejected"
+  | "unverified"
+  | "pending_verification"
+  | "suspended";
 
 export type Profile = {
   id: string;

@@ -65,7 +65,7 @@ export async function completeOnboarding(
     locality: parsed.locality,
     account_type: parsed.account_type,
     profile_image_url: parsed.profile_image_url ?? null,
-    onboarding_completed: true,
+
   };
 
   const { data: profileData, error: profileError } = await supabase
@@ -80,13 +80,29 @@ export async function completeOnboarding(
   }
   const profile = profileData as Profile;
 
-  await supabase.from("user_capability").delete().eq("profile_id", profile.id);
-  const capabilityRows: CapabilityInsert[] = parsed.capabilities.map((capability) => ({
-    profile_id: profile.id,
-    capability,
-  }));
-  const { error: capError } = await supabase.from("user_capability").insert(capabilityRows);
-  if (capError) throw new Error(`Failed to set capabilities: ${capError.message}`);
+  const { data: existingCaps } = await supabase
+    .from("user_capability")
+    .select("capability")
+    .eq("profile_id", profile.id);
+  const existingSet = new Set((existingCaps ?? []).map((r) => r.capability));
+  const newSet = new Set(parsed.capabilities);
+  const toAdd = [...newSet].filter((c) => !existingSet.has(c));
+  const toRemove = [...existingSet].filter((c) => !newSet.has(c));
+  if (toRemove.length > 0) {
+    await supabase
+      .from("user_capability")
+      .delete()
+      .eq("profile_id", profile.id)
+      .in("capability", toRemove);
+  }
+  if (toAdd.length > 0) {
+    const capabilityRows: CapabilityInsert[] = toAdd.map((capability) => ({
+      profile_id: profile.id,
+      capability,
+    }));
+    const { error: capError } = await supabase.from("user_capability").insert(capabilityRows);
+    if (capError) throw new Error(`Failed to set capabilities: ${capError.message}`);
+  }
 
   if (isBusiness && parsed.business) {
     const businessValue: BusinessInsert = {
@@ -104,7 +120,16 @@ export async function completeOnboarding(
     if (bizError) throw new Error(`Failed to save business profile: ${bizError.message}`);
   }
 
-  return profile;
+  const { error: completeError } = await supabase
+    .from("profile")
+    .update({ onboarding_completed: true })
+    .eq("clerk_user_id", clerkUserId);
+
+  if (completeError) {
+    throw new Error(`Failed to complete onboarding: ${completeError.message}`);
+  }
+
+  return { ...profile, onboarding_completed: true };
 }
 
 export async function updateProfile(

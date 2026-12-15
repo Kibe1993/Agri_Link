@@ -1,6 +1,7 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getEnv } from "@/lib/env";
 import { logError } from "@/lib/logger";
+import type { Database } from "@/types/database.types";
 import type {
   BehaviouralEventInput,
   PersonalizationSignals,
@@ -14,7 +15,7 @@ export async function recordEvent(input: BehaviouralEventInput): Promise<void> {
     const { error } = await supabase.from("behavioural_event").insert({
       buyer_profile_id: input.buyerProfileId,
       event_type: input.eventType,
-      event_context: input.eventContext ?? {},
+      event_context: (input.eventContext ?? {}) as unknown as Database["public"]["Tables"]["behavioural_event"]["Insert"]["event_context"],
       is_explicit: input.isExplicit ?? false,
     });
     if (error) {

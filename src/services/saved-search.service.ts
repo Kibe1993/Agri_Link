@@ -53,8 +53,8 @@ export async function createSavedSearch(
   const insertValue: SavedSearchInsert = {
     buyer_profile_id: session.profile.id,
     name: input.name,
-    search_criteria: input.search_criteria,
-    preferences: input.preferences ?? {},
+    search_criteria: input.search_criteria as unknown as SavedSearchInsert["search_criteria"],
+    preferences: (input.preferences ?? {}) as unknown as SavedSearchInsert["preferences"],
     alert_frequency: input.alert_frequency ?? "instant",
     criteria_hash: criteriaHash,
   };
@@ -147,10 +147,10 @@ export async function updateSavedSearch(
   const updateValue: SavedSearchUpdate = { updated_at: new Date().toISOString() };
   if (updates.name !== undefined) updateValue.name = updates.name;
   if (updates.search_criteria !== undefined) {
-    updateValue.search_criteria = updates.search_criteria;
+    updateValue.search_criteria = updates.search_criteria as unknown as SavedSearchUpdate["search_criteria"];
     updateValue.criteria_hash = computeCriteriaHash(updates.search_criteria);
   }
-  if (updates.preferences !== undefined) updateValue.preferences = updates.preferences;
+  if (updates.preferences !== undefined) updateValue.preferences = updates.preferences as unknown as SavedSearchUpdate["preferences"];
   if (updates.alert_frequency !== undefined) updateValue.alert_frequency = updates.alert_frequency;
   if (updates.is_paused !== undefined) updateValue.is_paused = updates.is_paused;
 

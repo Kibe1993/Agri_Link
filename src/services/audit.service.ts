@@ -17,7 +17,7 @@ export async function writeAuditLog(entry: AuditLogEntry): Promise<void> {
     action: entry.action,
     entity_type: entry.entity_type,
     entity_id: entry.entity_id,
-    details,
+    details: details as unknown as AuditLogInsert["details"],
   };
 
   const { error } = await supabase.from("audit_log").insert(insertValue);

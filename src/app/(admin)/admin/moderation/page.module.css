@@ -28,6 +28,35 @@
   margin: 0;
 }
 
+.familyFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.familyLink {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.familyLink:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.familyLinkActive {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  border-color: var(--color-primary);
+}
+
 .empty {
   display: flex;
   align-items: center;

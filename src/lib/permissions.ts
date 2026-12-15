@@ -15,7 +15,13 @@ export type Permission =
   | "admin:audit:read"
   | "admin:audit:trigger"
   | "admin:reports:read"
-  | "admin:reports:update";
+  | "admin:reports:update"
+  | "admin:verification:read"
+  | "admin:verification:decide"
+  | "admin:organisations:read"
+  | "admin:organisations:manage"
+  | "admin:services:read"
+  | "admin:institutional:read";
 
 const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "moderation:queue:read",
@@ -30,6 +36,12 @@ const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "admin:audit:trigger",
   "admin:reports:read",
   "admin:reports:update",
+  "admin:verification:read",
+  "admin:verification:decide",
+  "admin:organisations:read",
+  "admin:organisations:manage",
+  "admin:services:read",
+  "admin:institutional:read",
 ]);
 
 const ADMIN_PERMISSIONS: ReadonlySet<Permission> = SUPER_ADMIN_PERMISSIONS;
@@ -39,6 +51,11 @@ const MODERATOR_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "moderation:decide",
   "admin:reports:read",
   "admin:reports:update",
+  "admin:verification:read",
+  "admin:verification:decide",
+  "admin:organisations:read",
+  "admin:services:read",
+  "admin:institutional:read",
 ]);
 
 const SUPPORT_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([

@@ -1,4 +1,5 @@
 import { getAdminPricingConfig } from "@/services/admin.service";
+import { listPricingRules } from "@/services/pricing-rule.service";
 import styles from "./page.module.css";
 
 const keyLabels: Record<string, string> = {
@@ -12,7 +13,10 @@ const keyLabels: Record<string, string> = {
 };
 
 export default async function AdminPricingPage() {
-  const pricing = await getAdminPricingConfig();
+  const [pricing, rules] = await Promise.all([
+    getAdminPricingConfig(),
+    listPricingRules().catch(() => []),
+  ]);
 
   return (
     <div className={styles.page}>
@@ -21,32 +25,78 @@ export default async function AdminPricingPage() {
         Price changes apply to new payments only. Historical payment records are never silently altered.
       </p>
 
-      {pricing.length === 0 ? (
-        <p className={styles.empty}>No pricing configuration found.</p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Setting</th>
-                <th>Key</th>
-                <th>Value</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pricing.map((row) => (
-                <tr key={row.key}>
-                  <td>{keyLabels[row.key] ?? row.key}</td>
-                  <td className={styles.key}>{row.key}</td>
-                  <td className={styles.value}>{row.value}</td>
-                  <td className={styles.description}>{row.description ?? "—"}</td>
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Pricing configuration</h2>
+        {pricing.length === 0 ? (
+          <p className={styles.empty}>No pricing configuration found.</p>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Setting</th>
+                  <th>Key</th>
+                  <th>Value</th>
+                  <th>Description</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {pricing.map((row) => (
+                  <tr key={row.key}>
+                    <td>{keyLabels[row.key] ?? row.key}</td>
+                    <td className={styles.key}>{row.key}</td>
+                    <td className={styles.value}>{row.value}</td>
+                    <td className={styles.description}>{row.description ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Pricing rules</h2>
+        <p className={styles.sectionNote}>
+          Rules are resolved by highest specificity, then highest priority. Ambiguous rules (same specificity + priority) raise an error.
+        </p>
+        {rules.length === 0 ? (
+          <p className={styles.empty}>No pricing rules found.</p>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Rule key</th>
+                  <th>Family</th>
+                  <th>Capability</th>
+                  <th>Action</th>
+                  <th>Package</th>
+                  <th>Price</th>
+                  <th>Specificity</th>
+                  <th>Priority</th>
+                  <th>Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rules.map((rule) => (
+                  <tr key={rule.id}>
+                    <td className={styles.key}>{rule.rule_key}</td>
+                    <td>{rule.offering_family ?? "—"}</td>
+                    <td>{rule.capability ?? "—"}</td>
+                    <td>{rule.action_type ?? "—"}</td>
+                    <td>{rule.subscription_package ?? "—"}</td>
+                    <td className={styles.value}>KSh {rule.price.toLocaleString()}</td>
+                    <td>{rule.specificity}</td>
+                    <td>{rule.priority}</td>
+                    <td>{rule.is_active ? "Yes" : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

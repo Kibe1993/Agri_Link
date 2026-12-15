@@ -59,22 +59,22 @@ describe("searchListings — filter → RPC parameter mapping", () => {
     });
   });
 
-  it("passes null for undefined filters", async () => {
+  it("passes undefined for undefined filters", async () => {
     const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
 
     await searchListings({});
 
     const args = rpcMock.mock.calls[0] as [string, RpcArgs];
     expect(args[1]).toMatchObject({
-      p_query: null,
-      p_category_id: null,
-      p_subcategory_id: null,
-      p_county: null,
-      p_locality: null,
-      p_min_price: null,
-      p_max_price: null,
-      p_seller_type: null,
-      p_condition: null,
+      p_query: undefined,
+      p_category_id: undefined,
+      p_subcategory_id: undefined,
+      p_county: undefined,
+      p_locality: undefined,
+      p_min_price: undefined,
+      p_max_price: undefined,
+      p_seller_type: undefined,
+      p_condition: undefined,
     });
   });
 

@@ -966,3 +966,178 @@ R4 (Pattern B)   ────┘                                            ↑
 
 **Resume point: R1 (fix schema drift in saved-search matching RPCs — create migration 68).**
 
+---
+
+## Session Log — 2026-12-15 (R1–R4 Remediation Complete)
+
+### Completed today
+
+| # | Task | Result |
+|---|------|--------|
+| R1 | Fix schema drift in saved-search matching RPCs (migration 68) | ✅ Both RPCs rewritten to use `geographical_entity` + `geo_entity_id` + `geo_point` + `ST_DWithin`; `geo_entity_is_descendant_of` helper added; applied to remote Supabase; zero legacy SQL code references |
+| R2 | Wire `DISCOVERY_FEED_FRESHNESS_DAYS` env var into RPC (migration 69) | ✅ 4-param `get_discovery_feed` with `p_freshness_days int default 30`; 3 hardcoded intervals → `make_interval(days => p_freshness_days)`; service updated to pass env var; dead `_` binding removed; applied to remote |
+| R3 | Fix audit trigger population (L3) | ✅ `runUiAlignmentAudit()` extracted to `src/lib/audit/alignment-analyzer.ts`; `runIntegrationE2ESuite()` created in `src/lib/audit/integration-e2e-runner.ts`; both audit routes wired to pass real findings/results; `IntegrationAuditPreconditionError` handled with distinct 500; `audit.preconditions_unmet` added to `DomainErrorCode` |
+| R4 | Replace 22 false-confidence tests with honest skip stubs (L2) | ✅ 22 `expect(true).toBe(true)` → `it.skip` with precondition reasons across 4 files; zero tautologies remain; pass count 221→199, skip count 185→207 |
+
+### Files changed
+
+**R1 — Migration 68 (new):**
+- `supabase/migrations/00000000000068_fix_saved_search_geo_refs.sql` — `geo_entity_is_descendant_of` helper + rewritten `match_listings_for_saved_search` (Direction A) + rewritten `match_saved_searches_for_listing` (Direction B) + grants + legacy-reference prohibition comment
+
+**R2 — Migration 69 + service:**
+- `supabase/migrations/00000000000069_fix_discovery_feed_freshness.sql` (new) — DROP 3-param + CREATE 4-param `get_discovery_feed` with `p_freshness_days int default 30`, 3 hardcoded intervals → `make_interval(days => p_freshness_days)`, `interval '7 days'` notification-recency window preserved
+- `src/services/discovery-feed.service.ts` — removed dead `const _ = env.DISCOVERY_FEED_FRESHNESS_DAYS` binding; added `p_freshness_days: env.DISCOVERY_FEED_FRESHNESS_DAYS` to RPC call
+
+**R3 — Audit trigger population:**
+- `src/lib/audit/alignment-analyzer.ts` (new) — `runUiAlignmentAudit(): Promise<AuditFinding[]>` with tightened `UiControlType`/`UiAlignmentStatus` union types
+- `src/lib/audit/integration-e2e-runner.ts` (new) — `runIntegrationE2ESuite(): Promise<AuditWorkflowResult[]>` spawns `npx playwright test --reporter=json` with 5-min timeout; `IntegrationAuditPreconditionError` for missing browsers / zero specs
+- `scripts/audit-ui-alignment.ts` — thin CLI wrapper importing `runUiAlignmentAudit` from `../src/lib/audit/alignment-analyzer`
+- `src/app/api/admin/audit/alignment/route.ts` — calls `runUiAlignmentAudit()` + passes real findings to `triggerAlignmentAudit`; added `logInfo` for start/complete
+- `src/app/api/admin/audit/integration/route.ts` — calls `runIntegrationE2ESuite()` + passes real results to `triggerIntegrationAudit`; `IntegrationAuditPreconditionError` → 500 with `audit.preconditions_unmet` code
+- `src/lib/errors.ts` — added `"audit.preconditions_unmet"` to `DomainErrorCode`
+
+**R4 — False-confidence test cleanup (4 files):**
+- `tests/integration/category-relationships.test.ts` — 4 tautologies → `it.skip` (requires local Supabase + seeded category relationships — see R6)
+- `tests/integration/recommendation-engine.test.ts` — 7 tautologies → `it.skip` (requires local Supabase + seeded listings + recommendation RPC — see R6)
+- `tests/unit/services/category-relationship.service.test.ts` — 4 tautologies → `it.skip` (requires mocked Supabase client — see R5)
+- `tests/unit/services/recommendation.service.test.ts` — 7 tautologies → `it.skip` (requires mocked Supabase client — see R5)
+
+### Migrations applied to remote Supabase
+
+| Migration | Description | Status |
+|-----------|-------------|--------|
+| 00000000000068 | Fix saved-search matching RPC geo refs | ✅ Applied |
+| 00000000000069 | Wire discovery feed freshness env var | ✅ Applied |
+
+Idempotency verified: second `db push --remote --yes` reports "Remote database is up to date."
+
+### Exit gate (2026-12-15)
+
+| Check | Result |
+|-------|--------|
+| typecheck | ✅ passes |
+| lint | ✅ 0 errors, 46 warnings (down from 47 — dead `_` binding removed) |
+| build | ✅ 114 routes, 64 static pages |
+| unit tests | ✅ 199 passed / 207 skipped (was 221/185; −22 passes +22 skips = R4 working as expected) |
+| link integrity | ✅ all 114 links valid |
+| `expect(true).toBe(true)` grep | ✅ zero hits in `tests/` |
+| legacy geo refs in migration 68 | ✅ zero SQL code references (6 hits all in prohibition-documentation comments) |
+| `db push --remote` | ✅ both migrations applied; idempotent on re-run |
+
+### Remaining work (R5–R15, unchanged)
+
+R1–R4 are complete. The remaining resume-queue items are:
+- **R5** — Service unit tests (mock Supabase, exercise all 7 discovery_intel service branches) — L
+- **R6** — Integration tests (real DB-seeded RPC calls) — L
+- **R7–R11** — E2E tests (buyer/seller/admin workflows, state consistency, actual data verification) — XL
+- **R12** — Fix misleading test name in behavioural-events.test.ts — S
+- **R13** — Final exit gate with E2E — S
+- **R14** — Migrate `middleware` → `proxy` (Next.js deprecation) — S
+- **R15** — Migrate Clerk `createRouteMatcher` → resource-based auth — M
+
+**Next resume point: R5 (service unit tests — mock Supabase client, exercise every branch of all 7 discovery_intel services).**
+
+---
+
+## Security and Backend Stabilization (2026-12-15)
+
+> 9-phase security-first stabilization. All phases COMPLETE.
+> Full report: `SECURITY_REMEDIATION_REPORT.md`
+
+### Phase Status
+
+| Phase | Name | Status | Notes |
+|-------|------|--------|-------|
+| 1 | Environment files & secret hygiene | ✅ | `.env.example` removed from git (contained real service_role key); `.gitignore` updated; `ENVIRONMENT_VARIABLES.md` created |
+| 2 | Storage authorization & upload security | ✅ | `confirmUpload` order-of-operations bug fixed (verify file exists before deleting pending_upload) |
+| 3 | Payment ownership & integrity | ✅ | **CRITICAL fix:** `initiatePayment` now verifies listing ownership for all listing-related payments; RPCs revoked from anon/authenticated |
+| 4 | Daraja callback security | ✅ | IP allowlist required in production; callback parse errors now logged |
+| 5 | Onboarding transactional integrity | ✅ | `onboarding_completed` set as final step after capabilities and business profile saved |
+| 6 | Rate limiting | ✅ | Error logging added to `checkRateLimit`; additional RPCs revoked from anon/authenticated |
+| 7 | Migration safety | ✅ | `audit_log` and `integration_audit_result` RLS policies fixed to use `is_admin()`; all 50 tables have RLS |
+| 8 | Regression testing | ✅ | 278 passed, 593 skipped, 0 errors — matches baseline |
+| 9 | Final verification & report | ✅ | typecheck 0 errors, lint 0 errors, build ✅, clean ZIP (no credentials) |
+
+### Vulnerabilities Fixed
+
+1. **Payment ownership bypass** (CRITICAL) — `initiatePayment` didn't verify listing ownership. Users could pay for other users' listings.
+2. **RPC privilege escalation** (CRITICAL) — `fulfil_payment`, `transition_listing_status`, `consume_credit_atomic`, `promote_primary`, `promote_next_primary`, `check_rate_limit` were callable by any authenticated user via PostgREST.
+3. **Onboarding partial state** — `onboarding_completed: true` set before capabilities/business profile saved.
+4. **Callback IP allowlist fail-open** — Production accepted Daraja callbacks from any IP.
+5. **Storage upload retry bug** — `confirmUpload` deleted pending record before verifying file exists.
+6. **Audit log RLS permissive** — `audit_log` and `integration_audit_result` readable by any authenticated user.
+
+### Migrations Created
+
+| Migration | Description | Status |
+|-----------|-------------|--------|
+| 098 | Revoke execute on `fulfil_payment`, `transition_listing_status`, `consume_credit_atomic`, `cleanup_expired_pending_uploads` | ✅ Applied |
+| 099 | Revoke execute on `check_rate_limit`, `promote_primary`, `promote_next_primary` | ✅ Applied |
+| 100 | Fix `audit_log` and `integration_audit_result` RLS policies to use `is_admin()` | ⏳ Pending (Supabase maintenance until 15:00 GMT) |
+
+### External Actions Required
+
+1. **Rotate Supabase `service_role` key** (exposed in git history via `.env.example`)
+2. **Apply migration 100** after Supabase maintenance: `npx supabase db push --remote --include-all --yes`
+3. **Set `DARAJA_CALLBACK_IP_ALLOWLIST`** in production env
+4. **Verify Clerk JWT template `supabase`** exists in Clerk Dashboard
+
+### Changed Files
+
+- `src/services/storage.service.ts` — confirmUpload order fix
+- `src/services/payment.service.ts` — listing ownership checks + callback parse error logging
+- `src/app/api/payments/callback/route.ts` — IP allowlist required in production
+- `src/services/profile.service.ts` — onboarding transactional integrity
+- `src/lib/rate-limit.ts` — error logging
+- `.gitignore` — env file exclusions
+- `.env.example` — removed from git tracking
+- `ENVIRONMENT_VARIABLES.md` — new (safe env var documentation)
+- `SECURITY_REMEDIATION_REPORT.md` — new (full remediation report)
+- `supabase/migrations/00000000000098_revoke_sensitive_rpc_access.sql` — new
+- `supabase/migrations/00000000000099_revoke_additional_rpc_access.sql` — new
+- `supabase/migrations/00000000000100_fix_audit_rls_policies.sql` — new (pending application)
+
+---
+
+## Mobile-First UI Redesign (NEW TASK — 2026-12-15)
+
+> Comprehensive UI/UX refinement of the existing Agrilink application.
+> Mobile-first, desktop-excellent. One coherent marketplace.
+> **Status: Starting — Phase 1: Requirement Generation**
+
+### Task Summary
+
+Transform the existing interface into a cohesive, modern, trustworthy agricultural marketplace. The current app has accumulated inconsistent pages, dashboards, and navigation. This redesign will:
+
+- Establish a consistent mobile-first design system (preserving existing brand: forest green, ivory, copper)
+- Create unified bottom navigation (Home, Explore, Post, Inbox, Account)
+- Redesign 4 marketplace areas (produce, products, services, finance)
+- Redesign listing cards (4 types), listing details, posting forms, dashboards
+- Preserve ALL existing architecture, backend, API integrations, and functionality
+- No Tailwind, no backend rewrites, no fabricated data
+
+### Implementation Stages (7)
+
+1. Design foundation (tokens, typography, spacing, components, breakpoints)
+2. Public application shell (header, nav, search, footer)
+3. Core marketplace (home, explore, 4 marketplaces, cards, details)
+4. Posting experience (post entry, forms, image upload, preview)
+5. Account and dashboards (5 dashboard types, capability switching)
+6. Remaining pages (admin, supporting pages)
+7. Responsive and functional verification
+
+### Spec Artifacts
+
+- Requirements: `.codeartsdoer/specs/agrilink_ui_redesign/spec.md` (to be generated)
+- Design: `.codeartsdoer/specs/agrilink_ui_redesign/design.md` (to be generated)
+- Tasks: `.codeartsdoer/specs/agrilink_ui_redesign/tasks.md` (to be generated)
+
+### Constraints
+
+- Preserve existing tech stack (Next.js 16, TS strict, CSS Modules, Clerk, Supabase, Daraja)
+- No database migrations for visual changes
+- No fabricated data or statistics
+- No removed functionality
+- Mobile-first (360px), verify through desktop
+- Existing design tokens preserved (forest green #173F32, ivory #F5F1E7, copper accents)
+

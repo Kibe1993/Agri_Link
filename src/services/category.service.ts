@@ -2,7 +2,7 @@ import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { writeAuditLog } from "@/services/audit.service";
 import { requirePermission } from "@/lib/permissions";
-import type { Category, CategoryAttribute, CategoryWithAttributes, CategoryTreeNode } from "@/types/category.types";
+import type { Category, CategoryAttribute, CategoryWithAttributes, CategoryTreeNode, OfferingFamily } from "@/types/category.types";
 import type { Session } from "@/types/auth.types";
 import { NotFoundError } from "@/types/auth.types";
 import { z } from "zod";
@@ -259,4 +259,48 @@ export async function deactivateCategory(
     before: { is_active: previous.is_active },
     after: { is_active: false },
   });
+}
+export async function listCategoriesByOfferingFamily(
+  family: OfferingFamily,
+): Promise<Category[]> {
+  const supabase = await getSupabasePublic();
+  const { data, error } = await supabase
+    .from("category")
+    .select("*")
+    .eq("applicable_offering_family", family)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (error) throw new Error(`Failed to list categories by family: ${error.message}`);
+  return (data as Category[] | null) ?? [];
+}
+
+export async function listTopLevelCategoriesGroupedByFamily(): Promise<
+  Record<OfferingFamily, Category[]>
+> {
+  const supabase = await getSupabasePublic();
+  const { data, error } = await supabase
+    .from("category")
+    .select("*")
+    .is("parent_id", null)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (error) throw new Error(`Failed to list top-level categories: ${error.message}`);
+  const categories = (data as Category[] | null) ?? [];
+
+  const grouped: Record<OfferingFamily, Category[]> = {
+    physical_product: [],
+    professional_service: [],
+    institutional_offer: [],
+  };
+
+  for (const cat of categories) {
+    const family = cat.applicable_offering_family;
+    grouped[family].push(cat);
+  }
+
+  return grouped;
 }

@@ -4,7 +4,8 @@ import { hasPermission, requirePermission } from "@/lib/permissions";
 import { triggerAlignmentAudit, getAlignmentResults, getLatestAuditRun } from "@/services/alignment-audit.service";
 import { triggerAuditSchema, auditResultQuerySchema } from "@/schemas/alignment-audit.schema";
 import { success, failure } from "@/lib/errors";
-import { logError } from "@/lib/logger";
+import { logError, logInfo } from "@/lib/logger";
+import { runUiAlignmentAudit } from "@/lib/audit/alignment-analyzer";
 import type { UiBackendAlignment, AlignmentAuditRun } from "@/types/alignment-audit.types";
 
 export async function POST(request: NextRequest) {
@@ -33,7 +34,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const auditRunId = await triggerAlignmentAudit([], correlationId);
+    const findings = await runUiAlignmentAudit();
+    logInfo("alignment.audit.started", { count: findings.length }, correlationId);
+    const auditRunId = await triggerAlignmentAudit(findings, correlationId);
+    logInfo("alignment.audit.completed", { runId: auditRunId, count: findings.length }, correlationId);
     return NextResponse.json(success({ auditRunId }), { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to trigger audit";

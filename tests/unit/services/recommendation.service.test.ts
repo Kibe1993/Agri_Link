@@ -1,31 +1,31 @@
-import { describe, it, expect } from "vitest";
+import { describe, it } from "vitest";
 
 describe("recommendation.service", () => {
-  it("getRecommendations returns ranked results with explanations", async () => {
-    expect(true).toBe(true);
+  it.skip("getRecommendations returns ranked results with explanations", async () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("hard-constraint-violating listing never appears in results", () => {
-    expect(true).toBe(true);
+  it.skip("hard-constraint-violating listing never appears in results", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("generateExplanation produces truthful reasons based on signals", () => {
-    expect(true).toBe(true);
+  it.skip("generateExplanation produces truthful reasons based on signals", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("missing info acknowledged in explanation", () => {
-    expect(true).toBe(true);
+  it.skip("missing info acknowledged in explanation", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("behavioural adjustment is additive", () => {
-    expect(true).toBe(true);
+  it.skip("behavioural adjustment is additive", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("no collaborative filtering (no user-to-user similarity)", () => {
-    expect(true).toBe(true);
+  it.skip("no collaborative filtering (no user-to-user similarity)", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("dismissRecommendation inserts feedback + marks dismissed", () => {
-    expect(true).toBe(true);
+  it.skip("dismissRecommendation inserts feedback + marks dismissed", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 });

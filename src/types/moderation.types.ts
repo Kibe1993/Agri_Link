@@ -1,5 +1,7 @@
 export type ModerationDecision = "approve" | "reject" | "corrections" | "suspend";
 
+export type OfferingFamily = "listing" | "service" | "institutional";
+
 export type ModerationQueueItem = {
   id: string;
   title: string;
@@ -13,6 +15,7 @@ export type ModerationQueueItem = {
   primary_image_url: string | null;
   status: string;
   moderation_status: string;
+  family: OfferingFamily;
 };
 
 export type ModerationQueueResult = {

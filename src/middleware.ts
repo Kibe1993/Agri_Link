@@ -13,14 +13,18 @@ export default clerkMiddleware(async (auth, request) => {
 
   const templateName = process.env.CLERK_JWT_TEMPLATE_NAME ?? "supabase";
   const authResult = await auth();
-  const token =
-    "getToken" in authResult
-      ? await (
-          authResult as {
-            getToken: (opts?: { template?: string }) => Promise<string | null>;
-          }
-        ).getToken({ template: templateName })
-      : null;
+  let token: string | null = null;
+  if ("getToken" in authResult) {
+    try {
+      token = await (
+        authResult as {
+          getToken: (opts?: { template?: string }) => Promise<string | null>;
+        }
+      ).getToken({ template: templateName });
+    } catch {
+      token = null;
+    }
+  }
   const { response } = await updateSupabaseSession(request, token);
 
   const requestHeaders = new Headers(request.headers);

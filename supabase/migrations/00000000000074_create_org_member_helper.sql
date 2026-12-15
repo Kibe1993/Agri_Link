@@ -1,0 +1,7 @@
+-- Placeholder migration 74.
+-- The current_profile_is_org_member helper function was originally planned here
+-- but it references the organisation_member table which is created in migration 75.
+-- PostgreSQL validates table references at function creation time for SECURITY DEFINER
+-- functions, so the function must be created AFTER the tables exist.
+-- The helper function is now created in migration 75, after the tables and before RLS.
+-- This migration is kept as a no-op to preserve the migration numbering.

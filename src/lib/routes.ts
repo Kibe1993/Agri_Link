@@ -37,6 +37,10 @@ export const routes = {
   BUYER_DISCOVERY: "/dashboard/buyer/discovery",
   BUYER_SAVED_SEARCHES: "/dashboard/buyer/saved-searches",
 
+  SUPPLIER_DASHBOARD: "/dashboard/supplier",
+  PROFESSIONAL_DASHBOARD: "/dashboard/professional",
+  INSTITUTION_DASHBOARD: "/dashboard/institution",
+
   ADMIN: "/admin",
   ADMIN_USERS: "/admin/users",
   ADMIN_LISTINGS: "/admin/listings",
@@ -96,4 +100,32 @@ export function isProtectedRoute(pathname: string): boolean {
 
 export function isAdminRoute(pathname: string): boolean {
   return ADMIN_ROUTES.some((route) => pathname.startsWith(route));
+}
+import type { Capability } from "@/types/auth.types";
+
+export function getDashboardRoute(capabilities: Capability[]): string {
+  if (capabilities.length === 0) return routes.BUYER_DASHBOARD;
+
+  if (
+    capabilities.includes("institution_representative") ||
+    capabilities.includes("organisation_administrator")
+  ) {
+    return routes.INSTITUTION_DASHBOARD;
+  }
+  if (capabilities.includes("service_provider")) {
+    return routes.PROFESSIONAL_DASHBOARD;
+  }
+  if (capabilities.includes("supplier")) {
+    return routes.SUPPLIER_DASHBOARD;
+  }
+  if (
+    capabilities.includes("individual_seller") ||
+    capabilities.includes("business_seller")
+  ) {
+    return routes.SELLER_DASHBOARD;
+  }
+  if (capabilities.includes("buyer")) {
+    return routes.BUYER_DASHBOARD;
+  }
+  return routes.BUYER_DASHBOARD;
 }

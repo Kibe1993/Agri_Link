@@ -26,7 +26,6 @@ export async function getDiscoveryFeed(
 ): Promise<DiscoveryFeedResult> {
   const env = getEnv();
   const supabase = await getSupabaseServiceRole();
-  const _ = env.DISCOVERY_FEED_FRESHNESS_DAYS;
 
   const offset = (page - 1) * pageSize;
 
@@ -34,6 +33,7 @@ export async function getDiscoveryFeed(
     p_buyer_profile_id: buyerProfileId,
     p_limit: pageSize,
     p_offset: offset,
+    p_freshness_days: env.DISCOVERY_FEED_FRESHNESS_DAYS,
   });
 
   if (error) {

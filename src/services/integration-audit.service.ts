@@ -1,5 +1,6 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { logInfo, logError } from "@/lib/logger";
+import type { Database } from "@/types/database.types";
 import type {
   IntegrationAuditResult,
   IntegrationAuditSummary,
@@ -35,7 +36,7 @@ export async function triggerIntegrationAudit(
   const rows = results.map((r) => ({
     persona: r.persona,
     workflow_name: r.workflowName,
-    workflow_steps: r.workflowSteps as unknown[],
+    workflow_steps: r.workflowSteps as unknown as Database["public"]["Tables"]["integration_audit_result"]["Insert"]["workflow_steps"],
     pass_status: r.passStatus,
     failure_point: r.failurePoint ?? null,
     failure_reason: r.failureReason ?? null,

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/profile.schema";
 import type { County } from "@/types/auth.types";
+import { getDashboardRoute } from "@/lib/routes";
 import styles from "./onboarding-form.module.css";
 
 type OnboardingPageProps = {
@@ -24,6 +25,8 @@ const CAPABILITY_OPTIONS: Array<{ value: OnboardingInput["capabilities"][number]
   { value: "individual_seller", label: "Individual seller" },
   { value: "business_seller", label: "Business seller" },
   { value: "service_provider", label: "Service provider" },
+  { value: "supplier", label: "Supplier" },
+  { value: "institution_representative", label: "Institution representative" },
 ];
 
 export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
@@ -59,7 +62,7 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
         const body = await response.json();
         throw new Error(body.message ?? "Onboarding failed");
       }
-      router.push("/dashboard/seller");
+      router.push(getDashboardRoute(values.capabilities));
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Onboarding failed");
     }

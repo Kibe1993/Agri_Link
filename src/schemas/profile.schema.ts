@@ -6,6 +6,9 @@ export const capabilitySchema = z.enum([
   "individual_seller",
   "business_seller",
   "service_provider",
+  "supplier",
+  "institution_representative",
+  "organisation_administrator",
 ]);
 
 export const onboardingSchema = z.object({

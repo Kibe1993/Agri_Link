@@ -15,6 +15,7 @@ function getClientIp(request: NextRequest): string {
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
   const allowlist = process.env.DARAJA_CALLBACK_IP_ALLOWLIST;
+  const isProduction = process.env.DARAJA_ENVIRONMENT === "production";
 
   if (allowlist) {
     const allowedIps = allowlist.split(",").map((ip) => ip.trim());
@@ -22,6 +23,9 @@ export async function POST(request: NextRequest) {
       console.error("payment.callback.ip_rejected", { ip: clientIp });
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+  } else if (isProduction) {
+    console.error("payment.callback.no_ip_allowlist_in_production", { ip: clientIp });
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   } else {
     console.warn("payment.callback.no_ip_allowlist", { ip: clientIp });
   }

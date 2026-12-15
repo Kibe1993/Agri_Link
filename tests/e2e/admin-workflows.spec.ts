@@ -44,4 +44,34 @@ test.describe("Admin Workflows — end-to-end verification", () => {
     test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
     throw new Error("Not implemented");
   });
+
+  test("workflow 9: organisation management → suspend → reactivate", async ({ page }) => {
+    test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
+    throw new Error("Not implemented");
+  });
+
+  test("workflow 10: verification review → approve/reject/corrections lifecycle", async ({ page }) => {
+    test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
+    throw new Error("Not implemented");
+  });
+
+  test("workflow 11: service offering moderation → approve/reject/suspend", async ({ page }) => {
+    test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
+    throw new Error("Not implemented");
+  });
+
+  test("workflow 12: institutional offering moderation → approve/reject/suspend", async ({ page }) => {
+    test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
+    throw new Error("Not implemented");
+  });
+
+  test("workflow 13: marketplace analytics dashboard → verify all entity stats", async ({ page }) => {
+    test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
+    throw new Error("Not implemented");
+  });
+
+  test("workflow 14: moderation queue family filters → listings/services/institutional", async ({ page }) => {
+    test.skip(true, "E2E skeleton — implement with Clerk test users and local Supabase");
+    throw new Error("Not implemented");
+  });
 });

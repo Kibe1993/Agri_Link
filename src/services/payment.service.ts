@@ -8,6 +8,7 @@ import type { Payment, PaymentPurpose, PricingConfig, InitiatePaymentInput, Init
 import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { getListingById } from "@/services/listing.service";
 import { createHash, randomUUID } from "crypto";
 
 type PaymentInsert = Database["public"]["Tables"]["payment"]["Insert"];
@@ -81,6 +82,8 @@ export async function initiatePayment(
     accountRef = input.listing_id.slice(0, 12);
     desc = "Listing fee";
 
+    await getListingById(session, input.listing_id);
+
     const { data: existing } = await supabase
       .from("payment")
       .select("id")
@@ -101,6 +104,8 @@ export async function initiatePayment(
     amount = await calculateFee("featured_upgrade");
     accountRef = input.featured_listing_id.slice(0, 12);
     desc = "Featured upgrade";
+
+    await getListingById(session, input.featured_listing_id);
   } else if (input.business_package) {
     purpose = "business_subscription";
     amount = await calculateFee("business_subscription", { package: input.business_package });
@@ -113,6 +118,8 @@ export async function initiatePayment(
     amount = await calculateFee("renewal");
     accountRef = input.renewal_listing_id.slice(0, 12);
     desc = "Listing renewal";
+
+    await getListingById(session, input.renewal_listing_id);
   } else {
     throw new AuthorizationError("Invalid payment request", 422);
   }
@@ -130,9 +137,9 @@ export async function initiatePayment(
     currency: "KES",
     status: "initiated",
     payment_purpose: purpose,
-    metadata,
+    metadata: metadata as unknown as PaymentInsert["metadata"],
     idempotency_key: idempotencyKey,
-    pricing_snapshot: pricingSnapshot,
+    pricing_snapshot: pricingSnapshot as unknown as PaymentInsert["pricing_snapshot"],
     phone,
     payment_provider: "mpesa_daraja",
   };
@@ -193,7 +200,7 @@ async function logCallbackEvent(params: {
     payment_id: params.paymentId,
     provider_checkout_id: params.checkoutRequestId,
     payload_hash: params.payloadHash,
-    raw_payload: params.rawPayload as Record<string, unknown>,
+    raw_payload: params.rawPayload as unknown as CallbackEventInsert["raw_payload"],
     verified: params.verified,
     result_code: params.resultCode,
     result_desc: params.resultDesc,
@@ -259,7 +266,10 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
   let parsed: ParsedDarajaCallback;
   try {
     parsed = parseDarajaCallback(rawPayload);
-  } catch {
+  } catch (error) {
+    console.error("payment.callback.parse_failed", {
+      error: error instanceof Error ? error.message : "unknown",
+    });
     return;
   }
 

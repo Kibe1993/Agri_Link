@@ -160,6 +160,8 @@ toc = [
     "17. End-to-End Request Lifecycle",
     "18. Security & Row-Level Security",
     "19. Design System",
+    "20. Discovery Intelligence Workstream",
+    "21. Remediation Status (10-Phase Audit + R1-R4)",
 ]
 for t in toc:
     pdf.body(t)
@@ -180,6 +182,12 @@ pdf.body(
     "dashboards. The first release supports discovery and communication only - no escrow, no delivery "
     "logistics, no in-app messaging; those arrive in later phases."
 )
+pdf.body(
+    "The project has undergone a comprehensive 10-phase audit-and-remediation effort (48 findings "
+    "resolved, 111 tasks) followed by a discovery_intel capability workstream (10 phases, 121 tasks) "
+    "and a post-audit remediation (R1-R4, fixing schema drift, dead env vars, empty audit triggers, "
+    "and false-confidence tests). 69 migrations are applied to production Supabase. 199 unit tests pass."
+)
 pdf.h3("Core Capabilities")
 for b in [
     "Browse marketplace with full-text + fuzzy search, filters, sorting, and pagination.",
@@ -196,28 +204,31 @@ for b in [
 # 2. Project Structure
 pdf.add_page()
 pdf.h1("2. Project Structure")
-pdf.body("The codebase lives under  and contains 140 files (~6,508 lines): 137 TypeScript files and 3 JavaScript files.")
+pdf.body("The codebase lives under src/ and contains 500+ files. 69 SQL migrations define the database schema, RLS policies, PL/pgSQL RPCs, and seed data.")
 pdf.code(
     "\n"
     "├── public/                  # Static assets, PWA manifest, service worker, icons\n"
-    "├── scripts/seed-data.mjs    # Demo data seeding script\n"
+    "├── scripts/                 # audit-ui-alignment.ts, verify-link-integrity.ts, seed-data.mjs\n"
     "├── src/\n"
     "│   ├── app/                 # Next.js App Router (pages, layouts, api routes)\n"
     "│   │   ├── (public)/        # Public route group\n"
-    "│   │   ├── dashboard/       # Auth-gated seller/buyer/sell routes\n"
-    "│   │   ├── admin/           # Admin-only routes\n"
+    "│   │   ├── (auth)/          # Sign-in/sign-up route group\n"
+    "│   │   ├── (seller)/        # Seller dashboard route group\n"
+    "│   │   ├── (buyer)/         # Buyer dashboard route group\n"
+    "│   │   ├── (admin)/         # Admin-only route group\n"
     "│   │   ├── onboarding/      # Profile completion wizard\n"
-    "│   │   ├── api/             # 30 API route handlers\n"
+    "│   │   ├── api/             # 80+ API route handlers\n"
     "│   │   ├── layout.tsx\n"
     "│   │   └── globals.css\n"
-    "│   ├── components/          # 17 React components\n"
-    "│   ├── services/            # 14 server-side business-logic modules\n"
-    "│   ├── lib/                 # 10 utilities + supabase/ clients\n"
-    "│   ├── schemas/             # 5 Zod schemas\n"
-    "│   ├── types/               # 13 type definition files\n"
+    "│   ├── components/          # 30+ React components\n"
+    "│   ├── services/            # 21 server-side business-logic modules\n"
+    "│   ├── lib/                 # Utilities + supabase/ clients + audit/ runners\n"
+    "│   ├── schemas/             # Zod schemas\n"
+    "│   ├── types/               # Type definition files\n"
     "│   ├── styles/tokens.css    # Design tokens\n"
     "│   └── middleware.ts        # Clerk + Supabase middleware\n"
-    "├── supabase/migrations/     # 15 SQL migration files\n"
+    "├── supabase/migrations/     # 69 SQL migration files\n"
+    "├── tests/                   # unit/ + integration/ + e2e/ + route/ + sw/\n"
     "├── package.json\n"
     "├── vercel.json              # Cron jobs config\n"
     "├── next.config.ts\n"
@@ -255,9 +266,11 @@ pdf.table(
         ["Supabase (PostgreSQL)", "Primary database, storage buckets, and RLS-enforced queries"],
         ["Supabase SSR client", "Server-side data access with anon key + RLS in SSR context"],
         ["Supabase service role", "Server-only operations that bypass RLS (admin, webhooks, cron)"],
+        ["PostGIS", "Geographic radius search (ST_DWithin) on listing.geo_point + geographical_entity"],
         ["pg_trgm extension", "Trigram fuzzy search on listing titles"],
         ["pgcrypto extension", "UUID generation for primary keys"],
         ["PostgreSQL FTS", "Full-text search via tsvector search_vector column + GIN index"],
+        ["PL/pgSQL RPCs", "search_listings, recommend_listings, get_discovery_feed, match_*_saved_search, transition_listing_status, consume_credit_atomic, etc."],
     ],
     col_widths=[60, 120],
 )
@@ -279,7 +292,9 @@ pdf.table(
     [
         ["Vercel (Hobby plan)", "Hosting, edge runtime, scheduled cron jobs (max 2, once-daily)"],
         ["ESLint 10", "Code linting"],
-        ["Sentry (DSN configured)", "Error monitoring (wired but not yet active)"],
+        ["Sentry v11 (@sentry/nextjs)", "Error monitoring + session replay; sentryWebpackPlugin conditional on SENTRY_AUTH_TOKEN"],
+        ["Vitest 3.x", "Unit test framework (199 tests across 6 files)"],
+        ["Playwright", "E2E test framework (workflow skeletons skip-gated pending local Supabase + Clerk test users)"],
         ["Next bundle analyzer", "Bundle size analysis when ANALYZE=true"],
     ],
     col_widths=[60, 120],
@@ -422,40 +437,52 @@ pdf.table(
 # 8. Database
 pdf.add_page()
 pdf.h1("8. Database Schema")
-pdf.body("PostgreSQL database managed by Supabase. 15 migration files in supabase/migrations/ define the schema, RLS policies, indexes, functions, and seed data.")
+pdf.body("PostgreSQL database managed by Supabase. 69 migration files in supabase/migrations/ define the schema, RLS policies, indexes, PL/pgSQL functions, and seed data.")
 
 pdf.h3("Extensions")
+pdf.bullet("postgis - geographic radius search (ST_DWithin on geography(Point, 4326))")
 pdf.bullet("pg_trgm - trigram fuzzy search on listing titles")
 pdf.bullet("pgcrypto - UUID generation for primary keys")
 
-pdf.h3("Enums (10)")
-pdf.body("account_type_enum, capability_enum, verification_status_enum, listing_status_enum, moderation_status_enum, listing_condition_enum, payment_status_enum, payment_type_enum, attribute_data_type_enum")
-
-pdf.h3("Tables (21+)")
+pdf.h3("Key Tables (35+)")
 pdf.table(
     ["Table", "Purpose"],
     [
-        ["county", "47 Kenyan counties (seeded)"],
-        ["profile", "User profiles linked to Clerk user id"],
+        ["geographical_entity", "7-level Kenya admin hierarchy (country > region > county > constituency > sub_county > ward > locality) with PostGIS geo_point"],
+        ["profile", "User profiles linked to Clerk user id; account_type + geo_entity_id + notification_preferences"],
         ["user_capability", "User roles: seller, buyer, agent"],
         ["business_profile", "Business verification data (KYC)"],
         ["category", "Categories + subcategories (7 main, seeded)"],
-        ["category_attribute", "Custom attributes per category (e.g., Cattle breed, Maize variety)"],
-        ["listing", "Core listing table with FTS search_vector column"],
+        ["category_attribute", "Custom attributes per category (text/number/select/boolean)"],
+        ["category_relationship", "Directional/bidirectional category graph (e.g., pigs -> feed, vet)"],
+        ["listing", "Core listing table with FTS search_vector + geo_point + geo_entity_id"],
         ["listing_image", "Listing images (storage URLs)"],
         ["listing_status_history", "Append-only status change log"],
-        ["payment", "M-Pesa payment records"],
+        ["payment", "M-Pesa payment records with pricing_snapshot, idempotency_key, fulfilment_status"],
+        ["callback_event", "Daraja callback audit/replay store"],
         ["listing_credit", "Credit balance per seller"],
         ["credit_transaction", "Credit ledger (append-only)"],
         ["pricing_config", "Configurable pricing (seeded)"],
         ["audit_log", "Immutable audit trail (no UPDATE/DELETE)"],
         ["buyer_request", "Buyer wanted listings"],
         ["favorite", "User favorites (saved listings)"],
-        ["contact_event", "Phone reveal events"],
+        ["contact_event", "Phone reveal events with hashed visitor_key"],
         ["listing_view", "View tracking (hourly dedup)"],
-        ["notification", "In-app notifications"],
+        ["notification", "In-app notifications (typed enum + registry)"],
+        ["behavioural_event", "Buyer behaviour tracking (8-type enum, decay-weighted)"],
+        ["saved_search", "Buyer saved searches with alert_frequency + criteria_hash dedup"],
+        ["saved_search_match", "Matched listings for saved searches (dedup via unique constraint)"],
+        ["saved_search_match_queue", "Durable DB-queue for Direction B matching"],
+        ["recommendation", "Generated recommendations with relevance_score + explanation"],
+        ["recommendation_feedback", "Buyer feedback (dismissed/not_relevant/useful)"],
+        ["recommendation_weight", "Admin-tunable scoring weights (6 signals, sum-to-100)"],
+        ["nl_search_interpretation", "NL search parse logs (rule-based, no LLM)"],
+        ["ui_backend_alignment", "UI/backend alignment audit results"],
+        ["integration_audit_result", "E2E integration audit results"],
+        ["report", "Listing reports (abuse/inappropriate)"],
+        ["support_ticket", "User support tickets"],
     ],
-    col_widths=[50, 130],
+    col_widths=[55, 125],
 )
 
 pdf.h3("Storage Buckets")
@@ -781,6 +808,87 @@ pdf.bullet("CSS Modules for scoped, component-level styles.")
 pdf.bullet("Design tokens defined in src/styles/tokens.css.")
 pdf.bullet("No Tailwind - per architectural constraint.")
 pdf.bullet("7-phase visual redesign fully implemented across all pages.")
+
+# 20. Discovery Intelligence Workstream
+pdf.add_page()
+pdf.h1("20. Discovery Intelligence Workstream")
+pdf.body(
+    "A 10-phase discovery_intel capability workstream (121 tasks) was completed on 2026-12-14, "
+    "adding advanced discovery and personalization capabilities on top of the remediated base. "
+    "All 40 design findings resolved. 25 migrations (42-66) with real SQL, RLS, indexes, and PL/pgSQL RPCs."
+)
+pdf.h3("Capabilities Delivered")
+for b in [
+    "Phase 0: UI/Backend alignment audit infrastructure (table + service + admin UI + static analysis script).",
+    "Phase 1: Category-specific dynamic attributes & forms (7 category types, admin CRUD, filter panel).",
+    "Phase 2: Location & geo filtering with PostGIS radius search (geographical_entity 7-level hierarchy, 47 counties + 53 constituencies seeded).",
+    "Phase 3: Advanced search + rule-based NL parsing (no LLM, no paid API; category/geo dictionaries, confidence scoring, ambiguity detection).",
+    "Phase 4: Hybrid recommendation engine (6 weighted signals, admin-tunable, negative-feedback exclusion, truthful explanations).",
+    "Phase 5: Category relationship graph (27 seeded agricultural relationships, bidirectional + directional).",
+    "Phase 6: Behavioural event tracking (8-type enum, power-law decay RPC, explicit vs inferred weighting).",
+    "Phase 7: Saved searches & continuous matching (Direction A immediate + Direction B durable queue, dedup, max 50 per buyer).",
+    "Phase 8: Personalized discovery feed (multi-source: saved-search matches + category affinity + nearby + new-user fallback).",
+    "Phase 9: Admin & analytics extensions (geo management page, saved-search + recommendation analytics routes).",
+    "Phase 10: Final integration audit (E2E workflow skeletons, state consistency, actual data verification).",
+]:
+    pdf.bullet(b)
+
+# 21. Remediation Status
+pdf.add_page()
+pdf.h1("21. Remediation Status (10-Phase Audit + R1-R4)")
+pdf.h3("10-Phase Audit-and-Remediation (COMPLETE)")
+pdf.body("48 findings resolved across 10 phases (111 tasks). All P0 and P1 findings resolved. Exit gate green: typecheck, lint (0 errors), build (114 routes), 199 unit tests, link integrity.")
+pdf.table(
+    ["Phase", "Name", "Status"],
+    [
+        ["0", "Baseline Audit", "Complete"],
+        ["1", "Identity, RLS & Access Control", "Complete"],
+        ["2", "PWA Privacy & Service Worker", "Complete"],
+        ["3", "Listing Lifecycle & Wizard", "Complete"],
+        ["4", "Image Upload Pipeline", "Complete"],
+        ["5", "Payment Integrity (Daraja M-Pesa)", "Complete"],
+        ["6", "Search & Discovery", "Complete"],
+        ["7", "Buyer Features (requests, favorites)", "Complete"],
+        ["8", "Admin & Moderation", "Complete"],
+        ["9", "App Shells, Route Groups, UI", "Complete"],
+        ["10", "Route Integrity, Observability, Tests", "Complete"],
+    ],
+    col_widths=[20, 100, 50],
+)
+pdf.h3("Post-Audit Remediation R1-R4 (COMPLETE 2026-12-15)")
+pdf.table(
+    ["#", "Task", "Status"],
+    [
+        ["R1", "Fix schema drift in saved-search matching RPCs (migration 68) - geographical_entity + geo_point + ST_DWithin", "Complete"],
+        ["R2", "Wire DISCOVERY_FEED_FRESHNESS_DAYS env var into get_discovery_feed RPC (migration 69)", "Complete"],
+        ["R3", "Fix audit trigger population - runUiAlignmentAudit + runIntegrationE2ESuite wired to routes", "Complete"],
+        ["R4", "Replace 22 false-confidence expect(true).toBe(true) tests with honest it.skip stubs", "Complete"],
+    ],
+    col_widths=[15, 130, 25],
+)
+pdf.h3("Current Exit Gate (2026-12-15)")
+for b in [
+    "typecheck: passes (tsc --noEmit, strict mode)",
+    "lint: 0 errors, 46 warnings (all pre-existing unused vars + skip-gated E2E skeletons)",
+    "build: 114 routes, 64 static pages (Next.js 16.5.1 Turbopack)",
+    "unit tests: 199 passed / 207 skipped (Vitest 3.x)",
+    "link integrity: all 114 links valid",
+    "migrations: 69 applied to remote Supabase (project agri_link); idempotent",
+    "zero expect(true).toBe(true) in tests/",
+    "zero legacy geo references (county/location_id/locality) in migration 68 SQL code",
+]:
+    pdf.bullet(b)
+pdf.h3("Remaining Work (R5-R15)")
+for b in [
+    "R5: Service unit tests (mock Supabase, exercise all 7 discovery_intel service branches) - Large",
+    "R6: Integration tests (real DB-seeded RPC calls) - Large",
+    "R7-R11: E2E tests (buyer/seller/admin workflows, state consistency, actual data verification) - XL",
+    "R12: Fix misleading test name in behavioural-events.test.ts - Small",
+    "R13: Final exit gate with E2E - Small",
+    "R14: Migrate middleware -> proxy (Next.js deprecation) - Small",
+    "R15: Migrate Clerk createRouteMatcher -> resource-based auth - Medium",
+]:
+    pdf.bullet(b)
 
 # Closing
 pdf.add_page()

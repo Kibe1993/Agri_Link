@@ -1,5 +1,6 @@
 import { getSupabasePublic } from "@/lib/supabase/public";
 import type { ListingSummary, PaginationMeta, SearchResult, SortOption, ListingDetail } from "@/types/search.types";
+import type { Database, Json } from "@/types/database.types";
 
 export class SearchError extends Error {
   constructor(message: string, public override readonly cause?: unknown) {
@@ -26,6 +27,7 @@ type SearchParams = {
   originLat?: number;
   originLng?: number;
   preferences?: { preferred_county?: string };
+  isSupplier?: boolean;
 };
 
 type SearchListingsRpcResult = {
@@ -139,20 +141,20 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
   const pageSize = Math.min(50, Math.max(1, params.pageSize ?? 20));
 
   const { data, error } = await supabase.rpc("search_listings", {
-    p_query: params.q ?? null,
-    p_category_id: params.category ?? null,
-    p_subcategory_id: params.subcategory ?? null,
-    p_county: params.county ?? null,
-    p_locality: params.locality ?? null,
-    p_min_price: params.minPrice ?? null,
-    p_max_price: params.maxPrice ?? null,
-    p_seller_type: params.sellerType ?? null,
-    p_condition: params.condition ?? null,
+    p_query: params.q ?? undefined,
+    p_category_id: params.category ?? undefined,
+    p_subcategory_id: params.subcategory ?? undefined,
+    p_county: params.county ?? undefined,
+    p_locality: params.locality ?? undefined,
+    p_min_price: params.minPrice ?? undefined,
+    p_max_price: params.maxPrice ?? undefined,
+    p_seller_type: params.sellerType ?? undefined,
+    p_condition: params.condition ?? undefined,
     p_sort: params.sort ?? "recent",
     p_page: page,
     p_page_size: pageSize,
-    p_attributes: params.attributes ?? null,
-    p_radius_km: params.radiusKm ?? null,
+    p_attributes: params.attributes as unknown as Json,
+    p_radius_km: params.radiusKm ?? undefined,
     p_origin: params.originLat != null && params.originLng != null
       ? `POINT(${params.originLng} ${params.originLat})`
       : null,
@@ -164,10 +166,19 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
   }
 
   const result = data as SearchListingsRpcResult;
-  const total = result.total ?? 0;
+
+  let rows = result.results;
+  let total = result.total ?? 0;
+
+  if (params.isSupplier) {
+    const supplierIds = await getSupplierProfileIds(rows.map((r) => r.seller_profile_id));
+    rows = rows.filter((r) => supplierIds.has(r.seller_profile_id));
+    total = rows.length;
+  }
+
   const totalPages = Math.ceil(total / pageSize);
 
-  const results: ListingSummary[] = result.results.map((row) => ({
+  const results: ListingSummary[] = rows.map((row) => ({
     id: row.id,
     slug: row.slug,
     title: row.title,
@@ -189,6 +200,75 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
 
   const pagination: PaginationMeta = { total, page, pageSize, totalPages };
   return { results, pagination };
+}
+
+async function getSupplierProfileIds(profileIds: string[]): Promise<Set<string>> {
+  if (profileIds.length === 0) return new Set();
+  const supabase = await getSupabasePublic();
+  const { data } = await supabase
+    .from("user_capability")
+    .select("profile_id")
+    .in("profile_id", profileIds)
+    .eq("capability", "supplier");
+  return new Set((data ?? []).map((r) => r.profile_id));
+}
+
+export async function listSuppliers(limit = 20): Promise<Array<{
+  profile_id: string;
+  business_name: string;
+  business_logo_url: string | null;
+  verification_status: string;
+  county_name: string | null;
+  product_count: number;
+}>> {
+  const supabase = await getSupabasePublic();
+  const { data: capabilities } = await supabase
+    .from("user_capability")
+    .select("profile_id")
+    .eq("capability", "supplier")
+    .limit(limit);
+
+  if (!capabilities || capabilities.length === 0) return [];
+
+  const profileIds = capabilities.map((c) => c.profile_id);
+
+  const { data: businesses } = await supabase
+    .from("business_profile")
+    .select("profile_id, business_name, business_logo_url, verification_status")
+    .in("profile_id", profileIds);
+
+  if (!businesses) return [];
+
+  const now = new Date().toISOString();
+  const results: Array<{
+    profile_id: string;
+    business_name: string;
+    business_logo_url: string | null;
+    verification_status: string;
+    county_name: string | null;
+    product_count: number;
+  }> = [];
+
+  for (const biz of businesses) {
+    const { count } = await supabase
+      .from("listing")
+      .select("id", { count: "exact", head: true })
+      .eq("seller_profile_id", biz.profile_id)
+      .eq("status", "active")
+      .eq("moderation_status", "approved")
+      .or(`expires_at.is.null,expires_at.gt.${now}`);
+
+    results.push({
+      profile_id: biz.profile_id,
+      business_name: biz.business_name,
+      business_logo_url: biz.business_logo_url,
+      verification_status: biz.verification_status,
+      county_name: null,
+      product_count: count ?? 0,
+    });
+  }
+
+  return results.filter((r) => r.product_count > 0).sort((a, b) => b.product_count - a.product_count);
 }
 
 export async function getListingBySlug(slug: string): Promise<ListingDetail | null> {
@@ -238,6 +318,116 @@ export async function getRecentInCategory(categoryId: string, excludeId: string,
   return mapToListingSummaries(data as unknown[]);
 }
 
+export type ServiceOfferingSearchResult = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  price: number | null;
+  pricing_model: string;
+  created_at: string;
+  category_id: string | null;
+  category_name: string | null;
+  category_slug: string | null;
+  provider_profile_id: string | null;
+};
+
+export type ServiceOfferingSearchParams = {
+  q?: string;
+  category?: string;
+  county?: string;
+  pricingModel?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export async function searchServiceOfferings(
+  params: ServiceOfferingSearchParams,
+): Promise<{ results: ServiceOfferingSearchResult[]; total: number }> {
+  const supabase = await getSupabasePublic();
+  const { data, error } = await supabase.rpc("search_service_offerings", {
+    p_query: params.q ?? null,
+    p_category_id: params.category ?? null,
+    p_county_id: params.county ?? null,
+    p_pricing_model: params.pricingModel ?? null,
+    p_min_price: params.minPrice ?? null,
+    p_max_price: params.maxPrice ?? null,
+    p_sort: params.sort ?? "recent",
+    p_limit: params.limit ?? 20,
+    p_offset: params.offset ?? 0,
+  } as unknown as Database["public"]["Functions"]["search_service_offerings"]["Args"]);
+
+  if (error) throw new SearchError(`Service search failed: ${error.message}`);
+  const response = data as { data: ServiceOfferingSearchResult[]; total: number } | null;
+  return {
+    results: response?.data ?? [],
+    total: response?.total ?? 0,
+  };
+}
+
+export type InstitutionalOfferingSearchResult = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  offering_type: string;
+  loan_amount_min: number | null;
+  loan_amount_max: number | null;
+  interest_rate_min: number | null;
+  interest_rate_max: number | null;
+  application_method: string;
+  external_application_url: string | null;
+  created_at: string;
+  category_id: string | null;
+  category_name: string | null;
+  category_slug: string | null;
+  organisation_id: string;
+  organisation_name: string;
+  verification_status: string;
+};
+
+export type InstitutionalOfferingSearchParams = {
+  q?: string;
+  category?: string;
+  institutionType?: string;
+  offeringType?: string;
+  minLoanAmount?: number;
+  maxLoanAmount?: number;
+  county?: string;
+  sort?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export async function searchInstitutionalOfferings(
+  params: InstitutionalOfferingSearchParams,
+): Promise<{ results: InstitutionalOfferingSearchResult[]; total: number }> {
+  const supabase = await getSupabasePublic();
+  const { data, error } = await supabase.rpc("search_institutional_offerings", {
+    p_query: params.q ?? null,
+    p_category_id: params.category ?? null,
+    p_institution_type: params.institutionType ?? null,
+    p_offering_type: params.offeringType ?? null,
+    p_min_loan_amount: params.minLoanAmount ?? null,
+    p_max_loan_amount: params.maxLoanAmount ?? null,
+    p_county_id: params.county ?? null,
+    p_sort: params.sort ?? "recent",
+    p_limit: params.limit ?? 20,
+    p_offset: params.offset ?? 0,
+  } as unknown as Database["public"]["Functions"]["search_institutional_offerings"]["Args"]);
+
+  if (error) throw new SearchError(`Institutional search failed: ${error.message}`);
+  const response = data as { data: InstitutionalOfferingSearchResult[]; total: number } | null;
+  return {
+    results: response?.data ?? [],
+    total: response?.total ?? 0,
+  };
+}
+
+
 export async function getRecentListings(limit = 8): Promise<ListingSummary[]> {
   const result = await searchListings({ pageSize: limit, sort: "recent" });
   return result.results;
@@ -258,3 +448,4 @@ export async function getSellerListings(sellerProfileId: string, limit = 20): Pr
   if (!data) return [];
   return mapToListingSummaries(data as unknown[]);
 }
+

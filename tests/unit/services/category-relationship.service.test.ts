@@ -1,19 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe, it } from "vitest";
 
 describe("category-relationship.service", () => {
-  it("getRelatedCategories returns active relationships", () => {
-    expect(true).toBe(true);
+  it.skip("getRelatedCategories returns active relationships", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("bidirectional relationships returned from both directions", () => {
-    expect(true).toBe(true);
+  it.skip("bidirectional relationships returned from both directions", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("directional relationships returned only from source", () => {
-    expect(true).toBe(true);
+  it.skip("directional relationships returned only from source", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 
-  it("inactive relationships excluded", () => {
-    expect(true).toBe(true);
+  it.skip("inactive relationships excluded", () => {
+    /* skipped: requires mocked Supabase client — see R5 */
   });
 });

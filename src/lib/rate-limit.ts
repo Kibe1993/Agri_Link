@@ -21,6 +21,11 @@ export async function checkRateLimit(
   });
 
   if (error || !data) {
+    console.error("rate_limit.check_failed", {
+      identifier,
+      endpoint,
+      error: error?.message ?? "no data returned",
+    });
     return { allowed: true, remaining: max };
   }
 

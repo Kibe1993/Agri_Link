@@ -9,7 +9,11 @@ import {
 } from "@/services/integration-audit.service";
 import { triggerIntegrationAuditSchema, auditResultQuerySchema } from "@/schemas/integration-audit.schema";
 import { success, failure } from "@/lib/errors";
-import { logError } from "@/lib/logger";
+import { logError, logInfo } from "@/lib/logger";
+import {
+  runIntegrationE2ESuite,
+  IntegrationAuditPreconditionError,
+} from "@/lib/audit/integration-e2e-runner";
 import type { IntegrationAuditResult, IntegrationAuditRun, IntegrationAuditSummary } from "@/types/integration-audit.types";
 
 export async function POST(request: NextRequest) {
@@ -38,9 +42,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const auditRunId = await triggerIntegrationAudit([], correlationId);
+    const results = await runIntegrationE2ESuite();
+    logInfo("integration.audit.started", { count: results.length }, correlationId);
+    const auditRunId = await triggerIntegrationAudit(results, correlationId);
+    logInfo("integration.audit.completed", { runId: auditRunId, count: results.length }, correlationId);
     return NextResponse.json(success({ auditRunId }), { status: 200 });
   } catch (error) {
+    if (error instanceof IntegrationAuditPreconditionError) {
+      logError("integration.audit.preconditions_unmet", { error: error.message }, correlationId);
+      return NextResponse.json(failure("audit.preconditions_unmet", error.message), { status: 500 });
+    }
     const message = error instanceof Error ? error.message : "Failed to trigger audit";
     logError("integration.audit.route_failed", { error: message }, correlationId);
     return NextResponse.json(failure("internal.error", message), { status: 500 });
