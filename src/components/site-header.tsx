@@ -8,8 +8,16 @@ import { useRouter } from "next/navigation";
 import { MobileNav } from "./mobile-nav";
 import { SearchField } from "./ui/search-field";
 import { Button } from "./ui/button";
+import { ListingTypeSelector, type ListingType } from "./posting/listing-type-selector";
 import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
+
+const POST_ROUTES: Record<ListingType, string> = {
+  produce: "/dashboard/sell?type=produce",
+  products: "/dashboard/sell?type=products",
+  services: "/dashboard/professional/services",
+  institutional: "/dashboard/institution/offerings",
+};
 
 type NavLink = { href: string; label: string };
 
@@ -27,6 +35,7 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [searchMode, setSearchMode] = useState<"keyword" | "natural-language">("keyword");
+  const [selectorOpen, setSelectorOpen] = useState(false);
   const { isSignedIn } = useAuth();
   const router = useRouter();
 
@@ -34,6 +43,11 @@ export function SiteHeader() {
     if (searchValue.trim()) {
       router.push(`${routes.MARKETPLACE}?q=${encodeURIComponent(searchValue.trim())}`);
     }
+  }
+
+  function handleListingTypeSelect(type: ListingType) {
+    setSelectorOpen(false);
+    router.push(POST_ROUTES[type]);
   }
 
   return (
@@ -87,7 +101,12 @@ export function SiteHeader() {
                 </Button>
               </>
             )}
-            <Button as="link" href={routes.SELLER_SELL} variant="primary" size="sm">
+            <Button
+              as="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setSelectorOpen(true)}
+            >
               Post
             </Button>
             <button
@@ -116,6 +135,11 @@ export function SiteHeader() {
       </div>
 
       <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} links={NAV_LINKS} />
+      <ListingTypeSelector
+        open={selectorOpen}
+        onClose={() => setSelectorOpen(false)}
+        onSelect={handleListingTypeSelect}
+      />
     </header>
   );
 }

@@ -1,12 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Home, Compass, Plus, Inbox, User, LogIn, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { routes } from "@/lib/routes";
+import { ListingTypeSelector, type ListingType } from "@/components/posting/listing-type-selector";
 import styles from "./bottom-nav.module.css";
+
+const POST_ROUTES: Record<ListingType, string> = {
+  produce: "/dashboard/sell?type=produce",
+  products: "/dashboard/sell?type=products",
+  services: "/dashboard/professional/services",
+  institutional: "/dashboard/institution/offerings",
+};
 
 type Destination = {
   label: string;
@@ -23,13 +32,15 @@ function isActive(pathname: string, href: string): boolean {
 export function BottomNav() {
   const { isSignedIn } = useAuth();
   const pathname = usePathname() ?? "/";
+  const router = useRouter();
+  const [selectorOpen, setSelectorOpen] = useState(false);
 
-  const leftDestinations: Destination[] = [
+  const left_destinations: Destination[] = [
     { label: "Home", href: routes.HOME, icon: Home, variant: "default" },
     { label: "Explore", href: routes.EXPLORE, icon: Compass, variant: "default" },
   ];
 
-  const rightDestinations: Destination[] = isSignedIn
+  const right_destinations: Destination[] = isSignedIn
     ? [
         { label: "Inbox", href: "/dashboard/buyer/notifications", icon: Inbox, variant: "default" },
         { label: "Account", href: "/dashboard/buyer", icon: User, variant: "default" },
@@ -39,25 +50,37 @@ export function BottomNav() {
         { label: "Sign up", href: routes.SIGN_UP, icon: UserPlus, variant: "default" },
       ];
 
+  function handleSelect(type: ListingType) {
+    setSelectorOpen(false);
+    router.push(POST_ROUTES[type]);
+  }
+
   return (
     <nav className={styles.nav} aria-label="Mobile primary">
       <div className={styles.bar}>
-        {leftDestinations.map((dest) => (
+        {left_destinations.map((dest) => (
           <NavDestination key={dest.href} destination={dest} active={isActive(pathname, dest.href)} />
         ))}
 
-        <Link
-          href={routes.SELLER_SELL}
+        <button
+          type="button"
           className={styles.prominentButton}
           aria-label="Post a new listing"
+          onClick={() => setSelectorOpen(true)}
         >
           <Plus className={styles.prominentIcon} aria-hidden="true" />
-        </Link>
+        </button>
 
-        {rightDestinations.map((dest) => (
+        {right_destinations.map((dest) => (
           <NavDestination key={dest.href} destination={dest} active={isActive(pathname, dest.href)} />
         ))}
       </div>
+
+      <ListingTypeSelector
+        open={selectorOpen}
+        onClose={() => setSelectorOpen(false)}
+        onSelect={handleSelect}
+      />
     </nav>
   );
 }

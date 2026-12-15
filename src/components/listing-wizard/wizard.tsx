@@ -7,11 +7,16 @@ import type { County } from "@/types/auth.types";
 import type { Listing } from "@/types/listing.types";
 import { CategoryAttributeForm } from "@/components/category-attribute-form";
 import { ImageUploader } from "@/components/image-uploader";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import type { ListingType } from "@/components/posting/listing-type-selector";
+import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import styles from "./wizard.module.css";
 
 type WizardProps = {
   categoryTree: CategoryTreeNode[];
   counties: County[];
+  listingType?: ListingType;
 };
 
 type FormData = {
@@ -26,15 +31,15 @@ type FormData = {
   location_id: string;
   attributes: Record<string, unknown>;
   contact_preferences: { telephone: boolean; whatsapp: boolean };
+  type_specific: Record<string, string>;
 };
 
 const STEPS = [
   "Category",
   "Details",
-  "Images",
   "Pricing",
   "Location",
-  "Contact",
+  "Images",
   "Preview",
 ] as const;
 
@@ -50,9 +55,10 @@ const EMPTY_FORM: FormData = {
   location_id: "",
   attributes: {},
   contact_preferences: { telephone: true, whatsapp: true },
+  type_specific: {},
 };
 
-export function ListingWizard({ categoryTree, counties }: WizardProps) {
+export function ListingWizard({ categoryTree, counties, listingType = "produce" }: WizardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
@@ -88,6 +94,7 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
           location_id: l.location_id ?? "",
           attributes: l.attributes as Record<string, unknown>,
           contact_preferences: (l.contact_preferences as { telephone: boolean; whatsapp: boolean }) ?? { telephone: true, whatsapp: true },
+          type_specific: (l.attributes as Record<string, unknown>)?.type_specific as Record<string, string> ?? {},
         });
       })
       .catch(() => { /* draft not found, start fresh */ });
@@ -118,7 +125,7 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
         quantity_unit: form.quantity_unit || null,
         condition: form.condition,
         location_id: form.location_id || null,
-        attributes: form.attributes,
+        attributes: { ...form.attributes, type_specific: form.type_specific },
         contact_preferences: form.contact_preferences,
       };
 
@@ -166,10 +173,10 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
       case 1:
         if (!form.title || form.title.length < 3) errs.push("Title must be at least 3 characters");
         break;
-      case 3:
+      case 2:
         if (!form.price || parseFloat(form.price) <= 0) errs.push("Price must be positive");
         break;
-      case 4:
+      case 3:
         if (!form.location_id) errs.push("Please select your county");
         break;
     }
@@ -273,32 +280,34 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
             updateField={updateField}
             categoryAttributes={categoryAttributes}
             selectedCategoryName={selectedCategory?.name ?? ""}
+            listingType={listingType}
           />
         )}
-        {step === 2 && listingId && (
-          <ImageUploader listingId={listingId} />
-        )}
-        {step === 2 && !listingId && (
-          <p className={styles.hint}>Save the draft first to upload images.</p>
-        )}
-        {step === 3 && (
+        {step === 2 && (
           <PricingStep form={form} updateField={updateField} />
         )}
-        {step === 4 && (
+        {step === 3 && (
           <LocationStep
             counties={counties}
             selectedId={form.location_id}
             onSelect={(id) => updateField("location_id", id)}
+            contactPreferences={form.contact_preferences}
+            onContactChange={(prefs) => updateField("contact_preferences", prefs)}
           />
+        )}
+        {step === 4 && listingId && (
+          <ImageUploader listingId={listingId} />
+        )}
+        {step === 4 && !listingId && (
+          <p className={styles.hint}>Save the draft first to upload images.</p>
         )}
         {step === 5 && (
-          <ContactStep
-            preferences={form.contact_preferences}
-            onChange={(prefs) => updateField("contact_preferences", prefs)}
+          <PreviewStep
+            form={form}
+            categoryName={selectedCategory?.name ?? ""}
+            counties={counties}
+            listingType={listingType}
           />
-        )}
-        {step === 6 && (
-          <PreviewStep form={form} categoryName={selectedCategory?.name ?? ""} counties={counties} />
         )}
       </div>
 
@@ -313,22 +322,28 @@ export function ListingWizard({ categoryTree, counties }: WizardProps) {
 
       <div className={styles.actions}>
         {step > 0 && (
-          <button type="button" className={styles.secondaryButton} onClick={prevStep}>
+          <Button variant="ghost" size="md" onClick={prevStep}>
             Back
-          </button>
+          </Button>
         )}
         {step < STEPS.length - 1 ? (
-          <button type="button" className={styles.primaryButton} onClick={nextStep} disabled={saving}>
-            {saving ? "Saving…" : "Continue"}
-          </button>
+          <Button variant="primary" size="md" onClick={nextStep} disabled={saving} loading={saving}>
+            Continue
+          </Button>
         ) : (
-          <button type="button" className={styles.primaryButton} onClick={submitListing} disabled={saving || publishing}>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={submitListing}
+            disabled={saving || publishing}
+            loading={publishing}
+          >
             {publishing
               ? paymentStatus === "pending" ? "Check your phone for the M-Pesa prompt…"
               : paymentStatus === "timeout" ? "Payment timed out"
               : "Processing…"
               : "Confirm and pay"}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -397,22 +412,94 @@ function CategoryStep({ categoryTree, selectedId, onSelect }: CategoryStepProps)
   );
 }
 
+type TypeSpecificFieldConfig = {
+  key: string;
+  label: string;
+  type: "text" | "date" | "select";
+  required?: boolean;
+  hint?: string;
+  options?: string[];
+};
+
+const TYPE_FIELDS: Record<ListingType, TypeSpecificFieldConfig[]> = {
+  produce: [
+    { key: "harvest_date", label: "Harvest date", type: "date", hint: "When was this produce harvested?" },
+    { key: "organic_certification", label: "Organic certification", type: "select", options: ["None", "Organic", "In conversion", "Certified organic"] },
+  ],
+  products: [
+    { key: "brand", label: "Brand", type: "text" },
+    { key: "model", label: "Model", type: "text" },
+    { key: "warranty", label: "Warranty", type: "text", hint: "e.g. 12 months, 2 years" },
+  ],
+  services: [
+    { key: "pricing_model", label: "Pricing model", type: "select", options: ["Fixed", "Hourly", "Per day", "Per project", "Negotiable"] },
+    { key: "service_area", label: "Service area", type: "text", hint: "Counties or regions you serve" },
+    { key: "availability_schedule", label: "Availability", type: "text", hint: "e.g. Mon-Fri 8am-5pm" },
+  ],
+  institutional: [
+    { key: "offering_type", label: "Offering type", type: "select", options: ["Loan", "Savings", "Insurance", "Grant", "Credit"] },
+    { key: "amount_range", label: "Amount range (KES)", type: "text", hint: "e.g. 10,000 - 500,000" },
+    { key: "interest_rate", label: "Interest rate", type: "text", hint: "e.g. 12% p.a." },
+    { key: "application_method", label: "Application method", type: "select", options: ["Online", "In-person", "Phone", "Mixed"] },
+  ],
+};
+
+type TypeSpecificFieldsProps = {
+  listingType: ListingType;
+  values: Record<string, string>;
+  onChange: (values: Record<string, string>) => void;
+};
+
+function TypeSpecificFields({ listingType, values, onChange }: TypeSpecificFieldsProps) {
+  const fields = TYPE_FIELDS[listingType];
+  if (fields.length === 0) return null;
+
+  return (
+    <fieldset className={styles.fieldset}>
+      <legend className={styles.legend}>Type-specific details</legend>
+      {fields.map((field) => (
+        <FormField key={field.key} label={field.label} required={field.required} hint={field.hint}>
+          {field.type === "select" ? (
+            <select
+              className={styles.select}
+              value={values[field.key] ?? ""}
+              onChange={(e) => onChange({ ...values, [field.key]: e.target.value })}
+            >
+              <option value="" disabled>Select...</option>
+              {field.options?.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className={styles.input}
+              type={field.type}
+              value={values[field.key] ?? ""}
+              onChange={(e) => onChange({ ...values, [field.key]: e.target.value })}
+            />
+          )}
+        </FormField>
+      ))}
+    </fieldset>
+  );
+}
+
 type DetailsStepProps = {
   form: FormData;
   updateField: <K extends keyof FormData>(key: K, value: FormData[K]) => void;
   categoryAttributes: CategoryAttribute[];
   selectedCategoryName: string;
+  listingType: ListingType;
 };
 
-function DetailsStep({ form, updateField, categoryAttributes, selectedCategoryName }: DetailsStepProps) {
+function DetailsStep({ form, updateField, categoryAttributes, selectedCategoryName, listingType }: DetailsStepProps) {
   return (
     <div className={styles.stepContent}>
       <h2 className={styles.stepTitle}>Product details</h2>
       {selectedCategoryName && (
         <p className={styles.hint}>Category: {selectedCategoryName}</p>
       )}
-      <label className={styles.field}>
-        <span className={styles.label}>Title</span>
+      <FormField label="Title" required>
         <input
           className={styles.input}
           type="text"
@@ -420,9 +507,8 @@ function DetailsStep({ form, updateField, categoryAttributes, selectedCategoryNa
           onChange={(e) => updateField("title", e.target.value)}
           placeholder="e.g. Grade A Maize, 90kg bags"
         />
-      </label>
-      <label className={styles.field}>
-        <span className={styles.label}>Description</span>
+      </FormField>
+      <FormField label="Description">
         <textarea
           className={styles.textarea}
           rows={4}
@@ -430,9 +516,8 @@ function DetailsStep({ form, updateField, categoryAttributes, selectedCategoryNa
           onChange={(e) => updateField("description", e.target.value)}
           placeholder="Describe your product — quality, origin, availability..."
         />
-      </label>
-      <label className={styles.field}>
-        <span className={styles.label}>Condition</span>
+      </FormField>
+      <FormField label="Condition">
         <select
           className={styles.select}
           value={form.condition}
@@ -443,7 +528,12 @@ function DetailsStep({ form, updateField, categoryAttributes, selectedCategoryNa
           <option value="used">Used</option>
           <option value="refurbished">Refurbished</option>
         </select>
-      </label>
+      </FormField>
+      <TypeSpecificFields
+        listingType={listingType}
+        values={form.type_specific}
+        onChange={(values) => updateField("type_specific", values)}
+      />
       {categoryAttributes.length > 0 && (
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>Category-specific attributes</legend>
@@ -523,12 +613,14 @@ type LocationStepProps = {
   counties: County[];
   selectedId: string;
   onSelect: (id: string) => void;
+  contactPreferences: { telephone: boolean; whatsapp: boolean };
+  onContactChange: (prefs: { telephone: boolean; whatsapp: boolean }) => void;
 };
 
-function LocationStep({ counties, selectedId, onSelect }: LocationStepProps) {
+function LocationStep({ counties, selectedId, onSelect, contactPreferences, onContactChange }: LocationStepProps) {
   return (
     <div className={styles.stepContent}>
-      <h2 className={styles.stepTitle}>Location</h2>
+      <h2 className={styles.stepTitle}>Location & contact</h2>
       <label className={styles.field}>
         <span className={styles.label}>County</span>
         <select
@@ -542,36 +634,26 @@ function LocationStep({ counties, selectedId, onSelect }: LocationStepProps) {
           ))}
         </select>
       </label>
-    </div>
-  );
-}
-
-type ContactStepProps = {
-  preferences: { telephone: boolean; whatsapp: boolean };
-  onChange: (prefs: { telephone: boolean; whatsapp: boolean }) => void;
-};
-
-function ContactStep({ preferences, onChange }: ContactStepProps) {
-  return (
-    <div className={styles.stepContent}>
-      <h2 className={styles.stepTitle}>Contact preferences</h2>
-      <p className={styles.hint}>Choose how buyers can contact you.</p>
-      <label className={styles.checkboxLabel}>
-        <input
-          type="checkbox"
-          checked={preferences.telephone}
-          onChange={(e) => onChange({ ...preferences, telephone: e.target.checked })}
-        />
-        <span>Allow phone calls</span>
-      </label>
-      <label className={styles.checkboxLabel}>
-        <input
-          type="checkbox"
-          checked={preferences.whatsapp}
-          onChange={(e) => onChange({ ...preferences, whatsapp: e.target.checked })}
-        />
-        <span>Allow WhatsApp messages</span>
-      </label>
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>Contact preferences</legend>
+        <p className={styles.hint}>Choose how buyers can contact you.</p>
+        <label className={styles.checkboxLabel}>
+          <input
+            type="checkbox"
+            checked={contactPreferences.telephone}
+            onChange={(e) => onContactChange({ ...contactPreferences, telephone: e.target.checked })}
+          />
+          <span>Allow phone calls</span>
+        </label>
+        <label className={styles.checkboxLabel}>
+          <input
+            type="checkbox"
+            checked={contactPreferences.whatsapp}
+            onChange={(e) => onContactChange({ ...contactPreferences, whatsapp: e.target.checked })}
+          />
+          <span>Allow WhatsApp messages</span>
+        </label>
+      </fieldset>
     </div>
   );
 }
@@ -580,13 +662,41 @@ type PreviewStepProps = {
   form: FormData;
   categoryName: string;
   counties: County[];
+  listingType: ListingType;
 };
 
-function PreviewStep({ form, categoryName, counties }: PreviewStepProps) {
+function PreviewStep({ form, categoryName, counties, listingType }: PreviewStepProps) {
   const county = counties.find((c) => c.id === form.location_id);
+
+  const previewListing: DispatchableListing = {
+    id: "preview",
+    slug: "preview",
+    title: form.title || "Untitled listing",
+    price: parseFloat(form.price) || 0,
+    price_unit: form.price_unit || null,
+    category_id: form.category_id,
+    category_name: categoryName,
+    category_slug: "",
+    county_name: county?.name ?? null,
+    locality: null,
+    seller_type: "individual_seller",
+    seller_profile_id: "",
+    is_featured: false,
+    primary_image_url: null,
+    condition: form.condition,
+    created_at: new Date().toISOString(),
+    card_type: listingType,
+    verification_status: "unverified",
+    quantity_available: form.quantity_available ? parseFloat(form.quantity_available) : null,
+    quantity_unit: form.quantity_unit || null,
+  } as DispatchableListing;
+
   return (
     <div className={styles.stepContent}>
       <h2 className={styles.stepTitle}>Preview</h2>
+      <div className={styles.previewCardWrapper}>
+        <ListingCardDispatcher listing={previewListing} />
+      </div>
       <div className={styles.previewCard}>
         <h3 className={styles.previewTitle}>{form.title || "Untitled listing"}</h3>
         <p className={styles.previewCategory}>{categoryName}</p>
