@@ -95,6 +95,8 @@ export function CapabilitySwitcher({ capabilities, activeCapability }: Capabilit
       const lastIndex = capabilities.length - 1;
       setFocusIndex(lastIndex);
       itemRefs.current[lastIndex]?.focus();
+    } else if (event.key === "Tab") {
+      handleClose();
     }
   }
 

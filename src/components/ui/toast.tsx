@@ -55,7 +55,7 @@ export function ToastContainer({ toasts, dismissToast }: { toasts: ToastItem[]; 
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div className={styles.container} role="region" aria-label="Notifications">
+    <div className={styles.container} role="region" aria-label="Notifications" aria-live="polite" aria-atomic="true">
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={dismissToast} />
       ))}

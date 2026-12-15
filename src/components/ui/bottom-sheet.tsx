@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useFocusTrap } from "@/components/ui/use-focus-trap";
 import styles from "./bottom-sheet.module.css";
 
 type BottomSheetProps = {
@@ -12,6 +13,11 @@ type BottomSheetProps = {
 };
 
 export function BottomSheet({ open, onClose, title, children, maxHeight }: BottomSheetProps) {
+  const sheetRef = useRef<HTMLElement>(null);
+  const titleId = "bottom-sheet-title";
+
+  useFocusTrap(sheetRef, open);
+
   useEffect(() => {
     if (!open) return;
     const handleEscape = (event: KeyboardEvent) => {
@@ -34,16 +40,17 @@ export function BottomSheet({ open, onClose, title, children, maxHeight }: Botto
   return (
     <div className={styles.overlay} onClick={onClose}>
       <aside
+        ref={sheetRef}
         className={styles.sheet}
         style={bodyStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
       >
         <div className={styles.dragHandle} aria-hidden="true" />
         <header className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
+          <h2 id={titleId} className={styles.title}>{title}</h2>
         </header>
         <div className={styles.body}>{children}</div>
       </aside>

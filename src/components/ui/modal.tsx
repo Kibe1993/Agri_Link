@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useFocusTrap } from "@/components/ui/use-focus-trap";
 import styles from "./modal.module.css";
 
 type ModalProps = {
@@ -13,6 +14,11 @@ type ModalProps = {
 };
 
 export function Modal({ open, onClose, title, children, footer }: ModalProps) {
+  const modalRef = useRef<HTMLDivElement>(null);
+  const titleId = "modal-title";
+
+  useFocusTrap(modalRef, open);
+
   useEffect(() => {
     if (!open) return;
     const handleEscape = (event: KeyboardEvent) => {
@@ -31,14 +37,15 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div
+        ref={modalRef}
         className={styles.modal}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
       >
         <header className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
+          <h2 id={titleId} className={styles.title}>{title}</h2>
           <button
             type="button"
             className={styles.closeButton}
