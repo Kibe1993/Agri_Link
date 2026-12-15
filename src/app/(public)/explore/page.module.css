@@ -1,0 +1,100 @@
+.page {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--container-pad);
+}
+
+.areasGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+}
+
+.areaCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.areaCard:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-leaf);
+}
+
+.areaIconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-sage);
+  color: var(--color-primary);
+}
+
+.areaIcon {
+  width: 28px;
+  height: 28px;
+}
+
+.areaName {
+  font-family: var(--font-heading);
+  font-size: var(--text-section-heading);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.areaDescription {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.areaCount {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.categoriesSection {
+  margin-top: var(--space-8);
+}
+
+.categoriesTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-section-heading);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: var(--space-4);
+}
+
+.categoriesGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .areasGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .areasGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -1,5 +1,6 @@
 export const routes = {
   HOME: "/",
+  EXPLORE: "/explore",
   MARKETPLACE: "/marketplace",
   LISTINGS: "/listings",
   LISTING_DETAIL: (slug: string) => `/listings/${slug}`,
@@ -63,6 +64,7 @@ export const routes = {
 
 export const PUBLIC_ROUTES = [
   "/",
+  "/explore",
   "/marketplace",
   "/listings",
   "/sellers",

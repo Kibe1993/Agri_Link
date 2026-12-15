@@ -1,0 +1,10 @@
+.main {
+  flex: 1;
+  padding-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding-bottom: var(--bottom-nav-height);
+  }
+}

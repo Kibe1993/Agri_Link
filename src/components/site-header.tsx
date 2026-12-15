@@ -2,27 +2,44 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Search, Leaf, Sparkles, Type } from "lucide-react";
+import { Menu, Leaf, Inbox, User } from "lucide-react";
 import { useAuth, UserButton } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
 import { MobileNav } from "./mobile-nav";
-import { NLSearchInput } from "./nl-search-input";
+import { SearchField } from "./ui/search-field";
+import { Button } from "./ui/button";
+import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
 
-const NAV_LINKS = [
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/buyer-requests", label: "Buyer requests" },
-  { href: "/how-it-works", label: "How it works" },
+type NavLink = { href: string; label: string };
+
+const NAV_LINKS: NavLink[] = [
+  { href: routes.EXPLORE, label: "Explore" },
+  { href: routes.MARKETPLACE, label: "Produce" },
+  { href: `${routes.MARKETPLACE}?family=products`, label: "Products" },
+  { href: "/services", label: "Services" },
+  { href: "/finance", label: "Finance" },
+  { href: routes.BUYER_REQUESTS, label: "Buyer requests" },
+  { href: routes.HOW_IT_WORKS, label: "How it works" },
 ];
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [nlMode, setNlMode] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const [searchMode, setSearchMode] = useState<"keyword" | "natural-language">("keyword");
   const { isSignedIn } = useAuth();
+  const router = useRouter();
+
+  function handleSearchSubmit() {
+    if (searchValue.trim()) {
+      router.push(`${routes.MARKETPLACE}?q=${encodeURIComponent(searchValue.trim())}`);
+    }
+  }
 
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} aria-label="Agrilink Kenya home">
+        <Link href={routes.HOME} className={styles.brand} aria-label="Agrilink Kenya home">
           <span className={styles.brandMark} aria-hidden="true">
             <Leaf className={styles.brandIcon} />
           </span>
@@ -38,45 +55,48 @@ export function SiteHeader() {
         </nav>
 
         <div className={styles.searchArea}>
-          <button
-            type="button"
-            className={styles.searchModeToggle}
-            aria-pressed={nlMode}
-            aria-label={nlMode ? "Switch to keyword search" : "Switch to natural language search"}
-            onClick={() => setNlMode((mode) => !mode)}
-          >
-            {nlMode ? (
-              <Type className={styles.toggleIcon} aria-hidden="true" />
-            ) : (
-              <Sparkles className={styles.toggleIcon} aria-hidden="true" />
-            )}
-            <span className={styles.toggleLabel}>{nlMode ? "Keyword" : "Describe"}</span>
-          </button>
-          {nlMode ? (
-            <NLSearchInput />
-          ) : (
-            <Link
-              href="/marketplace"
-              className={styles.searchButton}
-              aria-label="Search marketplace"
-            >
-              <Search className={styles.searchIcon} aria-hidden="true" />
-              <span className={styles.searchLabel}>Search</span>
-            </Link>
-          )}
+          <SearchField
+            value={searchValue}
+            onChange={setSearchValue}
+            onSubmit={handleSearchSubmit}
+            placeholder="Search maize, cattle, tractors, seeds..."
+            mode={searchMode}
+            onModeChange={setSearchMode}
+          />
         </div>
 
         <div className={styles.actions}>
           {isSignedIn ? (
-            <UserButton />
+            <>
+              <Link
+                href="/dashboard/buyer/notifications"
+                className={styles.iconLink}
+                aria-label="Inbox"
+              >
+                <Inbox className={styles.iconLinkIcon} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard/buyer"
+                className={styles.iconLink}
+                aria-label="Account"
+              >
+                <User className={styles.iconLinkIcon} aria-hidden="true" />
+              </Link>
+              <UserButton />
+            </>
           ) : (
-            <Link href="/sign-in" className={styles.signInLink}>
-              Sign in
-            </Link>
+            <>
+              <Link href={routes.SIGN_IN} className={styles.signInLink}>
+                Sign in
+              </Link>
+              <Button as="link" href={routes.SIGN_UP} variant="secondary" size="sm">
+                Sign up
+              </Button>
+            </>
           )}
-          <Link href="/dashboard/seller/listings/new" className={styles.sellButton}>
-            Sell on AgriLink
-          </Link>
+          <Button as="link" href={routes.SELLER_SELL} variant="primary" size="sm">
+            Post
+          </Button>
           <button
             type="button"
             className={styles.menuButton}

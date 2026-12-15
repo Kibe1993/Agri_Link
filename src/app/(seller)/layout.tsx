@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, ListPlus, PlusCircle, BarChart3, CreditCard, Coins, Bell } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
+import { BottomNav } from "@/components/shell/bottom-nav";
 import styles from "./layout.module.css";
 
 const navItems: NavItem[] = [
@@ -22,6 +23,7 @@ export default async function SellerLayout({ children }: { children: React.React
     <div className={styles.shell}>
       <DashboardNav items={navItems} heading="Seller dashboard" variant="seller" />
       <div className={styles.content}>{children}</div>
+      <BottomNav />
     </div>
   );
 }

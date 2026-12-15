@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, Briefcase, Mail, BadgeCheck, User } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
+import { BottomNav } from "@/components/shell/bottom-nav";
 import styles from "./layout.module.css";
 
 const navItems: NavItem[] = [
@@ -20,6 +21,7 @@ export default async function ProfessionalLayout({ children }: { children: React
     <div className={styles.shell}>
       <DashboardNav items={navItems} heading="Professional dashboard" variant="seller" />
       <div className={styles.content}>{children}</div>
+      <BottomNav />
     </div>
   );
 }

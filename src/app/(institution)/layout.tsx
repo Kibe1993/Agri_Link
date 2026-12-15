@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, Building2, Mail, BadgeCheck, Users, Settings } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
+import { BottomNav } from "@/components/shell/bottom-nav";
 import styles from "./layout.module.css";
 
 const navItems: NavItem[] = [
@@ -21,6 +22,7 @@ export default async function InstitutionLayout({ children }: { children: React.
     <div className={styles.shell}>
       <DashboardNav items={navItems} heading="Institution dashboard" variant="seller" />
       <div className={styles.content}>{children}</div>
+      <BottomNav />
     </div>
   );
 }

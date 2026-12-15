@@ -2,6 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag, GitBranch, Sliders, Globe, ClipboardCheck, ShieldCheck, Building2, BadgeCheck, Briefcase, Landmark, BarChart3 } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
+import { BottomNav } from "@/components/shell/bottom-nav";
 import styles from "./layout.module.css";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className={styles.shell}>
       <DashboardNav items={navItems} heading="Administration" variant="admin" />
       <div className={styles.content}>{children}</div>
+      <BottomNav />
     </div>
   );
 }
