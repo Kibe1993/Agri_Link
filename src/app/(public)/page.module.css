@@ -7,11 +7,11 @@
 .hero {
   display: grid;
   grid-template-columns: 1fr;
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-8) var(--container-pad);
   gap: var(--space-8);
-  width: 100%;
 }
 
 .heroContent {
@@ -171,6 +171,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-6);
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
   flex-wrap: wrap;
@@ -202,10 +203,10 @@
 
 /* === SECTIONS === */
 .section {
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-12) var(--container-pad);
-  width: 100%;
 }
 
 .sectionHeader {
@@ -357,6 +358,7 @@
 }
 
 .howItWorksInner {
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
 }
@@ -416,6 +418,7 @@
 }
 
 .ctaInner {
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
   background-color: var(--color-primary);

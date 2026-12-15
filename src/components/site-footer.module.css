@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
 }
@@ -103,6 +104,7 @@
 }
 
 .bottomBar {
+  width: var(--container-width);
   max-width: var(--container-max);
   margin: var(--space-10) auto 0;
   padding-top: var(--space-4);

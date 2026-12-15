@@ -63,8 +63,9 @@
   --breakpoint-desktop: 1024px;
   --breakpoint-wide: 1280px;
 
-  --container-max: 1240px;
+  --container-max: 1600px;
   --container-pad: 1.25rem;
+  --container-width: 100%;
 
   --transition-fast: 150ms ease-out;
   --transition-base: 220ms ease-out;
@@ -92,4 +93,9 @@
   --space-7: 1.75rem;
   --text-hero-mobile: 2.25rem;
   --header-height: 64px;
+}
+@media (min-width: 768px) {
+  :root {
+    --container-width: 80%;
+  }
 }

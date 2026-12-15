@@ -38,76 +38,83 @@ export function SiteHeader() {
 
   return (
     <header className={styles.header}>
-      <div className={styles.inner}>
-        <Link href={routes.HOME} className={styles.brand} aria-label="Agrilink Kenya home">
-          <span className={styles.brandMark} aria-hidden="true">
-            <Leaf className={styles.brandIcon} />
-          </span>
-          <span className={styles.brandName}>Agrilink</span>
-        </Link>
+      <div className={styles.topBar}>
+        <div className={styles.topInner}>
+          <Link href={routes.HOME} className={styles.brand} aria-label="Agrilink Kenya home">
+            <span className={styles.brandMark} aria-hidden="true">
+              <Leaf className={styles.brandIcon} />
+            </span>
+            <span className={styles.brandName}>Agrilink</span>
+          </Link>
 
-        <nav className={styles.desktopNav} aria-label="Primary">
-          {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className={styles.navLink}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+          <div className={styles.searchArea}>
+            <SearchField
+              value={searchValue}
+              onChange={setSearchValue}
+              onSubmit={handleSearchSubmit}
+              placeholder="Search maize, cattle, tractors, seeds..."
+              mode={searchMode}
+              onModeChange={setSearchMode}
+            />
+          </div>
 
-        <div className={styles.searchArea}>
-          <SearchField
-            value={searchValue}
-            onChange={setSearchValue}
-            onSubmit={handleSearchSubmit}
-            placeholder="Search maize, cattle, tractors, seeds..."
-            mode={searchMode}
-            onModeChange={setSearchMode}
-          />
-        </div>
-
-        <div className={styles.actions}>
-          {isSignedIn ? (
-            <>
-              <Link
-                href="/dashboard/buyer/notifications"
-                className={styles.iconLink}
-                aria-label="Inbox"
-              >
-                <Inbox className={styles.iconLinkIcon} aria-hidden="true" />
-              </Link>
-              <Link
-                href="/dashboard/buyer"
-                className={styles.iconLink}
-                aria-label="Account"
-              >
-                <User className={styles.iconLinkIcon} aria-hidden="true" />
-              </Link>
-              <UserButton />
-            </>
-          ) : (
-            <>
-              <Link href={routes.SIGN_IN} className={styles.signInLink}>
-                Sign in
-              </Link>
-              <Button as="link" href={routes.SIGN_UP} variant="secondary" size="sm">
-                Sign up
-              </Button>
-            </>
-          )}
-          <Button as="link" href={routes.SELLER_SELL} variant="primary" size="sm">
-            Post
-          </Button>
-          <button
-            type="button"
-            className={styles.menuButton}
-            aria-label="Open menu"
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((open) => !open)}
-          >
-            <Menu aria-hidden="true" />
-          </button>
+          <div className={styles.actions}>
+            {isSignedIn ? (
+              <>
+                <Link
+                  href="/dashboard/buyer/notifications"
+                  className={styles.iconLink}
+                  aria-label="Inbox"
+                >
+                  <Inbox className={styles.iconLinkIcon} aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/dashboard/buyer"
+                  className={styles.iconLink}
+                  aria-label="Account"
+                >
+                  <User className={styles.iconLinkIcon} aria-hidden="true" />
+                </Link>
+                <UserButton />
+              </>
+            ) : (
+              <>
+                <Link href={routes.SIGN_IN} className={styles.signInLink}>
+                  Sign in
+                </Link>
+                <Button as="link" href={routes.SIGN_UP} variant="secondary" size="sm">
+                  Sign up
+                </Button>
+              </>
+            )}
+            <Button as="link" href={routes.SELLER_SELL} variant="primary" size="sm">
+              Post
+            </Button>
+            <button
+              type="button"
+              className={styles.menuButton}
+              aria-label="Open menu"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((open) => !open)}
+            >
+              <Menu aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
+
+      <div className={styles.categoryBar}>
+        <div className={styles.categoryInner}>
+          <nav aria-label="Primary">
+            {NAV_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className={styles.navLink}>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </div>
+
       <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} links={NAV_LINKS} />
     </header>
   );
