@@ -19,7 +19,7 @@ export default async function ProfessionalLayout({ children }: { children: React
 
   return (
     <div className={styles.shell}>
-      <DashboardNav items={navItems} heading="Professional dashboard" variant="seller" />
+      <DashboardNav items={navItems} heading="Professional dashboard" variant="professional" />
       <div className={styles.content}>{children}</div>
       <BottomNav />
     </div>

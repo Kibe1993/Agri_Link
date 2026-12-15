@@ -20,7 +20,7 @@ export default async function InstitutionLayout({ children }: { children: React.
 
   return (
     <div className={styles.shell}>
-      <DashboardNav items={navItems} heading="Institution dashboard" variant="seller" />
+      <DashboardNav items={navItems} heading="Institution dashboard" variant="institution" />
       <div className={styles.content}>{children}</div>
       <BottomNav />
     </div>
