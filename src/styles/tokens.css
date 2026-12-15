@@ -18,6 +18,17 @@
   --color-warning: #D49A4A;
   --color-error: #C94F45;
 
+  --color-success-bg: #dcfce7;
+  --color-success-text: #166534;
+  --color-warning-bg: #fef3c7;
+  --color-warning-text: #92400e;
+  --color-error-bg: #fee2e2;
+  --color-error-text: #991b1b;
+  --color-info-bg: #dbeafe;
+  --color-info-text: #1e40af;
+  --color-neutral-bg: #f3f4f6;
+  --color-neutral-text: #6b7280;
+
   --space-0: 0;
   --space-1: 0.25rem;
   --space-2: 0.5rem;

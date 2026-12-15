@@ -53,7 +53,7 @@
 .submit {
   padding: 0.625rem 1.25rem;
   background: var(--color-primary, #173f32);
-  color: #ffffff;
+  color: var(--color-surface);
   border: none;
   border-radius: 0.5rem;
   font-size: 0.9375rem;

@@ -64,6 +64,6 @@
 
 .error {
   font-size: 0.75rem;
-  color: #dc2626;
+  color: var(--color-error);
   margin: 0;
 }

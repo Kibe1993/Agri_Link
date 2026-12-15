@@ -107,7 +107,7 @@
   margin-top: 0.75rem;
   padding: 0.375rem 0.75rem;
   background: var(--color-primary, #173f32);
-  color: #ffffff;
+  color: var(--color-surface);
   border: none;
   border-radius: 0.375rem;
   font-size: 0.8125rem;
