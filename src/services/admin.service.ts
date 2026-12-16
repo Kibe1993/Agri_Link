@@ -676,3 +676,220 @@ export async function getAdminUserDetail(userId: string): Promise<AdminUserDetai
     auditHistory: (auditResult.data as AuditLog[] | null) ?? [],
   };
 }
+export type AdminListingDetail = {
+  id: string;
+  title: string;
+  reference: string;
+  price: number;
+  status: string;
+  moderation_status: string;
+  description: string | null;
+  primary_image_url: string | null;
+  created_at: string;
+  expires_at: string | null;
+  seller_name: string | null;
+  seller_id: string | null;
+  category_name: string;
+  reports: Array<{
+    id: string;
+    reason: string;
+    status: string;
+    description: string;
+    created_at: string;
+  }>;
+  payments: Array<{
+    id: string;
+    amount: number;
+    status: string;
+    payment_purpose: string;
+    created_at: string;
+  }>;
+  statusHistory: Array<{
+    id: string;
+    from_status: string | null;
+    to_status: string;
+    reason: string | null;
+    created_at: string;
+  }>;
+  auditHistory: AuditLog[];
+};
+
+export async function getAdminListingDetail(listingId: string): Promise<AdminListingDetail | null> {
+  const supabase = await getSupabase();
+
+  const [listingResult, reportsResult, paymentsResult, historyResult, auditResult, imageResult] = await Promise.all([
+    supabase
+      .from("listing")
+      .select(
+        `
+        id,
+        title,
+        reference,
+        price,
+        status,
+        moderation_status,
+        description,
+        created_at,
+        expires_at,
+        seller:seller_profile_id ( full_name, id ),
+        category:category_id ( name )
+      `,
+      )
+      .eq("id", listingId)
+      .maybeSingle(),
+    supabase
+      .from("report")
+      .select("id, reason, status, description, created_at")
+      .eq("listing_id", listingId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("payment")
+      .select("id, amount, status, payment_purpose, created_at")
+      .eq("listing_id", listingId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("listing_status_history")
+      .select("id, from_status, to_status, reason, created_at")
+      .eq("listing_id", listingId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("audit_log")
+      .select("*")
+      .eq("entity_type", "listing")
+      .eq("entity_id", listingId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("listing_image")
+      .select("image_url")
+      .eq("listing_id", listingId)
+      .eq("is_primary", true)
+      .maybeSingle(),
+  ]);
+
+  if (!listingResult.data) return null;
+
+  const row = listingResult.data as Record<string, unknown>;
+  const seller = row.seller as { full_name: string | null; id: string } | null;
+  const category = row.category as { name: string } | null;
+  const image = imageResult.data as { image_url: string | null } | null;
+
+  return {
+    id: row.id as string,
+    title: row.title as string,
+    reference: row.reference as string,
+    price: Number(row.price),
+    status: row.status as string,
+    moderation_status: row.moderation_status as string,
+    description: row.description as string | null,
+    primary_image_url: image?.image_url ?? null,
+    created_at: row.created_at as string,
+    expires_at: row.expires_at as string | null,
+    seller_name: seller?.full_name ?? null,
+    seller_id: seller?.id ?? null,
+    category_name: category?.name ?? "",
+    reports: (reportsResult.data as AdminListingDetail["reports"] | null) ?? [],
+    payments: (paymentsResult.data as AdminListingDetail["payments"] | null) ?? [],
+    statusHistory: (historyResult.data as AdminListingDetail["statusHistory"] | null) ?? [],
+    auditHistory: (auditResult.data as AuditLog[] | null) ?? [],
+  };
+}
+export type AdminSubscription = {
+  id: string;
+  package: string;
+  status: string;
+  included_listings: number;
+  remaining_listings: number;
+  starts_at: string;
+  expires_at: string;
+  cancelled_at: string | null;
+  created_at: string;
+  profile_name: string | null;
+  organisation_name: string | null;
+};
+
+export type AdminCredit = {
+  id: string;
+  credits_purchased: number;
+  credits_remaining: number;
+  created_at: string;
+  profile_name: string | null;
+};
+
+export async function getAdminSubscriptions(limit = 50): Promise<AdminSubscription[]> {
+  const supabase = await getSupabase();
+  const { data } = await supabase
+    .from("subscription")
+    .select(
+      `
+      id,
+      package,
+      status,
+      included_listings,
+      remaining_listings,
+      starts_at,
+      expires_at,
+      cancelled_at,
+      created_at,
+      profile:profile_id ( full_name ),
+      organisation:organisation_id ( name )
+    `,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (!data) return [];
+
+  return (data as unknown[]).map((row) => {
+    const r = row as Record<string, unknown>;
+    const profile = r.profile as { full_name: string | null } | null;
+    const org = r.organisation as { name: string } | null;
+    return {
+      id: r.id as string,
+      package: r.package as string,
+      status: r.status as string,
+      included_listings: r.included_listings as number,
+      remaining_listings: r.remaining_listings as number,
+      starts_at: r.starts_at as string,
+      expires_at: r.expires_at as string,
+      cancelled_at: r.cancelled_at as string | null,
+      created_at: r.created_at as string,
+      profile_name: profile?.full_name ?? null,
+      organisation_name: org?.name ?? null,
+    };
+  });
+}
+
+export async function getAdminCredits(limit = 50): Promise<AdminCredit[]> {
+  const supabase = await getSupabase();
+  const { data } = await supabase
+    .from("listing_credit")
+    .select(
+      `
+      id,
+      credits_purchased,
+      credits_remaining,
+      created_at,
+      profile:profile_id ( full_name )
+    `,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (!data) return [];
+
+  return (data as unknown[]).map((row) => {
+    const r = row as Record<string, unknown>;
+    const profile = r.profile as { full_name: string | null } | null;
+    return {
+      id: r.id as string,
+      credits_purchased: r.credits_purchased as number,
+      credits_remaining: r.credits_remaining as number,
+      created_at: r.created_at as string,
+      profile_name: profile?.full_name ?? null,
+    };
+  });
+}

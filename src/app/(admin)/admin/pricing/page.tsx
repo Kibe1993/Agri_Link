@@ -3,6 +3,7 @@ import { getAdminPricingConfig } from "@/services/admin.service";
 import { listPricingRules } from "@/services/pricing-rule.service";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PricingEditField } from "@/components/admin/pricing-edit-field";
 import styles from "./page.module.css";
 
 const keyLabels: Record<string, string> = {
@@ -48,7 +49,9 @@ export default async function AdminPricingPage() {
                   <tr key={row.key}>
                     <td>{keyLabels[row.key] ?? row.key}</td>
                     <td className={styles.key}>{row.key}</td>
-                    <td className={styles.value}>{row.value}</td>
+                    <td className={styles.value}>
+                    <PricingEditField pricingKey={row.key} value={row.value} />
+                  </td>
                     <td className={styles.description}>{row.description ?? "—"}</td>
                   </tr>
                 ))}

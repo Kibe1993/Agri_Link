@@ -34,7 +34,7 @@ export default async function AdminListingsPage() {
                 <tr key={listing.id}>
                   <td className={styles.reference}>{listing.reference}</td>
                   <td>
-                    <Link href={`/listings/${listing.id}`} className={styles.link}>{listing.title}</Link>
+                    <Link href={`/admin/listings/${listing.id}`} className={styles.link}>{listing.title}</Link>
                   </td>
                   <td>{listing.category_name}</td>
                   <td>{listing.seller_name ?? "—"}</td>
