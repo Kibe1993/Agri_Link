@@ -23,6 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--touch-target-min);
   padding: var(--space-2) var(--space-4);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -50,8 +51,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0 var(--space-1);
   background-color: var(--color-primary);
   color: var(--color-surface);
@@ -90,15 +91,16 @@
   background-color: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  transition: border-color var(--transition-fast);
+  font-size: var(--text-body);
+  min-height: var(--touch-target-min);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .input:focus,
 .select:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(23, 63, 50, 0.08);
+  box-shadow: 0 0 0 3px var(--color-primary-10);
 }
 
 .priceRow {
@@ -113,6 +115,9 @@
 }
 
 .clearLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
   font-size: var(--text-body-sm);
   color: var(--color-primary);
   text-decoration: none;

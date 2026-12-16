@@ -37,7 +37,7 @@
 }
 
 .entityType {
-  font-size: 0.75rem;
+  font-size: var(--text-metadata);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--color-text-muted, #788178);
@@ -52,7 +52,7 @@
 }
 
 .verified {
-  font-size: 0.75rem;
+  font-size: var(--text-metadata);
   font-weight: 600;
   padding: 0.125rem 0.5rem;
   background: var(--color-sage, #e4ebdd);

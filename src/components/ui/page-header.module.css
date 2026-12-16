@@ -33,4 +33,5 @@
 
 .action {
   flex: 0 0 auto;
+  min-height: var(--touch-target-min);
 }

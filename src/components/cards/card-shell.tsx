@@ -25,7 +25,7 @@ export function CardShell({ href, image, fallbackImageSrc, badge, children, aspe
             src={image.src}
             alt={image.alt}
             fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 42vw, (max-width: 1319px) 28vw, 360px"
             className={styles.image}
             loading="lazy"
           />
@@ -34,7 +34,7 @@ export function CardShell({ href, image, fallbackImageSrc, badge, children, aspe
             src={fallbackImageSrc}
             alt=""
             fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 42vw, (max-width: 1319px) 28vw, 360px"
             className={styles.image}
             loading="lazy"
           />

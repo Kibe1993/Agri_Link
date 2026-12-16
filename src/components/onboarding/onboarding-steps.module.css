@@ -55,7 +55,7 @@
 
 .error {
   color: var(--color-error, #dc2626);
-  font-size: 0.8125rem;
+  font-size: var(--text-metadata);
 }
 
 .checkboxGroup {
@@ -95,7 +95,7 @@
 }
 
 .checkboxDescription {
-  font-size: 0.8125rem;
+  font-size: var(--text-metadata);
   color: var(--color-text-tertiary, #777);
 }
 

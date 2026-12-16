@@ -5,6 +5,43 @@
   margin-bottom: var(--space-4);
 }
 
+.field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.field > select,
+.field > textarea {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.field > textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible,
+.field > select:focus-visible,
+.field > textarea:focus-visible {
+  border-color: var(--color-leaf);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-10);
+}
+
+.field > input:disabled,
+.field > select:disabled,
+.field > textarea:disabled {
+  background-color: var(--color-secondary-light);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
 .label {
   font-family: var(--font-body);
   font-size: var(--text-body-sm);

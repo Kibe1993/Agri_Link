@@ -44,8 +44,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-sm);
   background-color: var(--color-primary);
   color: var(--color-surface);
@@ -120,8 +120,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
   border-radius: var(--radius-md);
   background: transparent;
   border: 1px solid transparent;
@@ -146,7 +146,7 @@
   max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-2) var(--container-pad);
-  gap: var(--space-6);
+  gap: var(--space-4);
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -154,18 +154,21 @@
 .categoryInner nav {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   flex-wrap: nowrap;
 }
 
 .navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
   color: var(--color-text);
   font-size: var(--text-body-sm);
   font-weight: 500;
   text-decoration: none;
   transition: color var(--transition-fast);
   white-space: nowrap;
-  padding: var(--space-1) 0;
+  padding: 0 var(--space-1);
 }
 
 .navLink:hover {
@@ -175,12 +178,10 @@
 
 /* === DESKTOP === */
 @media (min-width: 768px) {
-  .searchArea {
-    display: inline-flex;
-  }
   .signInLink {
     display: inline-flex;
     align-items: center;
+    min-height: var(--touch-target-min);
   }
   .iconLink {
     display: inline-flex;
@@ -190,6 +191,12 @@
   }
   .categoryBar {
     display: block;
+  }
+}
+
+@media (min-width: 1024px) {
+  .searchArea {
+    display: inline-flex;
   }
 }
 

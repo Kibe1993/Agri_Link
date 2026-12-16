@@ -24,7 +24,7 @@
   gap: 0.25rem;
   padding: 0.25rem 0.5rem;
   border-radius: var(--radius-pill);
-  font-size: 0.75rem;
+  font-size: var(--text-metadata);
   font-weight: 500;
   background: var(--color-neutral-100, #f5f5f5);
   color: var(--color-neutral-700, #374151);
@@ -86,7 +86,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: var(--text-metadata);
 }
 
 .table th {
@@ -112,7 +112,7 @@
 
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.75rem;
+  font-size: var(--text-metadata);
   color: var(--color-neutral-600, #6b7280);
 }
 
@@ -142,11 +142,11 @@
   border: 1px solid var(--color-neutral-300, #d1d5db);
   background: var(--color-surface);
   cursor: pointer;
-  font-size: 0.8125rem;
+  font-size: var(--text-metadata);
 }
 
 .runId {
-  font-size: 0.75rem;
+  font-size: var(--text-metadata);
   color: var(--color-neutral-500, #9ca3af);
   font-family: ui-monospace, monospace;
 }

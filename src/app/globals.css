@@ -18,6 +18,10 @@ html {
   text-size-adjust: 100%;
 }
 
+.agrilink-root {
+  background-color: var(--color-ivory);
+}
+
 body {
   background-color: var(--color-ivory);
   color: var(--color-text);

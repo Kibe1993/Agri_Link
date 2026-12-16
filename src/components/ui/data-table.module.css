@@ -14,7 +14,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-body-sm);
+  font-size: var(--text-body);
 }
 
 .th {
@@ -32,6 +32,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: var(--touch-target-min);
   background: none;
   border: none;
   font: inherit;
@@ -79,8 +80,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
@@ -142,6 +143,6 @@
     width: 8rem;
     font-weight: 600;
     color: var(--color-text-secondary);
-    font-size: var(--text-metadata);
+    font-size: var(--text-body-sm);
   }
 }

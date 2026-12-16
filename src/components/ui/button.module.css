@@ -6,6 +6,7 @@
   font-family: var(--font-body);
   font-weight: 600;
   line-height: var(--line-height-tight);
+  min-height: var(--touch-target-min);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   text-decoration: none;
@@ -14,7 +15,8 @@
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .button:focus-visible {

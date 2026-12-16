@@ -38,7 +38,7 @@
 
 .error {
   color: var(--color-error, #c94f45);
-  font-size: 0.8125rem;
+  font-size: var(--text-metadata);
 }
 
 .errorBanner {

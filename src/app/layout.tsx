@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Inter, Newsreader } from "next/font/google";
+import { DM_Sans, Inter } from "next/font/google";
 import { Providers } from "./providers";
 
 import "./globals.css";
@@ -14,12 +14,6 @@ const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-newsreader",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#173F32",
+  themeColor: "#174D35",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -46,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${inter.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`agrilink-root ${dmSans.variable} ${inter.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>
