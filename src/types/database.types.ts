@@ -752,11 +752,17 @@ export type Database = {
           title: string
           updated_at: string
           views_count: number
+          commercial_bracket_id: string | null
+          commercial_classification: boolean | null
+          entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          last_reclassified_at: string | null
+          payment_state: Database["public"]["Enums"]["payment_state_enum"] | null
+          pricing_snapshot: Json | null
+          publication_state: Database["public"]["Enums"]["publication_state_enum"] | null
+          verification_state: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         ComputedFields: never
         Insert: {
-          application_method?: Database["public"]["Enums"]["application_method_enum"]
-          application_requirements?: NonNullable<Json>
           attributes?: NonNullable<Json>
           category_id: string
           contact_email?: string | null
@@ -796,10 +802,16 @@ export type Database = {
           title: string
           updated_at?: string
           views_count?: number
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean | null
+          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          last_reclassified_at?: string | null
+          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
+          pricing_snapshot?: Json | null
+          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
+          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Update: {
-          application_method?: Database["public"]["Enums"]["application_method_enum"]
-          application_requirements?: NonNullable<Json>
           attributes?: NonNullable<Json>
           category_id?: string
           contact_email?: string | null
@@ -1107,6 +1119,14 @@ export type Database = {
           title?: string
           updated_at?: string
           views_count?: number
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean | null
+          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          last_reclassified_at?: string | null
+          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
+          pricing_snapshot?: Json | null
+          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
+          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Relationships: [
           {
@@ -1907,6 +1927,9 @@ export type Database = {
           phone_number: string | null
           profile_image_url: string | null
           updated_at: string
+          username: string | null
+          profile_description: string | null
+          account_preferences: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -1926,6 +1949,9 @@ export type Database = {
           phone_number?: string | null
           profile_image_url?: string | null
           updated_at?: string
+          username?: string | null
+          profile_description?: string | null
+          account_preferences?: NonNullable<Json>
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type_enum"]
@@ -1944,6 +1970,9 @@ export type Database = {
           phone_number?: string | null
           profile_image_url?: string | null
           updated_at?: string
+          username?: string | null
+          profile_description?: string | null
+          account_preferences?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -2928,6 +2957,201 @@ export type Database = {
           {
             foreignKeyName: "verification_submission_submitted_by_profile_id_fkey"
             columns: ["submitted_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_activity: {
+        Row: {
+          id: string
+          profile_id: string
+          activity: Database["public"]["Enums"]["activity_label_enum"]
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          profile_id: string
+          activity: Database["public"]["Enums"]["activity_label_enum"]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          activity?: Database["public"]["Enums"]["activity_label_enum"]
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_activity_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commercial_pricing_bracket: {
+        Row: {
+          id: string
+          name: Database["public"]["Enums"]["commercial_bracket_enum"]
+          display_name: string
+          description: string | null
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: Database["public"]["Enums"]["commercial_bracket_enum"]
+          display_name: string
+          description?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          name?: Database["public"]["Enums"]["commercial_bracket_enum"]
+          display_name?: string
+          description?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      bracket_token_rate: {
+        Row: {
+          id: string
+          bracket_id: string
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          token_rate: number
+          currency: string
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          bracket_id: string
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          token_rate: number
+          currency?: string
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          bracket_id?: string
+          activity?: Database["public"]["Enums"]["posting_activity_enum"]
+          token_rate?: number
+          currency?: string
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bracket_token_rate_bracket_id_fkey"
+            columns: ["bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      category_bracket_mapping: {
+        Row: {
+          id: string
+          category_id: string
+          bracket_id: string
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          category_id: string
+          bracket_id: string
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          category_id?: string
+          bracket_id?: string
+          activity?: Database["public"]["Enums"]["posting_activity_enum"]
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "category_bracket_mapping_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "category"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "category_bracket_mapping_bracket_id_fkey"
+            columns: ["bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_seller: {
+        Row: {
+          id: string
+          profile_id: string
+          seller_profile_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          profile_id: string
+          seller_profile_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          seller_profile_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_seller_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_seller_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
             referencedColumns: ["id"]
@@ -4154,6 +4378,19 @@ export type Database = {
         }
         Returns: string
       }
+      transition_listing_state_5d: {
+        Args: {
+          p_listing_id: string
+          p_payment_state: Database["public"]["Enums"]["payment_state_enum"] | null
+          p_entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          p_verification_state: Database["public"]["Enums"]["verification_state_enum"] | null
+          p_moderation_state: string | null
+          p_publication_state: Database["public"]["Enums"]["publication_state_enum"] | null
+          p_actor: string
+          p_reason: string | null
+        }
+        Returns: unknown
+      }
     }
     Enums: {
       account_type_enum: "individual" | "business" | "service_provider"
@@ -4360,6 +4597,52 @@ export type Database = {
         | "resubmitted"
         | "expired"
       verification_type_enum: "business" | "professional" | "institution"
+      activity_label_enum:
+        | "farmer_livestock_keeper"
+        | "produce_trader"
+        | "input_supplier"
+        | "equipment_dealer"
+        | "service_provider"
+        | "cooperative_sacco"
+        | "agricultural_institution"
+        | "other"
+      commercial_bracket_enum:
+        | "farmer_producer"
+        | "supplier_dealer"
+        | "service_provider"
+        | "institution_financial"
+      posting_activity_enum:
+        | "sell_produce"
+        | "sell_livestock"
+        | "advertise_inputs"
+        | "advertise_equipment"
+        | "offer_service"
+        | "publish_institutional_offering"
+        | "start_discussion"
+        | "other"
+      payment_state_enum:
+        | "unpaid"
+        | "pending"
+        | "paid"
+        | "failed"
+        | "refunded"
+        | "reversed"
+      entitlement_state_enum:
+        | "not_applicable"
+        | "eligible"
+        | "consumed"
+        | "exhausted"
+      verification_state_enum:
+        | "unverified"
+        | "pending"
+        | "verified"
+        | "rejected"
+      publication_state_enum:
+        | "draft"
+        | "unpublished"
+        | "published"
+        | "paused"
+        | "expired"
     }
     CompositeTypes: {
       geometry_dump: {

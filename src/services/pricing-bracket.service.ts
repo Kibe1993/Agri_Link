@@ -1,0 +1,145 @@
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { writeAuditLog } from "@/services/audit.service";
+import { requirePermission } from "@/lib/permissions";
+import { createBracketSchema, setBracketTokenRateSchema } from "@/schemas/unified-profile.schema";
+import type { CreateBracketInput, SetBracketTokenRateInput } from "@/schemas/unified-profile.schema";
+import type { CommercialBracket, BracketTokenRate, PostingActivity } from "@/types/unified-profile.types";
+import type { Session } from "@/types/auth.types";
+
+export async function getTokenRate(
+  bracketId: string,
+  activity: PostingActivity,
+): Promise<{ tokenRate: number; currency: string; ruleKey: string; bracket: CommercialBracket | null }> {
+  const supabase = await getSupabasePublic();
+
+  const [rateResult, bracketResult] = await Promise.all([
+    supabase
+      .from("bracket_token_rate" as never)
+      .select("*")
+      .eq("bracket_id", bracketId)
+      .eq("activity", activity)
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabase
+      .from("commercial_pricing_bracket" as never)
+      .select("*")
+      .eq("id", bracketId)
+      .eq("is_active", true)
+      .maybeSingle(),
+  ]);
+
+  const rate = rateResult.data as unknown as BracketTokenRate | null;
+  const bracket = bracketResult.data as unknown as CommercialBracket | null;
+
+  return {
+    tokenRate: rate?.token_rate ?? 0,
+    currency: rate?.currency ?? "KES",
+    ruleKey: rate?.id ?? "default",
+    bracket,
+  };
+}
+
+export async function listBrackets(): Promise<CommercialBracket[]> {
+  const supabase = await getSupabasePublic();
+  const { data } = await supabase
+    .from("commercial_pricing_bracket" as never)
+    .select("*")
+    .eq("is_active", true)
+    .order("display_name");
+
+  return (data as unknown as CommercialBracket[] | null) ?? [];
+}
+
+export async function createPricingBracket(
+  session: Session,
+  input: CreateBracketInput,
+): Promise<CommercialBracket> {
+  requirePermission(session, "admin:pricing:update");
+  const parsed = createBracketSchema.parse(input);
+
+  const supabase = await getSupabaseServiceRole();
+  const { data, error } = await supabase
+    .from("commercial_pricing_bracket" as never)
+    .insert({
+      name: parsed.name,
+      display_name: parsed.display_name,
+      description: parsed.description ?? null,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to create pricing bracket: ${error?.message ?? "unknown"}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "pricing_bracket_create",
+    entity_type: "commercial_pricing_bracket",
+    entity_id: (data as unknown as CommercialBracket).id,
+    after: parsed,
+  });
+
+  return data as unknown as CommercialBracket;
+}
+
+export async function updatePricingBracket(
+  session: Session,
+  id: string,
+  input: Partial<CreateBracketInput>,
+): Promise<CommercialBracket> {
+  requirePermission(session, "admin:pricing:update");
+
+  const supabase = await getSupabaseServiceRole();
+  const { data, error } = await supabase
+    .from("commercial_pricing_bracket" as never)
+    .update({ ...input, updated_by: session.profile?.id ?? null, updated_at: new Date().toISOString() } as never)
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to update pricing bracket: ${error.message}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "pricing_bracket_update",
+    entity_type: "commercial_pricing_bracket",
+    entity_id: id,
+    after: input,
+  });
+
+  return data as unknown as CommercialBracket;
+}
+
+export async function setBracketTokenRate(
+  session: Session,
+  input: SetBracketTokenRateInput,
+): Promise<BracketTokenRate> {
+  requirePermission(session, "admin:pricing:update");
+  const parsed = setBracketTokenRateSchema.parse(input);
+
+  const supabase = await getSupabaseServiceRole();
+  const { data, error } = await supabase
+    .from("bracket_token_rate" as never)
+    .upsert({
+      bracket_id: parsed.bracket_id,
+      activity: parsed.activity,
+      token_rate: parsed.token_rate,
+      currency: parsed.currency,
+      updated_by: session.profile?.id ?? null,
+      updated_at: new Date().toISOString(),
+    } as never, { onConflict: "bracket_id,activity" })
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(`Failed to set token rate: ${error?.message ?? "unknown"}`);
+
+  await writeAuditLog({
+    admin_clerk_user_id: session.clerkUserId,
+    action: "bracket_token_rate_set",
+    entity_type: "bracket_token_rate",
+    entity_id: (data as unknown as BracketTokenRate).id,
+    after: parsed,
+  });
+
+  return data as unknown as BracketTokenRate;
+}

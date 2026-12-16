@@ -1,6 +1,9 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { addCapability } from "@/services/capability.service";
 import { getDashboardRoute } from "@/lib/routes";
+import { simplifiedOnboardingSchema } from "@/schemas/unified-profile.schema";
+import type { SimplifiedOnboardingInput } from "@/schemas/unified-profile.schema";
 import type { Capability } from "@/types/auth.types";
 import type { ProgressiveOnboardingInput } from "@/schemas/onboarding.schema";
 import type { Database } from "@/types/database.types";
@@ -63,4 +66,56 @@ export async function addCapabilityOnboarding(
   capability: Capability,
 ): Promise<void> {
   await addCapability(profileId, capability);
+}
+export async function completeSimplifiedOnboarding(
+  clerkUserId: string,
+  input: SimplifiedOnboardingInput,
+): Promise<{ profileId: string }> {
+  const parsed = simplifiedOnboardingSchema.parse(input);
+
+  const supabase = await getSupabaseAuthenticated();
+  const serviceClient = await getSupabaseServiceRole();
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profile")
+    .select("id")
+    .eq("clerk_user_id", clerkUserId)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    throw new Error(`Profile not found: ${profileError?.message ?? "unknown"}`);
+  }
+
+  const profileId = (profile as { id: string }).id;
+
+  const profileUpdate: ProfileUpdate = {
+    full_name: parsed.full_name,
+    profile_image_url: parsed.profile_image_url ?? null,
+    county_id: parsed.county_id ?? null,
+    locality: parsed.locality ?? null,
+    profile_description: parsed.profile_description ?? null,
+    onboarding_completed: true,
+  };
+
+  const { error: updateError } = await serviceClient
+    .from("profile")
+    .update(profileUpdate)
+    .eq("id", profileId);
+
+  if (updateError) throw new Error(`Failed to update profile: ${updateError.message}`);
+
+  if (parsed.activities && parsed.activities.length > 0) {
+    const activityRows = parsed.activities.map((activity) => ({
+      profile_id: profileId,
+      activity,
+    }));
+
+    const { error: activityError } = await serviceClient
+      .from("profile_activity" as never)
+      .upsert(activityRows, { onConflict: "profile_id,activity" });
+
+    if (activityError) throw new Error(`Failed to save activities: ${activityError.message}`);
+  }
+
+  return { profileId };
 }

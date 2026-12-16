@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { LayoutDashboard, ListPlus, PlusCircle, BarChart3, CreditCard, Coins, Bell } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { AccountWorkspaceShell } from "@/components/shell/account-workspace-shell";
@@ -9,13 +8,13 @@ import type { Capability } from "@/types/auth.types";
 import styles from "./layout.module.css";
 
 const navItems: NavItem[] = [
-  { href: "/dashboard/seller", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/seller/listings", label: "My listings", icon: ListPlus },
-  { href: "/dashboard/sell", label: "Create listing", icon: PlusCircle },
-  { href: "/dashboard/seller/performance", label: "Performance", icon: BarChart3 },
-  { href: "/dashboard/seller/payments", label: "Payments", icon: CreditCard },
-  { href: "/dashboard/seller/credits", label: "Listing credits", icon: Coins },
-  { href: "/dashboard/seller/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard/seller", label: "Overview", icon: "LayoutDashboard" },
+  { href: "/dashboard/seller/listings", label: "My listings", icon: "ListPlus" },
+  { href: "/dashboard/sell", label: "Create listing", icon: "PlusCircle" },
+  { href: "/dashboard/seller/performance", label: "Performance", icon: "BarChart3" },
+  { href: "/dashboard/seller/payments", label: "Payments", icon: "CreditCard" },
+  { href: "/dashboard/seller/credits", label: "Listing credits", icon: "Coins" },
+  { href: "/dashboard/seller/notifications", label: "Notifications", icon: "Bell" },
 ];
 
 export default async function SellerLayout({ children }: { children: React.ReactNode }) {

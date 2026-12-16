@@ -3,16 +3,83 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  ListPlus,
+  Flag,
+  Briefcase,
+  Landmark,
+  Building2,
+  BadgeCheck,
+  FileWarning,
+  LifeBuoy,
+  CreditCard,
+  Package,
+  Tags,
+  BarChart3,
+  GitBranch,
+  Sliders,
+  Globe,
+  ScrollText,
+  ClipboardCheck,
+  ShieldCheck,
+  Mail,
+  Settings,
+  User,
+  FileText,
+  Heart,
+  MessageSquare,
+  Bell,
+  Compass,
+  Bookmark,
+  PlusCircle,
+  Coins,
+  MoreHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 import { Tabs } from "@/components/ui/tabs";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import styles from "./dashboard-nav.module.css";
 
+const iconMap: Record<string, LucideIcon> = {
+  LayoutDashboard,
+  Users,
+  ListPlus,
+  Flag,
+  Briefcase,
+  Landmark,
+  Building2,
+  BadgeCheck,
+  FileWarning,
+  LifeBuoy,
+  CreditCard,
+  Package,
+  Tags,
+  BarChart3,
+  GitBranch,
+  Sliders,
+  Globe,
+  ScrollText,
+  ClipboardCheck,
+  ShieldCheck,
+  Mail,
+  Settings,
+  User,
+  FileText,
+  Heart,
+  MessageSquare,
+  Bell,
+  Compass,
+  Bookmark,
+  PlusCircle,
+  Coins,
+};
+
 export type NavItem = {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: string;
 };
 
 type DashboardNavVariant = "seller" | "buyer" | "admin" | "professional" | "institution" | "compact";
@@ -50,7 +117,7 @@ export function DashboardNav({
         </div>
         <nav className={styles.nav}>
           {items.map((item) => {
-            const Icon = item.icon;
+            const Icon = iconMap[item.icon] ?? LayoutDashboard;
             const active = isActive(item.href);
             return (
               <Link
@@ -94,7 +161,7 @@ export function DashboardNav({
       >
         <nav className={styles.sheetNav}>
           {items.map((item) => {
-            const Icon = item.icon;
+            const Icon = iconMap[item.icon] ?? LayoutDashboard;
             const active = isActive(item.href);
             return (
               <Link
