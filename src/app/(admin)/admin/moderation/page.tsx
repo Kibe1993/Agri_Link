@@ -6,7 +6,7 @@ import { getModerationQueue } from "@/services/moderation.service";
 import type { ModerationQueueItem, OfferingFamily } from "@/types/moderation.types";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Button } from "@/components/ui/button";
+import { AdminActionButton } from "@/components/admin/admin-action-button";
 import { getSession } from "@/services/auth.service";
 import { hasPermission } from "@/lib/permissions";
 import styles from "./page.module.css";
@@ -119,22 +119,38 @@ function ModerationActions({ itemId, family }: { itemId: string; family: Offerin
 
   return (
     <div className={styles.actionButtons}>
-      <form action={actionBase} method="post">
-        <input type="hidden" name="decision" value="approve" />
-        <Button type="submit" variant="primary">Approve</Button>
-      </form>
-      <form action={actionBase} method="post">
-        <input type="hidden" name="decision" value="reject" />
-        <Button type="submit" variant="danger">Reject</Button>
-      </form>
-      <form action={actionBase} method="post">
-        <input type="hidden" name="decision" value="corrections" />
-        <Button type="submit" variant="secondary">Corrections</Button>
-      </form>
-      <form action={actionBase} method="post">
-        <input type="hidden" name="decision" value="suspend" />
-        <Button type="submit" variant="danger">Suspend</Button>
-      </form>
+      <AdminActionButton
+        label="Approve"
+        apiPath={actionBase}
+        method="POST"
+        body={{ decision: "approve" }}
+        variant="primary"
+        confirmMessage="Approve this item?"
+      />
+      <AdminActionButton
+        label="Reject"
+        apiPath={actionBase}
+        method="POST"
+        body={{ decision: "reject" }}
+        variant="danger"
+        confirmMessage="Reject this item?"
+      />
+      <AdminActionButton
+        label="Corrections"
+        apiPath={actionBase}
+        method="POST"
+        body={{ decision: "corrections" }}
+        variant="secondary"
+        confirmMessage="Request corrections for this item?"
+      />
+      <AdminActionButton
+        label="Suspend"
+        apiPath={actionBase}
+        method="POST"
+        body={{ decision: "suspend" }}
+        variant="danger"
+        confirmMessage="Suspend this item?"
+      />
     </div>
   );
 }

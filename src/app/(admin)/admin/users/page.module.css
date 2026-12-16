@@ -83,3 +83,12 @@
   background-color: var(--color-ivory);
   color: var(--color-text-secondary);
 }
+.userLink {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.userLink:hover {
+  text-decoration: underline;
+}

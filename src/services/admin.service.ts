@@ -609,3 +609,70 @@ export async function getAdminMarketplaceAnalytics(): Promise<AdminMarketplaceAn
     totalInstitutionalEnquiries: institutionalEnquiriesResult.count ?? 0,
   };
 }
+export type AdminUserDetail = AdminUser & {
+  listings: Array<{
+    id: string;
+    title: string;
+    status: string;
+    moderation_status: string;
+    price: number;
+    created_at: string;
+  }>;
+  reports: Array<{
+    id: string;
+    reason: string;
+    status: string;
+    created_at: string;
+  }>;
+  payments: Array<{
+    id: string;
+    amount: number;
+    status: string;
+    purpose: string;
+    created_at: string;
+  }>;
+  auditHistory: AuditLog[];
+};
+
+export async function getAdminUserDetail(userId: string): Promise<AdminUserDetail | null> {
+  const supabase = await getSupabase();
+
+  const [profileResult, listingsResult, reportsResult, paymentsResult, auditResult] = await Promise.all([
+    supabase.from("profile").select("*").eq("id", userId).maybeSingle(),
+    supabase
+      .from("listing")
+      .select("id, title, status, moderation_status, price, created_at")
+      .eq("seller_profile_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("report")
+      .select("id, reason, status, created_at")
+      .eq("reporter_profile_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("payment")
+      .select("id, amount, status, purpose, created_at")
+      .eq("profile_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("audit_log")
+      .select("*")
+      .eq("entity_type", "profile")
+      .eq("entity_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  if (!profileResult.data) return null;
+
+  return {
+    ...(profileResult.data as AdminUser),
+    listings: (listingsResult.data as AdminUserDetail["listings"] | null) ?? [],
+    reports: (reportsResult.data as AdminUserDetail["reports"] | null) ?? [],
+    payments: (paymentsResult.data as AdminUserDetail["payments"] | null) ?? [],
+    auditHistory: (auditResult.data as AuditLog[] | null) ?? [],
+  };
+}

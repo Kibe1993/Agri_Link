@@ -3,7 +3,7 @@ import { getAdminOrganisations } from "@/services/admin.service";
 import type { AdminOrganisation } from "@/services/admin.service";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Button } from "@/components/ui/button";
+import { AdminActionButton } from "@/components/admin/admin-action-button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -56,13 +56,19 @@ export default async function AdminOrganisationsPage() {
                   <td>
                     <div className={styles.actions}>
                       {org.status === "active" ? (
-                        <form action={`/api/admin/organisations/${org.id}/suspend`} method="post">
-                          <Button type="submit" variant="danger">Suspend</Button>
-                        </form>
+                        <AdminActionButton
+                          label="Suspend"
+                          apiPath={`/api/admin/organisations/${org.id}/suspend`}
+                          variant="danger"
+                          confirmMessage="Suspend this organisation?"
+                        />
                       ) : (
-                        <form action={`/api/admin/organisations/${org.id}/reactivate`} method="post">
-                          <Button type="submit" variant="primary">Reactivate</Button>
-                        </form>
+                        <AdminActionButton
+                          label="Reactivate"
+                          apiPath={`/api/admin/organisations/${org.id}/reactivate`}
+                          variant="primary"
+                          confirmMessage="Reactivate this organisation?"
+                        />
                       )}
                     </div>
                   </td>
