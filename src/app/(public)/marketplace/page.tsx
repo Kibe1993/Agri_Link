@@ -42,7 +42,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     ? FAMILY_TITLES[family]
     : { title: "Marketplace", description: "Browse agricultural products and services across Kenya." };
 
-  const [searchResult, categoryTree, counties] = await Promise.all([
+  const [searchResult, categoryTree, counties] = await Promise.allSettled([
     searchListings({
       q: params.q,
       category: params.category,
@@ -62,14 +62,18 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     getCounties(),
   ]);
 
+  const listings = searchResult.status === "fulfilled" ? searchResult.value : { results: [], pagination: { total: 0, page, pageSize: 20, totalPages: 0 } };
+  const tree = categoryTree.status === "fulfilled" ? (categoryTree.value as CategoryTreeNode[]) : [];
+  const countyList = counties.status === "fulfilled" ? (counties.value as County[]) : [];
+
   const filteredTree = family
-    ? (categoryTree as CategoryTreeNode[])
+    ? tree
         .filter((cat) => cat.listing_type === family)
         .map((cat) => ({
           ...cat,
           subcategories: cat.subcategories.filter((sub) => sub.listing_type === family),
         }))
-    : (categoryTree as CategoryTreeNode[]);
+    : tree;
 
   return (
     <div className={styles.page}>
@@ -81,7 +85,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
       <div className={styles.layout}>
         <FilterSidebar
           categoryTree={filteredTree}
-          counties={counties as County[]}
+          counties={countyList}
           currentFilters={{
             q: params.q,
             category: params.category,
@@ -97,7 +101,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
         />
 
         <main className={styles.main}>
-          {searchResult.results.length === 0 ? (
+          {listings.results.length === 0 ? (
             <EmptyState
               icon={PackageSearch}
               title="No listings found"
@@ -111,17 +115,17 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
           ) : (
             <>
               <div className={styles.resultsMeta}>
-                <span>{searchResult.pagination.total} listings found</span>
+                <span>{listings.pagination.total} listings found</span>
               </div>
               <div className={styles.grid}>
-                {searchResult.results.map((listing: ListingSummary) => (
+                {listings.results.map((listing: ListingSummary) => (
                   <ListingCard key={listing.id} listing={listing} />
                 ))}
               </div>
-              {searchResult.pagination.totalPages > 1 && (
+              {listings.pagination.totalPages > 1 && (
                 <nav className={styles.pagination}>
-                  {Array.from({ length: searchResult.pagination.totalPages }, (_, i) => i + 1)
-                    .filter((p) => Math.abs(p - page) <= 2 || p === 1 || p === searchResult.pagination.totalPages)
+                  {Array.from({ length: listings.pagination.totalPages }, (_, i) => i + 1)
+                    .filter((p) => Math.abs(p - page) <= 2 || p === 1 || p === listings.pagination.totalPages)
                     .map((p, i, arr) => (
                       <span key={p} className={styles.paginationItems}>
                         {i > 0 && arr[i - 1] !== p - 1 && <span className={styles.ellipsis}>…</span>}
