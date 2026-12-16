@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle, XCircle, Info, X } from "lucide-react";
 import styles from "./toast.module.css";
@@ -52,7 +52,13 @@ const VARIANT_ICONS: Record<ToastVariant, typeof CheckCircle> = {
 };
 
 export function ToastContainer({ toasts, dismissToast }: { toasts: ToastItem[]; dismissToast: (id: number) => void }) {
-  if (typeof document === "undefined") return null;
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+
+  if (!mounted) return null;
 
   return createPortal(
     <div className={styles.container} role="region" aria-label="Notifications" aria-live="polite" aria-atomic="true">
