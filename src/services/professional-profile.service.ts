@@ -137,17 +137,16 @@ export async function getProfessionalProfile(profileId: string): Promise<Profess
   const supabase = await getSupabasePublic();
 
   const { data: profile } = await supabase
-    .from("profile")
-    .select("id, full_name, phone_number, email, county_id, locality, profile_image_url, is_active")
+    .from("profile_public")
+    .select("id, full_name, county_id, locality, profile_image_url")
     .eq("id", profileId)
-    .eq("is_active", true)
     .maybeSingle();
 
   if (!profile) return null;
 
   const { data: business } = await supabase
-    .from("business_profile")
-    .select("business_name, business_description, business_phone, business_email, business_location, business_type, verification_status")
+    .from("business_profile_public")
+    .select("business_name, business_description, business_location, business_type, verification_status")
     .eq("profile_id", profileId)
     .maybeSingle();
 
@@ -165,8 +164,8 @@ export async function getProfessionalProfile(profileId: string): Promise<Profess
   return {
     profile_id: profileId,
     full_name: profile.full_name,
-    phone_number: profile.phone_number,
-    email: profile.email,
+    phone_number: null,
+    email: null,
     county_id: profile.county_id,
     locality: profile.locality,
     specialisation: business.business_name,

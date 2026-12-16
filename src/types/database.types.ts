@@ -2980,6 +2980,35 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_public: {
+        Row: {
+          id: string
+          full_name: string | null
+          profile_image_url: string | null
+          county_id: string | null
+          locality: string | null
+          account_type: "individual" | "business" | "service_provider"
+          is_active: boolean
+          created_at: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      business_profile_public: {
+        Row: {
+          id: string
+          profile_id: string
+          business_name: string
+          business_description: string | null
+          business_logo_url: string | null
+          business_location: string | null
+          business_type: string | null
+          verification_status: "pending" | "verified" | "rejected"
+          created_at: string
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       _postgis_deprecate: {

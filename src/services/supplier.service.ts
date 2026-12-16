@@ -149,17 +149,16 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
   const supabase = await getSupabasePublic();
 
   const { data: profile } = await supabase
-    .from("profile")
-    .select("id, full_name, profile_image_url, locality, county_id, created_at, is_active")
+    .from("profile_public")
+    .select("id, full_name, profile_image_url, locality, county_id, created_at")
     .eq("id", profileId)
-    .eq("is_active", true)
     .maybeSingle();
 
   if (!profile) return null;
 
   const { data: business } = await supabase
-    .from("business_profile")
-    .select("*")
+    .from("business_profile_public")
+    .select("id, profile_id, business_name, business_description, business_logo_url, business_location, business_type, verification_status, created_at")
     .eq("profile_id", profileId)
     .maybeSingle();
 
@@ -256,8 +255,8 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
     business_name: business.business_name,
     business_description: business.business_description,
     business_logo_url: business.business_logo_url,
-    business_phone: business.business_phone,
-    business_email: business.business_email,
+    business_phone: null,
+    business_email: null,
     business_location: business.business_location,
     business_type: business.business_type,
     verification_status: business.verification_status,
