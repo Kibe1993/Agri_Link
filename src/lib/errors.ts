@@ -16,7 +16,8 @@ export type DomainErrorCode =
   | "rate_limited"
   | "validation.failed"
   | "internal.error"
-  | "audit.preconditions_unmet";
+  | "audit.preconditions_unmet"
+  | "audit.disabled";
 
 export type DomainError = {
   code: DomainErrorCode;

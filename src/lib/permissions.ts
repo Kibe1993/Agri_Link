@@ -8,6 +8,7 @@ export type Permission =
   | "moderation:decide"
   | "admin:overview:read"
   | "admin:users:read"
+  | "admin:users:manage"
   | "admin:listings:read"
   | "admin:payments:read"
   | "admin:pricing:read"
@@ -28,6 +29,7 @@ const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "moderation:decide",
   "admin:overview:read",
   "admin:users:read",
+  "admin:users:manage",
   "admin:listings:read",
   "admin:payments:read",
   "admin:pricing:read",

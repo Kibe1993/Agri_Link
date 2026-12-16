@@ -4,6 +4,7 @@ import { createSavedSearch, getSavedSearches } from "@/services/saved-search.ser
 import { createSavedSearchSchema } from "@/schemas/saved-search.schema";
 import { success, failure } from "@/lib/errors";
 import { logError } from "@/lib/logger";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function GET() {
   const session = await getSession();
@@ -36,6 +37,9 @@ export async function POST(request: NextRequest) {
       { status: 401 },
     );
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.SAVED_SEARCH.endpoint, RATE_LIMIT_CONFIGS.SAVED_SEARCH.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

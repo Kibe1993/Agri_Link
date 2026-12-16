@@ -1,4 +1,3 @@
-import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,6 +7,8 @@ import type { ModerationQueueItem, OfferingFamily } from "@/types/moderation.typ
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
+import { getSession } from "@/services/auth.service";
+import { hasPermission } from "@/lib/permissions";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +18,9 @@ export default async function ModerationPage({
 }: {
   searchParams: Promise<{ family?: string }>;
 }) {
-  const session = await auth();
-  if (!session?.userId) redirect("/sign-in");
-
-  const clerkUser = await (await import("@clerk/nextjs/server")).currentUser();
-  const role = (clerkUser?.publicMetadata?.role as string | undefined) ?? null;
-  if (role !== "admin" && role !== "moderator") redirect("/dashboard");
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  if (!hasPermission(session, "moderation:queue:read")) redirect("/dashboard");
 
   const { family } = await searchParams;
   const validFamilies: OfferingFamily[] = ["listing", "service", "institutional"];

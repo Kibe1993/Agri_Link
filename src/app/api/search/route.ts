@@ -1,8 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { searchListings, SearchError } from "@/services/search.service";
 import { searchParamsSchema } from "@/schemas/search.schema";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function GET(request: NextRequest) {
+  const rateLimited = await enforceRateLimit(
+    request,
+    RATE_LIMIT_CONFIGS.SEARCH.endpoint,
+    RATE_LIMIT_CONFIGS.SEARCH.config,
+  );
+  if (rateLimited) return rateLimited;
+
   const url = new URL(request.url);
   const params: Record<string, string | string[]> = {};
 

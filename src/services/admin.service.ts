@@ -266,7 +266,7 @@ export async function updateTicket(
 }
 
 export async function suspendUser(session: Session, userId: string): Promise<void> {
-  requirePermission(session, "admin:users:read");
+  requirePermission(session, "admin:users:manage");
   const supabase = await getSupabase();
   const { error } = await supabase.from("profile").update({ is_active: false }).eq("id", userId);
   if (error) throw new Error(`Failed to suspend user: ${error.message}`);
@@ -281,7 +281,7 @@ export async function suspendUser(session: Session, userId: string): Promise<voi
 }
 
 export async function reactivateUser(session: Session, userId: string): Promise<void> {
-  requirePermission(session, "admin:users:read");
+  requirePermission(session, "admin:users:manage");
   const supabase = await getSupabase();
   const { error } = await supabase.from("profile").update({ is_active: true }).eq("id", userId);
   if (error) throw new Error(`Failed to reactivate user: ${error.message}`);

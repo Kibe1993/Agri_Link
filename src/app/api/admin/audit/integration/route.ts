@@ -15,8 +15,12 @@ import {
   IntegrationAuditPreconditionError,
 } from "@/lib/audit/integration-e2e-runner";
 import type { IntegrationAuditResult, IntegrationAuditRun, IntegrationAuditSummary } from "@/types/integration-audit.types";
+import { isProduction } from "@/lib/env";
 
 export async function POST(request: NextRequest) {
+  if (!isProduction) {
+    return NextResponse.json(failure("audit.disabled", "Integration audit is disabled in this environment"), { status: 404 });
+  }
   const session = await getSession();
   if (!session) {
     return NextResponse.json(failure("auth.unauthorized", "Authentication required"), { status: 401 });
@@ -59,6 +63,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  if (!isProduction) {
+    return NextResponse.json(failure("audit.disabled", "Integration audit is disabled in this environment"), { status: 404 });
+  }
   const session = await getSession();
   if (!session) {
     return NextResponse.json(failure("auth.unauthorized", "Authentication required"), { status: 401 });

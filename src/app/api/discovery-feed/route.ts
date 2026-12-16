@@ -4,6 +4,7 @@ import { getDiscoveryFeed } from "@/services/discovery-feed.service";
 import { feedQuerySchema } from "@/schemas/discovery-feed.schema";
 import { success, failure } from "@/lib/errors";
 import { logError } from "@/lib/logger";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -13,6 +14,9 @@ export async function GET(request: NextRequest) {
       { status: 401 },
     );
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.DISCOVERY.endpoint, RATE_LIMIT_CONFIGS.DISCOVERY.config);
+  if (rateLimited) return rateLimited;
 
   const params = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = feedQuerySchema.safeParse(params);

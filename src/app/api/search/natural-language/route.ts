@@ -4,8 +4,12 @@ import { nlSearchInputSchema } from "@/schemas/nl-search.schema";
 import { getSession } from "@/services/auth.service";
 import { success, failure } from "@/lib/errors";
 import { logError } from "@/lib/logger";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function POST(request: NextRequest) {
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.SEARCH.endpoint, RATE_LIMIT_CONFIGS.SEARCH.config);
+  if (rateLimited) return rateLimited;
+
   const body = await request.json();
   const parsed = nlSearchInputSchema.safeParse(body);
   if (!parsed.success) {

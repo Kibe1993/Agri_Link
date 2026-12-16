@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { initiatePayment } from "@/services/payment.service";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
+import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 import { z } from "zod";
 
 const initiatePaymentSchema = z.object({
@@ -12,6 +14,13 @@ const initiatePaymentSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const rateLimited = await enforceRateLimit(
+    request,
+    RATE_LIMIT_CONFIGS.PAYMENT_INITIATION.endpoint,
+    RATE_LIMIT_CONFIGS.PAYMENT_INITIATION.config,
+  );
+  if (rateLimited) return rateLimited;
+
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -36,10 +45,8 @@ export async function POST(request: NextRequest) {
     const result = await initiatePayment(session, parsed.data);
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Payment initiation failed";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 502;
+    const message = safeErrorMessage(error, "Payment initiation failed");
+    const status = getErrorStatusCode(error, 502);
     return NextResponse.json({ error: message }, { status });
   }
 }

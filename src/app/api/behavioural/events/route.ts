@@ -4,6 +4,7 @@ import { behaviouralEventSchema } from "@/schemas/behavioural.schema";
 import { recordEvent } from "@/services/behavioural.service";
 import { success, failure } from "@/lib/errors";
 import { logError } from "@/lib/logger";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
@@ -13,6 +14,9 @@ export async function POST(request: NextRequest) {
       { status: 401 },
     );
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.CONTACT.endpoint, RATE_LIMIT_CONFIGS.CONTACT.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

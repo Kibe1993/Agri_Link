@@ -3,6 +3,8 @@ import { getSession } from "@/services/auth.service";
 import { requestUploadUrl, confirmUpload } from "@/services/storage.service";
 import { getListingImages } from "@/services/listing.service";
 import { fileMetadataSchema } from "@/schemas/listing.schema";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
+import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
 export async function GET(
   _request: NextRequest,
@@ -33,6 +35,9 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.IMAGE_UPLOAD.endpoint, RATE_LIMIT_CONFIGS.IMAGE_UPLOAD.config);
+  if (rateLimited) return rateLimited;
+
   const { id } = await params;
 
   let body: unknown;
@@ -54,10 +59,8 @@ export async function POST(
     const result = await requestUploadUrl(session, id, parsed.data);
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to create upload URL";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    const status = getErrorStatusCode(error);
+    const message = safeErrorMessage(error, "Failed to create upload URL");
     return NextResponse.json({ error: message }, { status });
   }
 }
@@ -89,10 +92,8 @@ export async function PUT(
     const image = await confirmUpload(session, id, bodyObj.storage_path);
     return NextResponse.json({ image }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to confirm upload";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    const status = getErrorStatusCode(error);
+    const message = safeErrorMessage(error, "Failed to confirm upload");
     return NextResponse.json({ error: message }, { status });
   }
 }

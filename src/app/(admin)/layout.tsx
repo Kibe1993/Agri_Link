@@ -1,8 +1,9 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag, GitBranch, Sliders, Globe, ClipboardCheck, ShieldCheck, Building2, BadgeCheck, Briefcase, Landmark, BarChart3 } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { getSession } from "@/services/auth.service";
+import { hasPermission } from "@/lib/permissions";
 import styles from "./layout.module.css";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +29,11 @@ const navItems: NavItem[] = [
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  if (!session?.userId) redirect("/sign-in");
-
-  const clerkUser = await currentUser();
-  const role = (clerkUser?.publicMetadata?.role as string | undefined) ?? null;
-  if (role !== "admin" && role !== "moderator") redirect("/dashboard");
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  if (!hasPermission(session, "admin:overview:read") && !hasPermission(session, "moderation:queue:read")) {
+    redirect("/dashboard");
+  }
 
   return (
     <div className={styles.shell}>

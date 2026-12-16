@@ -4,13 +4,15 @@ import { recordContactEvent } from "@/services/favorite.service";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { createHash } from "crypto";
 import { z } from "zod";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
+import { safeErrorMessage } from "@/lib/safe-error";
 
 const contactSchema = z.object({
   contact_method: z.enum(["telephone", "whatsapp"]),
 });
 
 function computeVisitorKey(request: NextRequest): string {
-  const ip = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
+  const ip = request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for") ?? "unknown";
   const userAgent = request.headers.get("user-agent") ?? "unknown";
   return createHash("sha256").update(`${ip}:${userAgent}`).digest("hex");
 }
@@ -19,6 +21,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.CONTACT.endpoint, RATE_LIMIT_CONFIGS.CONTACT.config);
+  if (rateLimited) return rateLimited;
+
   const { id } = await params;
 
   let body: unknown;
@@ -65,7 +70,7 @@ export async function POST(
     });
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to record contact event";
+    const message = safeErrorMessage(error, "Failed to record contact event");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

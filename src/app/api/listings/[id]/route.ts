@@ -2,6 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { updateListing, getListingById, deleteListing } from "@/services/listing.service";
 import { updateListingSchema } from "@/schemas/listing.schema";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
+import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
 export async function GET(
   _request: NextRequest,
@@ -18,10 +20,8 @@ export async function GET(
     const listing = await getListingById(session, id);
     return NextResponse.json({ listing }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to fetch listing";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    const status = getErrorStatusCode(error);
+    const message = safeErrorMessage(error, "Failed to fetch listing");
     return NextResponse.json({ error: message }, { status });
   }
 }
@@ -34,6 +34,9 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.LISTING_CREATE.endpoint, RATE_LIMIT_CONFIGS.LISTING_CREATE.config);
+  if (rateLimited) return rateLimited;
 
   const { id } = await params;
 
@@ -56,10 +59,8 @@ export async function PATCH(
     const listing = await updateListing(session, id, parsed.data);
     return NextResponse.json({ listing }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to update listing";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    const status = getErrorStatusCode(error);
+    const message = safeErrorMessage(error, "Failed to update listing");
     return NextResponse.json({ error: message }, { status });
   }
 }
@@ -79,10 +80,8 @@ export async function DELETE(
     await deleteListing(session, id);
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to delete listing";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    const status = getErrorStatusCode(error);
+    const message = safeErrorMessage(error, "Failed to delete listing");
     return NextResponse.json({ error: message }, { status });
   }
 }

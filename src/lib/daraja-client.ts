@@ -4,6 +4,7 @@ import type {
   DarajaStkPushResponse,
   DarajaQueryResponse,
 } from "@/types/daraja.types";
+import { getEnv } from "@/lib/env";
 
 type CachedToken = {
   token: string;
@@ -12,26 +13,16 @@ type CachedToken = {
 
 let tokenCache: CachedToken | null = null;
 
-function getEnv(): {
-  environment: DarajaEnvironment;
-  consumerKey: string;
-  consumerSecret: string;
-  shortcode: string;
-  passkey: string;
-  callbackUrl: string;
-} {
-  const environment = (process.env.DARAJA_ENVIRONMENT ?? "sandbox") as DarajaEnvironment;
-  const consumerKey = process.env.DARAJA_CONSUMER_KEY;
-  const consumerSecret = process.env.DARAJA_CONSUMER_SECRET;
-  const shortcode = process.env.DARAJA_SHORTCODE;
-  const passkey = process.env.DARAJA_PASSKEY;
-  const callbackUrl = process.env.DARAJA_CALLBACK_URL;
-
-  if (!consumerKey || !consumerSecret || !shortcode || !passkey || !callbackUrl) {
-    throw new Error("Missing Daraja configuration. Check DARAJA_* environment variables.");
-  }
-
-  return { environment, consumerKey, consumerSecret, shortcode, passkey, callbackUrl };
+function getDarajaConfig() {
+  const env = getEnv();
+  return {
+    environment: env.DARAJA_ENVIRONMENT,
+    consumerKey: env.DARAJA_CONSUMER_KEY,
+    consumerSecret: env.DARAJA_CONSUMER_SECRET,
+    shortcode: env.DARAJA_SHORTCODE,
+    passkey: env.DARAJA_PASSKEY,
+    callbackUrl: env.DARAJA_CALLBACK_URL,
+  };
 }
 
 function getBaseUrl(env: DarajaEnvironment): string {
@@ -52,7 +43,7 @@ async function getAccessToken(): Promise<string> {
     return tokenCache.token;
   }
 
-  const { environment, consumerKey, consumerSecret } = getEnv();
+  const { environment, consumerKey, consumerSecret } = getDarajaConfig();
   const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
 
   const res = await fetch(getOAuthUrl(environment), {
@@ -77,7 +68,7 @@ async function getAccessToken(): Promise<string> {
 }
 
 function generatePassword(timestamp: string): string {
-  const { shortcode, passkey } = getEnv();
+  const { shortcode, passkey } = getDarajaConfig();
   return Buffer.from(`${shortcode}${passkey}${timestamp}`).toString("base64");
 }
 
@@ -95,7 +86,7 @@ export async function stkPush(
   accountReference: string,
   transactionDesc: string,
 ): Promise<DarajaStkPushResponse> {
-  const { environment, shortcode, callbackUrl } = getEnv();
+  const { environment, shortcode, callbackUrl } = getDarajaConfig();
   const token = await getAccessToken();
   const timestamp = new Date()
     .toISOString()
@@ -136,7 +127,7 @@ export async function stkPush(
 }
 
 export async function queryStkPush(checkoutRequestId: string): Promise<DarajaQueryResponse> {
-  const { environment, shortcode } = getEnv();
+  const { environment, shortcode } = getDarajaConfig();
   const token = await getAccessToken();
   const timestamp = new Date()
     .toISOString()

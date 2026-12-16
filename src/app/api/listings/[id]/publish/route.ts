@@ -5,6 +5,8 @@ import { getListingById, transitionStatus, evaluatePublicationConditions } from 
 import { initiatePayment, calculateFee } from "@/services/payment.service";
 import { useCreditForListing, getCredits } from "@/services/credit.service";
 import { checkAndConsumeSubscription } from "@/services/subscription.service";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
+import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
 
 const publishSchema = z.object({
@@ -18,6 +20,9 @@ export async function POST(
 ) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.LISTING_PUBLISH.endpoint, RATE_LIMIT_CONFIGS.LISTING_PUBLISH.config);
+  if (rateLimited) return rateLimited;
 
   const { id } = await params;
 
@@ -103,10 +108,8 @@ export async function POST(
       customerMessage: result.customerMessage,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to publish listing";
-    const status = error instanceof Error && "statusCode" in error
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    const status = getErrorStatusCode(error);
+    const message = safeErrorMessage(error, "Failed to publish listing");
     return NextResponse.json({ error: message }, { status });
   }
 }

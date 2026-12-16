@@ -2,13 +2,13 @@ import { type NextRequest, NextResponse } from "next/server";
 import { processCallback } from "@/services/payment.service";
 
 function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0];
-    return firstIp ? firstIp.trim() : "unknown";
+  const vercelIp = request.headers.get("x-vercel-forwarded-for");
+  if (vercelIp) {
+    const ip = vercelIp.split(",").pop()?.trim();
+    if (ip) return ip;
   }
   const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp;
+  if (realIp) return realIp.trim();
   return "unknown";
 }
 
