@@ -1,5 +1,5 @@
 .footer {
-  background-color: var(--color-primary);
+  background-color: var(--color-primary-deep);
   color: var(--color-ivory);
   padding: var(--space-12) var(--container-pad) var(--space-6);
   margin-top: var(--space-16);
@@ -108,7 +108,7 @@
   max-width: var(--container-max);
   margin: var(--space-10) auto 0;
   padding-top: var(--space-4);
-  border-top: 1px solid rgba(245, 241, 231, 0.12);
+  border-top: 1px solid rgba(250, 249, 244, 0.12);
   display: flex;
   justify-content: center;
 }

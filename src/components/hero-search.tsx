@@ -13,7 +13,7 @@ type HeroSearchProps = {
 
 export function HeroSearch({ counties }: HeroSearchProps) {
   const [searchValue, setSearchValue] = useState("");
-  const [searchMode, setSearchMode] = useState<"keyword" | "natural-language">("keyword");
+
   const [county, setCounty] = useState("");
   const router = useRouter();
 
@@ -32,8 +32,7 @@ export function HeroSearch({ counties }: HeroSearchProps) {
         onChange={setSearchValue}
         onSubmit={handleSubmit}
         placeholder="Search maize, cattle, tractors, seeds..."
-        mode={searchMode}
-        onModeChange={setSearchMode}
+
       />
       <div className={styles.locationWrap}>
         <MapPin className={styles.locationIcon} aria-hidden="true" />

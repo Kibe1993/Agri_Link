@@ -34,7 +34,7 @@ const NAV_LINKS: NavLink[] = [
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [searchMode, setSearchMode] = useState<"keyword" | "natural-language">("keyword");
+
   const [selectorOpen, setSelectorOpen] = useState(false);
   const { isSignedIn } = useAuth();
   const router = useRouter();
@@ -67,8 +67,7 @@ export function SiteHeader() {
               onChange={setSearchValue}
               onSubmit={handleSearchSubmit}
               placeholder="Search maize, cattle, tractors, seeds..."
-              mode={searchMode}
-              onModeChange={setSearchMode}
+
             />
           </div>
 

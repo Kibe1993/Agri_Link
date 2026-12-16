@@ -1,21 +1,21 @@
 :root {
   color-scheme: light;
 
-  --color-primary: #173F32;
-  --color-primary-deep: #102D24;
-  --color-secondary: #8AAE69;
-  --color-secondary-light: #E4EBDD;
-  --color-ivory: #F5F1E7;
+  --color-primary: #174D35;
+  --color-primary-deep: #103B2A;
+  --color-secondary: #2E7650;
+  --color-secondary-light: #E7EFE8;
+  --color-ivory: #FAF9F4;
   --color-surface: #FFFFFF;
-  --color-sage: #E4EBDD;
-  --color-leaf: #8AAE69;
-  --color-gold: #D49A4A;
-  --color-copper: #B87345;
-  --color-text: #25332C;
-  --color-text-secondary: #788178;
-  --color-border: #E6E7DE;
+  --color-sage: #E7EFE8;
+  --color-leaf: #2E7650;
+  --color-gold: #B87943;
+  --color-copper: #B87943;
+  --color-text: #202820;
+  --color-text-secondary: #707A71;
+  --color-border: #E7EAE5;
   --color-success: #3D865A;
-  --color-warning: #D49A4A;
+  --color-warning: #B87943;
   --color-error: #C94F45;
 
   --color-success-bg: #dcfce7;
@@ -53,7 +53,7 @@
   --shadow-md: 0 2px 8px rgba(23, 63, 50, 0.07);
   --shadow-lg: 0 8px 24px rgba(23, 63, 50, 0.10);
 
-  --font-heading: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-newsreader), Georgia, serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-editorial: var(--font-newsreader), Georgia, serif;
 
@@ -69,10 +69,12 @@
   --line-height-normal: 1.55;
   --line-height-relaxed: 1.7;
 
+  --breakpoint-min: 320px;
   --breakpoint-mobile: 360px;
   --breakpoint-tablet: 768px;
   --breakpoint-desktop: 1024px;
   --breakpoint-wide: 1280px;
+  --breakpoint-ultrawide: 1440px;
 
   --container-max: 1600px;
   --container-pad: 1.25rem;

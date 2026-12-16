@@ -9,7 +9,7 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(16, 45, 36, 0.5);
+  background-color: rgba(16, 59, 42, 0.5);
   border: none;
   padding: 0;
   cursor: pointer;

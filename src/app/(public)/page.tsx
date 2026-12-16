@@ -1,35 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Sprout, ShoppingCart, Briefcase, Landmark, ShieldCheck, MapPin, PackageSearch } from "lucide-react";
+import { ArrowRight, Sprout, ShoppingCart, Briefcase, Landmark, ShieldCheck, MapPin, PackageSearch, Users, Store, Wrench, Building2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getCategoryTree } from "@/services/category.service";
 import { getCategoryImage } from "@/lib/category-images";
 import { getRecentListings } from "@/services/search.service";
-import { getCounties } from "@/services/profile.service";
-import { getSupabasePublic } from "@/lib/supabase/public";
+
+
+import { getSupabasePublicSafe } from "@/lib/supabase/public";
 import { ListingCard } from "@/components/listing-card";
 import { ServiceCard, type ServiceCardData } from "@/components/service-card";
 import {
   InstitutionalOfferingCard,
   type InstitutionalOfferingCardData,
 } from "@/components/institutional-offering-card";
-import { HeroSearch } from "@/components/hero-search";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { routes } from "@/lib/routes";
 import type { CategoryTreeNode } from "@/types/category.types";
 import type { ListingSummary } from "@/types/search.types";
-import type { County } from "@/types/auth.types";
 import styles from "./page.module.css";
-
-const GRADIENT_CLASSES = [
-  styles.gradient1,
-  styles.gradient2,
-  styles.gradient3,
-  styles.gradient4,
-  styles.gradient5,
-  styles.gradient6,
-];
 
 type MarketArea = {
   name: string;
@@ -40,12 +30,19 @@ type MarketArea = {
 };
 
 export default async function HomePage() {
-  const supabase = await getSupabasePublic();
+  const supabase = await getSupabasePublicSafe();
+
+  const emptyQueryResult = {
+    data: null,
+    count: 0,
+    error: null,
+    status: 0,
+    statusText: "",
+  } as never;
 
   const [
     categoryTreeResult,
     recentListingsResult,
-    countiesResult,
     produceCountResult,
     productsCountResult,
     serviceCountResult,
@@ -55,59 +52,69 @@ export default async function HomePage() {
   ] = await Promise.allSettled([
     getCategoryTree(),
     getRecentListings(8),
-    getCounties(),
-    supabase.rpc("search_listings", { p_listing_type: "produce", p_page_size: 1 }),
-    supabase.rpc("search_listings", { p_listing_type: "products", p_page_size: 1 }),
-    supabase
-
-      .from("service_offering")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active"),
-    supabase
-      .from("institutional_offering")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active"),
-    supabase
-      .from("service_offering")
-      .select(`
-        id,
-        title,
-        slug,
-        description,
-        pricing_model,
-        price,
-        category:category_id ( id, name, slug ),
-        provider:provider_profile_id ( id, full_name, profile_image_url ),
-        service_offering_image!left ( image_url, is_primary, display_order )
-      `)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(4),
-    supabase
-      .from("institutional_offering")
-      .select(`
-        id,
-        title,
-        slug,
-        description,
-        offering_type,
-        organisation_id,
-        application_method,
-        external_application_url,
-        loan_amount_min,
-        loan_amount_max,
-        interest_rate_min,
-        interest_rate_max
-      `)
-      .eq("status", "active")
-      .eq("moderation_status", "approved")
-      .order("created_at", { ascending: false })
-      .limit(4),
+    supabase !== null
+      ? supabase.rpc("search_listings", { p_listing_type: "produce", p_page_size: 1 })
+      : Promise.resolve(emptyQueryResult),
+    supabase !== null
+      ? supabase.rpc("search_listings", { p_listing_type: "products", p_page_size: 1 })
+      : Promise.resolve(emptyQueryResult),
+    supabase !== null
+      ? supabase
+          .from("service_offering")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "active")
+      : Promise.resolve(emptyQueryResult),
+    supabase !== null
+      ? supabase
+          .from("institutional_offering")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "active")
+      : Promise.resolve(emptyQueryResult),
+    supabase !== null
+      ? supabase
+          .from("service_offering")
+          .select(`
+            id,
+            title,
+            slug,
+            description,
+            pricing_model,
+            price,
+            category:category_id ( id, name, slug ),
+            provider:provider_profile_id ( id, full_name, profile_image_url ),
+            service_offering_image!left ( image_url, is_primary, display_order )
+          `)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .limit(4)
+      : Promise.resolve(emptyQueryResult),
+    supabase !== null
+      ? supabase
+          .from("institutional_offering")
+          .select(`
+            id,
+            title,
+            slug,
+            description,
+            offering_type,
+            organisation_id,
+            application_method,
+            external_application_url,
+            loan_amount_min,
+            loan_amount_max,
+            interest_rate_min,
+            interest_rate_max
+          `)
+          .eq("status", "active")
+          .eq("moderation_status", "approved")
+          .order("created_at", { ascending: false })
+          .limit(4)
+      : Promise.resolve(emptyQueryResult),
   ]);
 
   const categoryTree = categoryTreeResult.status === "fulfilled" ? (categoryTreeResult.value as CategoryTreeNode[]) : [];
   const recentListings = recentListingsResult.status === "fulfilled" ? recentListingsResult.value : [];
-  const counties = countiesResult.status === "fulfilled" ? countiesResult.value : [];
+
 
   const mainCategories = (categoryTree as CategoryTreeNode[]).filter(
     (c) => c.parent_id === null,
@@ -176,22 +183,21 @@ export default async function HomePage() {
             Meets Opportunity.
           </h1>
           <p className={styles.heroSubtitle}>
-            Discover agricultural products, connect with trusted sellers and find buyers across all 47 counties of Kenya.
+            Kenya&apos;s premier agricultural marketplace — connecting farmers, buyers, suppliers, and institutions across all 47 counties. Buy, sell, and grow.
           </p>
-          <HeroSearch counties={counties as County[]} />
           <div className={styles.heroActions}>
-            <Button as="link" href={routes.MARKETPLACE} variant="secondary" size="md">
+            <Link href={routes.MARKETPLACE} className={styles.heroBtnPrimary}>
               Browse marketplace
               <ArrowRight className={styles.inlineIcon} aria-hidden="true" />
-            </Button>
-            <Button as="link" href={routes.SELLER_SELL} variant="primary" size="md">
+            </Link>
+            <Link href={routes.SELLER_SELL} className={styles.heroBtnSecondary}>
               Post a listing
-            </Button>
+            </Link>
           </div>
         </div>
         <div className={styles.heroImage}>
           <Image
-            src="/hero.png"
+            src="/hero1.jpg"
             alt="Kenyan farmers bringing agricultural products to market"
             fill
             priority
@@ -252,15 +258,13 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className={styles.categoryGrid}>
-          {mainCategories.slice(0, 6).map((cat, idx) => {
-            const gradientClass = GRADIENT_CLASSES[idx % GRADIENT_CLASSES.length] ?? "";
-            const isLarge = idx === 0 || idx === 3;
+          {mainCategories.slice(0, 6).map((cat) => {
             const categoryImageSrc = getCategoryImage(cat.slug);
             return (
               <Link
                 key={cat.id}
                 href={`/marketplace?category=${cat.id}`}
-                className={`${styles.categoryTile} ${gradientClass} ${isLarge ? styles.categoryTileLarge : ""}`}
+                className={styles.categoryTile}
               >
                 {categoryImageSrc && (
                   <Image
@@ -379,27 +383,41 @@ export default async function HomePage() {
 
       <section className={styles.howItWorksSection}>
         <div className={styles.howItWorksInner}>
-          <h2 className={styles.howItWorksTitle}>How Agrilink works</h2>
+          <h2 className={styles.howItWorksTitle}>How Agrilink connects the ecosystem</h2>
           <div className={styles.steps}>
             <div className={styles.step}>
-              <div className={styles.stepNumber}>01</div>
-              <h3 className={styles.stepTitle}>List your product</h3>
+              <div className={styles.stepNumber}><Sprout className={styles.stepIcon} aria-hidden="true" /></div>
+              <h3 className={styles.stepTitle}>Farmers</h3>
               <p className={styles.stepText}>
-                Create a listing in minutes with photos, pricing and location details.
+                List produce, livestock, and poultry. Reach buyers across all 47 counties.
               </p>
             </div>
             <div className={styles.step}>
-              <div className={styles.stepNumber}>02</div>
-              <h3 className={styles.stepTitle}>Buyers find you</h3>
+              <div className={styles.stepNumber}><Users className={styles.stepIcon} aria-hidden="true" /></div>
+              <h3 className={styles.stepTitle}>Buyers</h3>
               <p className={styles.stepText}>
-                Buyers across Kenya browse and search for exactly what they need.
+                Discover agricultural products and connect directly with sellers.
               </p>
             </div>
             <div className={styles.step}>
-              <div className={styles.stepNumber}>03</div>
-              <h3 className={styles.stepTitle}>Connect directly</h3>
+              <div className={styles.stepNumber}><Store className={styles.stepIcon} aria-hidden="true" /></div>
+              <h3 className={styles.stepTitle}>Suppliers</h3>
               <p className={styles.stepText}>
-                Reveal contact details, call or WhatsApp to negotiate and close the deal.
+                Offer equipment, inputs, and machinery that farmers need to grow.
+              </p>
+            </div>
+            <div className={styles.step}>
+              <div className={styles.stepNumber}><Wrench className={styles.stepIcon} aria-hidden="true" /></div>
+              <h3 className={styles.stepTitle}>Service providers</h3>
+              <p className={styles.stepText}>
+                Veterinary care, soil testing, consulting, and farm support services.
+              </p>
+            </div>
+            <div className={styles.step}>
+              <div className={styles.stepNumber}><Building2 className={styles.stepIcon} aria-hidden="true" /></div>
+              <h3 className={styles.stepTitle}>Institutions</h3>
+              <p className={styles.stepText}>
+                Finance, insurance, cooperatives, and agricultural support programmes.
               </p>
             </div>
           </div>
