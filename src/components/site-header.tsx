@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Leaf, Inbox, User } from "lucide-react";
-import { useAuth, UserButton } from "@clerk/nextjs";
+import { Menu, Leaf, Inbox, User, Shield } from "lucide-react";
+import { useAuth, useUser, UserButton } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { MobileNav } from "./mobile-nav";
 import { SearchField } from "./ui/search-field";
@@ -37,7 +37,11 @@ export function SiteHeader() {
 
   const [selectorOpen, setSelectorOpen] = useState(false);
   const { isSignedIn } = useAuth();
+  const { user } = useUser();
   const router = useRouter();
+
+  const adminRole = user?.publicMetadata?.role as string | undefined;
+  const isAdmin = adminRole === "super_admin" || adminRole === "admin" || adminRole === "moderator" || adminRole === "support";
 
   function handleSearchSubmit() {
     if (searchValue.trim()) {
@@ -74,6 +78,16 @@ export function SiteHeader() {
           <div className={styles.actions}>
             {isSignedIn ? (
               <>
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className={styles.iconLink}
+                    aria-label="Admin dashboard"
+                    title="Admin dashboard"
+                  >
+                    <Shield className={styles.iconLinkIcon} aria-hidden="true" />
+                  </Link>
+                )}
                 <Link
                   href="/dashboard/buyer/notifications"
                   className={styles.iconLink}

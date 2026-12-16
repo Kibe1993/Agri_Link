@@ -29,7 +29,13 @@ export async function getSupabaseAuthenticated(): Promise<SupabaseClient<Databas
 
   const clerkSession = await auth();
   const templateName = process.env.CLERK_JWT_TEMPLATE_NAME ?? "supabase";
-  const token = await clerkSession.getToken({ template: templateName });
+  let token: string | null = null;
+  try {
+    token = await clerkSession.getToken({ template: templateName });
+  } catch {
+    // JWT template may not be configured yet in Clerk dashboard.
+    // Degrade gracefully — Supabase client will use anon key only.
+  }
 
   return createServerClient<Database>(url, anonKey, {
     global: {
