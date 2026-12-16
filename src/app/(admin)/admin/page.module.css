@@ -85,3 +85,138 @@
   line-height: var(--line-height-relaxed);
   border-left: 3px solid var(--color-secondary);
 }
+.sectionTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-section-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sectionIcon {
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-secondary);
+}
+
+.alertsSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.alerts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .alerts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.alertCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-copper);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  transition: box-shadow var(--transition-fast);
+}
+
+.alertCard:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.alertIcon {
+  width: 32px;
+  height: 32px;
+  color: var(--color-copper);
+  flex-shrink: 0;
+}
+
+.alertCount {
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  color: var(--color-primary-deep);
+  margin: 0;
+  line-height: 1;
+}
+
+.alertLabel {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+  margin-top: var(--space-1);
+}
+
+.activitySection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.activityItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.activityItem:last-child {
+  border-bottom: none;
+}
+
+.activityBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--color-sage);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-metadata);
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.activityDetails {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.activityAction {
+  font-size: var(--text-body-sm);
+  color: var(--color-text);
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.activityTime {
+  font-size: var(--text-metadata);
+  color: var(--color-text-secondary);
+  margin: 0;
+  margin-top: var(--space-1);
+}

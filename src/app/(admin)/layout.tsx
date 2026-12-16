@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag, GitBranch, Sliders, Globe, ClipboardCheck, ShieldCheck, Building2, BadgeCheck, Briefcase, Landmark, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Users, ListPlus, CreditCard, Tags, ScrollText, Flag, GitBranch, Sliders, Globe, ClipboardCheck, ShieldCheck, Building2, BadgeCheck, Briefcase, Landmark, BarChart3, FileWarning, LifeBuoy } from "lucide-react";
 import { DashboardNav, type NavItem } from "@/components/dashboard-nav";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { getSession } from "@/services/auth.service";
@@ -17,6 +17,8 @@ const navItems: NavItem[] = [
   { href: "/admin/institutional-offerings", label: "Institutional offerings", icon: Landmark },
   { href: "/admin/organisations", label: "Organisations", icon: Building2 },
   { href: "/admin/verification", label: "Verification", icon: BadgeCheck },
+  { href: "/admin/reports", label: "Reports", icon: FileWarning },
+  { href: "/admin/tickets", label: "Support tickets", icon: LifeBuoy },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
   { href: "/admin/pricing", label: "Pricing", icon: Tags },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
