@@ -53,12 +53,11 @@ export async function consumeSubscriptionListing(
 
   if (!subscription) return false;
 
-  const { error } = await supabase
-    .from("subscription")
-    .update({ remaining_listings: subscription.remaining_listings - 1 })
-    .eq("id", subscription.id);
+  const { data: consumed, error } = await supabase.rpc("consume_subscription_listing_atomic", {
+    p_subscription_id: subscription.id,
+  });
 
-  if (error) return false;
+  if (error || !consumed) return false;
   return true;
 }
 
@@ -80,12 +79,11 @@ export async function consumeOrganisationSubscriptionListing(
 
   if (!subscription) return false;
 
-  const { error } = await supabase
-    .from("subscription")
-    .update({ remaining_listings: subscription.remaining_listings - 1 })
-    .eq("id", subscription.id);
+  const { data: consumed, error } = await supabase.rpc("consume_subscription_listing_atomic", {
+    p_subscription_id: subscription.id,
+  });
 
-  if (error) return false;
+  if (error || !consumed) return false;
   return true;
 }
 

@@ -3165,6 +3165,10 @@ export type Database = {
         Args: { p_listing_id: string; p_profile_id: string }
         Returns: string
       }
+      consume_subscription_listing_atomic: {
+        Args: { p_subscription_id: string }
+        Returns: boolean
+      }
       current_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_profile_is_org_member: {
         Args: { p_min_roles?: string; p_organisation_id: string }
