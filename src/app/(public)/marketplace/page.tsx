@@ -26,11 +26,21 @@ type SearchParams = {
   sort?: string;
   page?: string;
   attributes?: string;
+  family?: string;
+};
+
+const FAMILY_TITLES: Record<string, { title: string; description: string }> = {
+  produce: { title: "Produce", description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers." },
+  products: { title: "Products", description: "Farm equipment, inputs, tools, and machinery for your agricultural operations." },
 };
 
 export default async function MarketplacePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const page = parseInt(params.page ?? "1", 10) || 1;
+  const family = params.family === "produce" || params.family === "products" ? params.family : undefined;
+  const heading = family && FAMILY_TITLES[family]
+    ? FAMILY_TITLES[family]
+    : { title: "Marketplace", description: "Browse agricultural products and services across Kenya." };
 
   const [searchResult, categoryTree, counties] = await Promise.all([
     searchListings({
@@ -46,21 +56,31 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
       sort: (params.sort as SortOption) ?? "recent",
       page,
       pageSize: 20,
+      listingType: family,
     }),
     getCategoryTree(),
     getCounties(),
   ]);
 
+  const filteredTree = family
+    ? (categoryTree as CategoryTreeNode[])
+        .filter((cat) => cat.listing_type === family)
+        .map((cat) => ({
+          ...cat,
+          subcategories: cat.subcategories.filter((sub) => sub.listing_type === family),
+        }))
+    : (categoryTree as CategoryTreeNode[]);
+
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Marketplace"
-        description="Browse agricultural products and services across Kenya."
+        title={heading.title}
+        description={heading.description}
       />
 
       <div className={styles.layout}>
         <FilterSidebar
-          categoryTree={categoryTree as CategoryTreeNode[]}
+          categoryTree={filteredTree}
           counties={counties as County[]}
           currentFilters={{
             q: params.q,
@@ -135,6 +155,7 @@ function buildPageUrl(params: SearchParams, page: number): string {
   if (params.sellerType) url.set("sellerType", params.sellerType);
   if (params.condition) url.set("condition", params.condition);
   if (params.sort) url.set("sort", params.sort);
+  if (params.family) url.set("family", params.family);
   url.set("page", String(page));
   return url.toString();
 }

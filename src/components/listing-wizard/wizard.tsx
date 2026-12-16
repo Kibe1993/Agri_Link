@@ -272,6 +272,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
             categoryTree={categoryTree}
             selectedId={form.category_id}
             onSelect={handleCategorySelect}
+            listingType={listingType}
           />
         )}
         {step === 1 && (
@@ -363,15 +364,23 @@ type CategoryStepProps = {
   categoryTree: CategoryTreeNode[];
   selectedId: string;
   onSelect: (id: string, attributes: CategoryAttribute[]) => void;
+  listingType: ListingType;
 };
 
-function CategoryStep({ categoryTree, selectedId, onSelect }: CategoryStepProps) {
+function CategoryStep({ categoryTree, selectedId, onSelect, listingType }: CategoryStepProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const categoryListingType = listingType === "institutional" ? "finance" : listingType;
+  const filteredTree = categoryTree
+    .filter((cat) => cat.listing_type === categoryListingType)
+    .map((cat) => ({
+      ...cat,
+      subcategories: cat.subcategories.filter((sub) => sub.listing_type === categoryListingType),
+    }));
   return (
     <div className={styles.stepContent}>
       <h2 className={styles.stepTitle}>Select a category</h2>
       <div className={styles.categoryGrid}>
-        {categoryTree.map((cat) => (
+        {filteredTree.map((cat) => (
           <div key={cat.id} className={styles.categoryCard}>
             <button
               type="button"

@@ -303,6 +303,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          listing_type: string
           name: string
           parent_id: string | null
           slug: string
@@ -316,6 +317,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          listing_type?: string
           name: string
           parent_id?: string | null
           slug: string
@@ -328,6 +330,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          listing_type?: string
           name?: string
           parent_id?: string | null
           slug?: string

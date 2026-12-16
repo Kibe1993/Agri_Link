@@ -44,7 +44,8 @@ export default async function HomePage() {
     categoryTree,
     recentListings,
     counties,
-    listingCountResult,
+    produceCountResult,
+    productsCountResult,
     serviceCountResult,
     financeCountResult,
     servicesResult,
@@ -53,12 +54,10 @@ export default async function HomePage() {
     getCategoryTree(),
     getRecentListings(8),
     getCounties(),
+    supabase.rpc("search_listings", { p_listing_type: "produce", p_page_size: 1 }),
+    supabase.rpc("search_listings", { p_listing_type: "products", p_page_size: 1 }),
     supabase
-      .from("listing")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active")
-      .eq("moderation_status", "approved"),
-    supabase
+
       .from("service_offering")
       .select("id", { count: "exact", head: true })
       .eq("status", "active"),
@@ -114,7 +113,8 @@ export default async function HomePage() {
     .filter((l: ListingSummary) => !l.is_featured)
     .slice(0, 4);
 
-  const listingCount = listingCountResult.count ?? 0;
+  const produceCount = (produceCountResult.data as { total?: number } | null)?.total ?? 0;
+  const productsCount = (productsCountResult.data as { total?: number } | null)?.total ?? 0;
   const serviceCount = serviceCountResult.count ?? 0;
   const financeCount = financeCountResult.count ?? 0;
 
@@ -125,16 +125,16 @@ export default async function HomePage() {
     {
       name: "Produce",
       description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
-      href: routes.MARKETPLACE,
+      href: `${routes.MARKETPLACE}?family=produce`,
       icon: Sprout,
-      count: listingCount,
+      count: produceCount,
     },
     {
       name: "Products",
       description: "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
       href: `${routes.MARKETPLACE}?family=products`,
       icon: ShoppingCart,
-      count: listingCount,
+      count: productsCount,
     },
     {
       name: "Services",

@@ -20,12 +20,9 @@ type MarketArea = {
 export default async function ExplorePage() {
   const supabase = await getSupabasePublic();
 
-  const [listingCountResult, serviceCountResult, financeCountResult, categoryTree] = await Promise.all([
-    supabase
-      .from("listing")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active")
-      .eq("moderation_status", "approved"),
+  const [produceCountResult, productsCountResult, serviceCountResult, financeCountResult, categoryTree] = await Promise.all([
+    supabase.rpc("search_listings", { p_listing_type: "produce", p_page_size: 1 }),
+    supabase.rpc("search_listings", { p_listing_type: "products", p_page_size: 1 }),
     supabase
       .from("service_offering")
       .select("id", { count: "exact", head: true })
@@ -37,7 +34,8 @@ export default async function ExplorePage() {
     getCategoryTree(),
   ]);
 
-  const listingCount = listingCountResult.count ?? 0;
+  const produceCount = (produceCountResult.data as { total?: number } | null)?.total ?? 0;
+  const productsCount = (productsCountResult.data as { total?: number } | null)?.total ?? 0;
   const serviceCount = serviceCountResult.count ?? 0;
   const financeCount = financeCountResult.count ?? 0;
 
@@ -45,16 +43,16 @@ export default async function ExplorePage() {
     {
       name: "Produce",
       description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
-      href: routes.MARKETPLACE,
+      href: `${routes.MARKETPLACE}?family=produce`,
       icon: Sprout,
-      count: listingCount,
+      count: produceCount,
     },
     {
       name: "Products",
       description: "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
       href: `${routes.MARKETPLACE}?family=products`,
       icon: ShoppingCart,
-      count: listingCount,
+      count: productsCount,
     },
     {
       name: "Services",
@@ -76,7 +74,7 @@ export default async function ExplorePage() {
     .filter((c) => c.parent_id === null)
     .slice(0, 8);
 
-  const totalListings = listingCount + serviceCount + financeCount;
+  const totalListings = produceCount + productsCount + serviceCount + financeCount;
 
   return (
     <div className={styles.page}>

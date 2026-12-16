@@ -28,6 +28,7 @@ type SearchParams = {
   originLng?: number;
   preferences?: { preferred_county?: string };
   isSupplier?: boolean;
+  listingType?: string;
 };
 
 type SearchListingsRpcResult = {
@@ -159,6 +160,7 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
       ? `POINT(${params.originLng} ${params.originLat})`
       : null,
     p_preferences: params.preferences ?? null,
+    p_listing_type: params.listingType ?? undefined,
   });
 
   if (error || !data) {
