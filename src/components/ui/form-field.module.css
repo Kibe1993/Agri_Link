@@ -2,29 +2,67 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.field > select,
+.field > textarea {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.field > textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+
+.field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible,
+.field > select:focus-visible,
+.field > textarea:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-10);
+}
+
+.field > input:disabled,
+.field > select:disabled,
+.field > textarea:disabled {
+  background-color: var(--color-sage);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
 }
 
 .label {
+  color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-body-sm);
-  font-weight: 600;
-  color: var(--color-text);
+  font-weight: 700;
 }
 
 .required {
-  color: var(--color-error);
   margin-left: var(--space-1);
+  color: var(--color-error);
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: var(--text-body-sm);
+  line-height: var(--line-height-normal);
 }
 
 .hint {
-  font-size: var(--text-metadata);
   color: var(--color-text-secondary);
-  margin: 0;
 }
 
 .error {
-  font-size: var(--text-metadata);
   color: var(--color-error);
-  margin: 0;
 }

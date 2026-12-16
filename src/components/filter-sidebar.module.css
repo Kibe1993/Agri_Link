@@ -3,61 +3,62 @@
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-5);
-  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
 }
 
 .title {
-  font-family: var(--font-heading);
-  font-size: var(--text-card-heading);
-  font-weight: 600;
-  color: var(--color-primary-deep);
   margin: 0;
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
-  letter-spacing: -0.01em;
+  color: var(--color-primary-deep);
+  font-family: var(--font-heading);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .mobileToggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  width: fit-content;
+  min-height: var(--touch-target-min);
   padding: var(--space-2) var(--space-4);
-  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background-color: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
-  width: fit-content;
 }
 
 .mobileToggle:hover {
-  border-color: var(--color-leaf);
+  border-color: var(--color-primary);
   background-color: var(--color-sage);
 }
 
 .toggleIcon {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
   background-color: var(--color-primary);
   color: var(--color-surface);
   font-size: var(--text-metadata);
   font-weight: 700;
-  border-radius: var(--radius-pill);
 }
 
 .sheetContent {
@@ -74,31 +75,32 @@
 }
 
 .label {
-  font-size: var(--text-metadata);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .input,
 .select {
   width: 100%;
+  min-height: var(--touch-target-min);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  transition: border-color var(--transition-fast);
+  font-size: var(--text-body);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.input:focus,
-.select:focus {
-  outline: none;
+.input:focus-visible,
+.select:focus-visible {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(23, 63, 50, 0.08);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-10);
 }
 
 .priceRow {
@@ -108,27 +110,36 @@
 }
 
 .dash {
-  color: var(--color-text-secondary);
   flex-shrink: 0;
+  color: var(--color-text-secondary);
 }
 
 .clearLink {
-  font-size: var(--text-body-sm);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
   color: var(--color-primary);
+  font-size: var(--text-body-sm);
+  font-weight: 700;
   text-decoration: none;
-  font-weight: 600;
   transition: color var(--transition-fast);
 }
 
 .clearLink:hover {
-  color: var(--color-primary-deep);
+  color: var(--color-copper);
   text-decoration: underline;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 768px) {
   .sidebar {
     display: flex;
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    align-self: start;
+    max-height: calc(100vh - var(--header-height) - var(--space-8));
+    overflow-y: auto;
   }
+
   .mobileToggle {
     display: none;
   }

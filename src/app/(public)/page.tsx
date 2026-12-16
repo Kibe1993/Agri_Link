@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Sprout, ShoppingCart, Briefcase, Landmark, ShieldCheck, MapPin, PackageSearch } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getCategoryTree } from "@/services/category.service";
-import { getCategoryImage } from "@/lib/category-images";
+import { getFallbackImageBySlug } from "@/lib/category-images";
 import { getRecentListings } from "@/services/search.service";
 import { getCounties } from "@/services/profile.service";
 import { getSupabasePublic } from "@/lib/supabase/public";
@@ -21,15 +21,6 @@ import type { CategoryTreeNode } from "@/types/category.types";
 import type { ListingSummary } from "@/types/search.types";
 import type { County } from "@/types/auth.types";
 import styles from "./page.module.css";
-
-const GRADIENT_CLASSES = [
-  styles.gradient1,
-  styles.gradient2,
-  styles.gradient3,
-  styles.gradient4,
-  styles.gradient5,
-  styles.gradient6,
-];
 
 type MarketArea = {
   name: string;
@@ -172,7 +163,7 @@ export default async function HomePage() {
         <div className={styles.heroContent}>
           <span className={styles.heroEyebrow}>Agricultural marketplace for Kenya</span>
           <h1 className={styles.heroTitle}>
-            Where Agriculture<br />
+            Where Agriculture<br className={styles.heroBreak} />{" "}
             Meets Opportunity.
           </h1>
           <p className={styles.heroSubtitle}>
@@ -191,14 +182,13 @@ export default async function HomePage() {
         </div>
         <div className={styles.heroImage}>
           <Image
-            src="/hero.png"
-            alt="Kenyan farmers bringing agricultural products to market"
+            src="/agri-hero.png"
+            alt="Kenyan farmer tending crops in a green field"
             fill
             priority
-            sizes="(max-width: 768px) 100vw, 50vw"
+            sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1320px) 47vw, 640px"
             className={styles.heroImg}
           />
-          <div className={styles.heroOverlay} aria-hidden="true" />
         </div>
       </section>
 
@@ -253,25 +243,24 @@ export default async function HomePage() {
         </div>
         <div className={styles.categoryGrid}>
           {mainCategories.slice(0, 6).map((cat, idx) => {
-            const gradientClass = GRADIENT_CLASSES[idx % GRADIENT_CLASSES.length] ?? "";
             const isLarge = idx === 0 || idx === 3;
-            const categoryImageSrc = getCategoryImage(cat.slug);
+            const categoryImageSrc = getFallbackImageBySlug(cat.slug, idx);
             return (
               <Link
                 key={cat.id}
                 href={`/marketplace?category=${cat.id}`}
-                className={`${styles.categoryTile} ${gradientClass} ${isLarge ? styles.categoryTileLarge : ""}`}
+                className={`${styles.categoryTile} ${isLarge ? styles.categoryTileLarge : ""}`}
               >
-                {categoryImageSrc && (
-                  <Image
-                    src={categoryImageSrc}
-                    alt={cat.name}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 33vw"
-                    className={styles.categoryImage}
-                    loading="lazy"
-                  />
-                )}
+                <Image
+                  src={categoryImageSrc}
+                  alt=""
+                  fill
+                  sizes={isLarge
+                    ? "(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 84vw, (max-width: 1319px) 56vw, 720px"
+                    : "(max-width: 639px) calc(50vw - 1.5rem), (max-width: 1023px) 42vw, (max-width: 1319px) 28vw, 360px"}
+                  className={styles.categoryImage}
+                  loading="lazy"
+                />
                 <div className={styles.categoryOverlay} aria-hidden="true" />
                 <div className={styles.categoryInfo}>
                   <span className={styles.categoryName}>{cat.name}</span>
@@ -409,7 +398,7 @@ export default async function HomePage() {
       <section className={styles.ctaSection}>
         <div className={styles.ctaInner}>
           <h2 className={styles.ctaTitle}>
-            Ready to grow your<br />agricultural business?
+            Ready to grow your<br className={styles.heroBreak} />{" "}agricultural business?
           </h2>
           <p className={styles.ctaText}>
             Join Agrilink today. List your products, reach buyers across Kenya and grow your market.

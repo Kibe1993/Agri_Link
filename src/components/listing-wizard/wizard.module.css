@@ -71,7 +71,7 @@
 }
 
 .content {
-  min-height: 300px;
+  min-height: 220px;
 }
 
 .stepContent {
@@ -121,6 +121,7 @@
 .select,
 .textarea {
   width: 100%;
+  min-height: var(--touch-target-min);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -128,15 +129,15 @@
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-body);
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.input:focus,
-.select:focus,
-.textarea:focus {
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
   outline: none;
-  border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px var(--color-secondary-light);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-10);
 }
 
 .textarea {
@@ -263,6 +264,7 @@
 .actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-4);
 }

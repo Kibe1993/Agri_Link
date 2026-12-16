@@ -96,7 +96,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
           }}
         />
 
-        <main className={styles.main}>
+        <div className={styles.main}>
           {searchResult.results.length === 0 ? (
             <EmptyState
               icon={PackageSearch}
@@ -137,7 +137,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
               )}
             </>
           )}
-        </main>
+        </div>
       </div>
     </div>
   );

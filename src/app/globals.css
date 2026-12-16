@@ -18,6 +18,10 @@ html {
   text-size-adjust: 100%;
 }
 
+.agrilink-root {
+  background-color: var(--color-ivory);
+}
+
 body {
   background-color: var(--color-ivory);
   color: var(--color-text);
@@ -65,6 +69,13 @@ a {
 
 a:hover {
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
 }
 
 img,

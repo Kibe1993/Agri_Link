@@ -3,10 +3,9 @@
   top: 0;
   z-index: var(--z-header);
   background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
 }
 
-/* === TOP BAR === */
 .topBar {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -18,22 +17,22 @@
   gap: var(--space-4);
   width: var(--container-width);
   max-width: var(--container-max);
+  min-height: var(--header-height);
   margin: 0 auto;
   padding: var(--space-3) var(--container-pad);
-  min-height: var(--header-height);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
   color: var(--color-primary);
   font-family: var(--font-heading);
-  font-weight: 700;
   font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   text-decoration: none;
-  letter-spacing: -0.02em;
-  flex-shrink: 0;
 }
 
 .brand:hover {
@@ -44,20 +43,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-surface) 24%, transparent);
+  border-radius: var(--radius-md);
   background-color: var(--color-primary);
   color: var(--color-surface);
 }
 
 .brandIcon {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .brandName {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
 }
 
 .searchArea {
@@ -72,19 +72,21 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-shrink: 0;
   margin-left: auto;
 }
 
 .signInLink {
   display: none;
-  padding: var(--space-2) var(--space-4);
-  color: var(--color-primary);
-  font-weight: 600;
-  font-size: var(--text-body-sm);
-  text-decoration: none;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+  text-decoration: none;
   transition: background-color var(--transition-fast);
 }
 
@@ -99,8 +101,8 @@
   justify-content: center;
   width: var(--touch-target-min);
   height: var(--touch-target-min);
-  color: var(--color-text);
   border-radius: var(--radius-md);
+  color: var(--color-text);
   text-decoration: none;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
@@ -112,27 +114,33 @@
 }
 
 .iconLinkIcon {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .menuButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--color-text);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .menuButton:hover {
+  border-color: var(--color-primary);
   background-color: var(--color-sage);
 }
 
-/* === CATEGORY BAR (desktop only) === */
+.menuButton svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .categoryBar {
   display: none;
   background-color: var(--color-surface);
@@ -145,8 +153,7 @@
   width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-2) var(--container-pad);
-  gap: var(--space-6);
+  padding: 0 var(--container-pad);
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -154,49 +161,82 @@
 .categoryInner nav {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   flex-wrap: nowrap;
 }
 
 .navLink {
-  color: var(--color-text);
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 var(--space-1);
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary);
   font-size: var(--text-body-sm);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
-  transition: color var(--transition-fast);
   white-space: nowrap;
-  padding: var(--space-1) 0;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .navLink:hover {
+  border-bottom-color: var(--color-copper);
   color: var(--color-primary);
   text-decoration: none;
 }
 
-/* === DESKTOP === */
 @media (min-width: 768px) {
-  .searchArea {
-    display: inline-flex;
-  }
-  .signInLink {
-    display: inline-flex;
-    align-items: center;
-  }
+  .signInLink,
   .iconLink {
     display: inline-flex;
   }
+
   .menuButton {
     display: none;
   }
+
   .categoryBar {
     display: block;
   }
 }
 
-/* === MOBILE === */
+@media (min-width: 1024px) {
+  .searchArea {
+    display: inline-flex;
+  }
+
+  .actions {
+    gap: var(--space-3);
+  }
+}
+
 @media (max-width: 767px) {
-  .menuButton {
-    min-height: var(--touch-target-min);
-    min-width: var(--touch-target-min);
+  .topInner {
+    gap: var(--space-2);
+    padding-right: var(--space-3);
+    padding-left: var(--space-3);
+  }
+
+  .brand {
+    gap: var(--space-2);
+    font-size: 1.125rem;
+  }
+
+  .brandMark {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
+
+  .actions > a[href="/sign-up"] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signInLink,
+  .iconLink,
+  .menuButton,
+  .navLink {
+    transition: none;
   }
 }

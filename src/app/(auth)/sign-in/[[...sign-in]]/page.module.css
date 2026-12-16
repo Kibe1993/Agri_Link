@@ -2,16 +2,23 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-12) var(--container-pad);
+  gap: var(--space-5);
   min-height: 60vh;
+  padding: var(--space-8) var(--container-pad);
 }
 
 .title {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--color-primary-deep);
   font-family: var(--font-heading);
   font-size: var(--text-page-heading);
   font-weight: 700;
-  color: var(--color-primary-deep);
-  margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (max-width: 480px) {
+  .container { padding-right: 0; padding-left: 0; }
 }
