@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ListPlus, Flag, CreditCard, ScrollText } from "lucide-react";
+import { clerkClient } from "@clerk/nextjs/server";
+import { ArrowLeft, ListPlus, Flag, CreditCard, ScrollText, Shield } from "lucide-react";
 import { getAdminUserDetail } from "@/services/admin.service";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
+import { RoleSelector } from "@/components/admin/role-selector";
 import { PageHeader } from "@/components/ui/page-header";
 
 import styles from "./page.module.css";
@@ -13,6 +15,15 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const { id } = await params;
   const user = await getAdminUserDetail(id);
   if (!user) notFound();
+
+  let currentRole: string | null = null;
+  try {
+    const clerk = await clerkClient();
+    const clerkUser = await clerk.users.getUser(user.clerk_user_id);
+    currentRole = (clerkUser.publicMetadata?.role as string | undefined) ?? null;
+  } catch {
+    // Clerk user may not exist or API may fail; role selector shows "none"
+  }
 
   return (
     <div className={styles.page}>
@@ -196,6 +207,14 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                 confirmMessage="Reactivate this user?"
               />
             )}
+          </div>
+
+          <div className={styles.actionCard}>
+            <h3 className={styles.actionTitle}>
+              <Shield className={styles.sectionIcon} />
+              Admin role
+            </h3>
+            <RoleSelector clerkUserId={user.clerk_user_id} currentRole={currentRole} />
           </div>
         </aside>
       </div>
