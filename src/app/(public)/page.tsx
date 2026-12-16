@@ -41,16 +41,16 @@ export default async function HomePage() {
   const supabase = await getSupabasePublic();
 
   const [
-    categoryTree,
-    recentListings,
-    counties,
+    categoryTreeResult,
+    recentListingsResult,
+    countiesResult,
     produceCountResult,
     productsCountResult,
     serviceCountResult,
     financeCountResult,
     servicesResult,
     financeResult,
-  ] = await Promise.all([
+  ] = await Promise.allSettled([
     getCategoryTree(),
     getRecentListings(8),
     getCounties(),
@@ -103,6 +103,10 @@ export default async function HomePage() {
       .limit(4),
   ]);
 
+  const categoryTree = categoryTreeResult.status === "fulfilled" ? (categoryTreeResult.value as CategoryTreeNode[]) : [];
+  const recentListings = recentListingsResult.status === "fulfilled" ? recentListingsResult.value : [];
+  const counties = countiesResult.status === "fulfilled" ? countiesResult.value : [];
+
   const mainCategories = (categoryTree as CategoryTreeNode[]).filter(
     (c) => c.parent_id === null,
   );
@@ -113,13 +117,21 @@ export default async function HomePage() {
     .filter((l: ListingSummary) => !l.is_featured)
     .slice(0, 4);
 
-  const produceCount = (produceCountResult.data as { total?: number } | null)?.total ?? 0;
-  const productsCount = (productsCountResult.data as { total?: number } | null)?.total ?? 0;
-  const serviceCount = serviceCountResult.count ?? 0;
-  const financeCount = financeCountResult.count ?? 0;
+  const produceCount = produceCountResult.status === "fulfilled"
+    ? (produceCountResult.value.data as { total?: number } | null)?.total ?? 0
+    : 0;
+  const productsCount = productsCountResult.status === "fulfilled"
+    ? (productsCountResult.value.data as { total?: number } | null)?.total ?? 0
+    : 0;
+  const serviceCount = serviceCountResult.status === "fulfilled" ? serviceCountResult.value.count ?? 0 : 0;
+  const financeCount = financeCountResult.status === "fulfilled" ? financeCountResult.value.count ?? 0 : 0;
 
-  const services = (servicesResult.data ?? []) as ServiceCardData[];
-  const financeOfferings = (financeResult.data ?? []) as InstitutionalOfferingCardData[];
+  const services = servicesResult.status === "fulfilled"
+    ? (servicesResult.value.data ?? []) as ServiceCardData[]
+    : [];
+  const financeOfferings = financeResult.status === "fulfilled"
+    ? (financeResult.value.data ?? []) as InstitutionalOfferingCardData[]
+    : [];
 
   const areas: MarketArea[] = [
     {
