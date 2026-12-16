@@ -69,6 +69,22 @@
   background-color: var(--color-primary);
 }
 
+.heroImg {
+  object-fit: cover;
+}
+
+.heroOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 60%,
+    rgba(26, 58, 31, 0.25) 100%
+  );
+  pointer-events: none;
+}
+
 .heroGradient {
   position: absolute;
   inset: 0;
@@ -300,6 +316,24 @@
 
 .gradient6 {
   background: linear-gradient(135deg, var(--color-gold) 0%, var(--color-copper) 100%);
+}
+
+.categoryImage {
+  object-fit: cover;
+  z-index: 0;
+}
+
+.categoryOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(26, 58, 31, 0.15) 0%,
+    transparent 40%,
+    rgba(26, 58, 31, 0.65) 100%
+  );
+  z-index: 0;
+  pointer-events: none;
 }
 
 .categoryInfo {

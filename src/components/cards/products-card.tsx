@@ -4,6 +4,7 @@ import type { VerificationStatus } from "@/types/auth.types";
 import { CardShell } from "@/components/cards/card-shell";
 import { VerificationIndicator } from "@/components/ui/verification-indicator";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getCategoryImage } from "@/lib/category-images";
 import styles from "./products-card.module.css";
 
 type ProductsCardProps = {
@@ -29,6 +30,7 @@ export function ProductsCard({ listing }: ProductsCardProps) {
           ? { src: listing.primary_image_url, alt: listing.title }
           : null
       }
+      fallbackImageSrc={getCategoryImage(listing.category_slug) ?? undefined}
       badge={featuredBadge}
     >
       <div className={styles.metaRow}>

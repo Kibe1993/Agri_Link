@@ -3,6 +3,7 @@ import type { ListingSummary } from "@/types/search.types";
 import type { VerificationStatus } from "@/types/auth.types";
 import { CardShell } from "@/components/cards/card-shell";
 import { VerificationIndicator } from "@/components/ui/verification-indicator";
+import { getCategoryImage } from "@/lib/category-images";
 import styles from "./produce-card.module.css";
 
 type ProduceCardProps = {
@@ -35,6 +36,7 @@ export function ProduceCard({ listing }: ProduceCardProps) {
           ? { src: listing.primary_image_url, alt: listing.title }
           : null
       }
+      fallbackImageSrc={getCategoryImage(listing.category_slug) ?? undefined}
       badge={featuredBadge}
     >
       <div className={styles.metaRow}>

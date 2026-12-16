@@ -1,7 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Sprout, ShoppingCart, Briefcase, Landmark, ShieldCheck, MapPin, PackageSearch } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getCategoryTree } from "@/services/category.service";
+import { getCategoryImage } from "@/lib/category-images";
 import { getRecentListings } from "@/services/search.service";
 import { getCounties } from "@/services/profile.service";
 import { getSupabasePublic } from "@/lib/supabase/public";
@@ -187,8 +189,16 @@ export default async function HomePage() {
             </Button>
           </div>
         </div>
-        <div className={styles.heroImage} aria-hidden="true">
-          <div className={styles.heroGradient} />
+        <div className={styles.heroImage}>
+          <Image
+            src="/hero.png"
+            alt="Kenyan farmers bringing agricultural products to market"
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className={styles.heroImg}
+          />
+          <div className={styles.heroOverlay} aria-hidden="true" />
         </div>
       </section>
 
@@ -245,12 +255,24 @@ export default async function HomePage() {
           {mainCategories.slice(0, 6).map((cat, idx) => {
             const gradientClass = GRADIENT_CLASSES[idx % GRADIENT_CLASSES.length] ?? "";
             const isLarge = idx === 0 || idx === 3;
+            const categoryImageSrc = getCategoryImage(cat.slug);
             return (
               <Link
                 key={cat.id}
                 href={`/marketplace?category=${cat.id}`}
                 className={`${styles.categoryTile} ${gradientClass} ${isLarge ? styles.categoryTileLarge : ""}`}
               >
+                {categoryImageSrc && (
+                  <Image
+                    src={categoryImageSrc}
+                    alt={cat.name}
+                    fill
+                    sizes="(max-width: 768px) 50vw, 33vw"
+                    className={styles.categoryImage}
+                    loading="lazy"
+                  />
+                )}
+                <div className={styles.categoryOverlay} aria-hidden="true" />
                 <div className={styles.categoryInfo}>
                   <span className={styles.categoryName}>{cat.name}</span>
                   <span className={styles.categoryCount}>
@@ -261,6 +283,7 @@ export default async function HomePage() {
             );
           })}
         </div>
+
       </section>
 
       {featuredListings.length > 0 && (

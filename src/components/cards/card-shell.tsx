@@ -6,12 +6,13 @@ import styles from "./card-shell.module.css";
 type CardShellProps = {
   href: string;
   image?: { src: string; alt: string } | null;
+  fallbackImageSrc?: string;
   badge?: ReactNode;
   children: ReactNode;
   aspectRatio?: string;
 };
 
-export function CardShell({ href, image, badge, children, aspectRatio }: CardShellProps) {
+export function CardShell({ href, image, fallbackImageSrc, badge, children, aspectRatio }: CardShellProps) {
   const imageStyle = aspectRatio
     ? ({ "--card-aspect-ratio": aspectRatio } as CSSProperties)
     : undefined;
@@ -23,6 +24,15 @@ export function CardShell({ href, image, badge, children, aspectRatio }: CardShe
           <Image
             src={image.src}
             alt={image.alt}
+            fill
+            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className={styles.image}
+            loading="lazy"
+          />
+        ) : fallbackImageSrc ? (
+          <Image
+            src={fallbackImageSrc}
+            alt=""
             fill
             sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className={styles.image}
