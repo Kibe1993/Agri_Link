@@ -125,14 +125,14 @@ export default async function HomePage() {
     {
       name: "Produce",
       description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
-      href: `${routes.MARKETPLACE}?family=produce`,
+      href: routes.PRODUCE,
       icon: Sprout,
       count: produceCount,
     },
     {
       name: "Products",
       description: "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
-      href: `${routes.MARKETPLACE}?family=products`,
+      href: routes.PRODUCTS,
       icon: ShoppingCart,
       count: productsCount,
     },

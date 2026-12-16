@@ -136,39 +136,12 @@ function visibleExpiresAtFilter(): string {
   return `expires_at.is.null,expires_at.gt.${now}`;
 }
 
-export async function searchListings(params: SearchParams): Promise<SearchResult> {
-  const supabase = await getSupabasePublic();
-  const page = Math.max(1, params.page ?? 1);
-  const pageSize = Math.min(50, Math.max(1, params.pageSize ?? 20));
-
-  const { data, error } = await supabase.rpc("search_listings", {
-    p_query: params.q ?? undefined,
-    p_category_id: params.category ?? undefined,
-    p_subcategory_id: params.subcategory ?? undefined,
-    p_county: params.county ?? undefined,
-    p_locality: params.locality ?? undefined,
-    p_min_price: params.minPrice ?? undefined,
-    p_max_price: params.maxPrice ?? undefined,
-    p_seller_type: params.sellerType ?? undefined,
-    p_condition: params.condition ?? undefined,
-    p_sort: params.sort ?? "recent",
-    p_page: page,
-    p_page_size: pageSize,
-    p_attributes: params.attributes as unknown as Json,
-    p_radius_km: params.radiusKm ?? undefined,
-    p_origin: params.originLat != null && params.originLng != null
-      ? `POINT(${params.originLng} ${params.originLat})`
-      : null,
-    p_preferences: params.preferences ?? null,
-    p_listing_type: params.listingType ?? undefined,
-  });
-
-  if (error || !data) {
-    throw new SearchError("Search failed", error);
-  }
-
-  const result = data as SearchListingsRpcResult;
-
+async function processSearchResult(
+  result: SearchListingsRpcResult,
+  params: SearchParams,
+  page: number,
+  pageSize: number,
+): Promise<SearchResult> {
   let rows = result.results;
   let total = result.total ?? 0;
 
@@ -202,6 +175,66 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
 
   const pagination: PaginationMeta = { total, page, pageSize, totalPages };
   return { results, pagination };
+}
+
+export async function searchListings(params: SearchParams): Promise<SearchResult> {
+  const supabase = await getSupabasePublic();
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(50, Math.max(1, params.pageSize ?? 20));
+
+  const { data, error } = await supabase.rpc("search_listings", {
+    p_query: params.q ?? undefined,
+    p_category_id: params.category ?? undefined,
+    p_subcategory_id: params.subcategory ?? undefined,
+    p_county: params.county ?? undefined,
+    p_locality: params.locality ?? undefined,
+    p_min_price: params.minPrice ?? undefined,
+    p_max_price: params.maxPrice ?? undefined,
+    p_seller_type: params.sellerType ?? undefined,
+    p_condition: params.condition ?? undefined,
+    p_sort: params.sort ?? "recent",
+    p_page: page,
+    p_page_size: pageSize,
+    p_attributes: params.attributes as unknown as Json,
+    p_radius_km: params.radiusKm ?? undefined,
+    p_origin: params.originLat != null && params.originLng != null
+      ? `POINT(${params.originLng} ${params.originLat})`
+      : null,
+    p_preferences: params.preferences ?? null,
+    ...(params.listingType ? { p_listing_type: params.listingType } : {}),
+  });
+
+  if (error || !data) {
+    if (params.listingType && error && typeof error === "object" && "code" in error && error.code === "PGRST202") {
+      const { data: fallbackData, error: fallbackError } = await supabase.rpc("search_listings", {
+        p_query: params.q ?? undefined,
+        p_category_id: params.category ?? undefined,
+        p_subcategory_id: params.subcategory ?? undefined,
+        p_county: params.county ?? undefined,
+        p_locality: params.locality ?? undefined,
+        p_min_price: params.minPrice ?? undefined,
+        p_max_price: params.maxPrice ?? undefined,
+        p_seller_type: params.sellerType ?? undefined,
+        p_condition: params.condition ?? undefined,
+        p_sort: params.sort ?? "recent",
+        p_page: page,
+        p_page_size: pageSize,
+        p_attributes: params.attributes as unknown as Json,
+        p_radius_km: params.radiusKm ?? undefined,
+        p_origin: params.originLat != null && params.originLng != null
+          ? `POINT(${params.originLng} ${params.originLat})`
+          : null,
+        p_preferences: params.preferences ?? null,
+      });
+      if (fallbackError || !fallbackData) {
+        throw new SearchError("Search failed", fallbackError);
+      }
+      return processSearchResult(fallbackData as SearchListingsRpcResult, params, page, pageSize);
+    }
+    throw new SearchError("Search failed", error);
+  }
+
+  return processSearchResult(data as SearchListingsRpcResult, params, page, pageSize);
 }
 
 async function getSupplierProfileIds(profileIds: string[]): Promise<Set<string>> {

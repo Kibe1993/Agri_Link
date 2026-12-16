@@ -23,8 +23,8 @@ type NavLink = { href: string; label: string };
 
 const NAV_LINKS: NavLink[] = [
   { href: routes.EXPLORE, label: "Explore" },
-  { href: routes.MARKETPLACE, label: "Produce" },
-  { href: `${routes.MARKETPLACE}?family=products`, label: "Products" },
+  { href: routes.PRODUCE, label: "Produce" },
+  { href: routes.PRODUCTS, label: "Products" },
   { href: "/services", label: "Services" },
   { href: "/finance", label: "Finance" },
   { href: routes.BUYER_REQUESTS, label: "Buyer requests" },

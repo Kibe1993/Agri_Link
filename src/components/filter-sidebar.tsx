@@ -13,6 +13,7 @@ import styles from "./filter-sidebar.module.css";
 type Props = {
   categoryTree: CategoryTreeNode[];
   counties: CountyType[];
+  basePath?: string;
   currentFilters: {
     q?: string;
     category?: string;
@@ -28,7 +29,7 @@ type Props = {
   };
 };
 
-export function FilterSidebar({ categoryTree, counties, currentFilters }: Props) {
+export function FilterSidebar({ categoryTree, counties, currentFilters, basePath = "/marketplace" }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, unknown>>(
     () => parseAttributes(currentFilters.attributes),
@@ -45,9 +46,9 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
         params.delete(key);
       }
       params.set("page", "1");
-      router.push(`/marketplace?${params.toString()}`);
+      router.push(`${basePath}?${params.toString()}`);
     },
-    [router, searchParams],
+    [router, searchParams, basePath],
   );
 
   const filterableAttributes = useMemo<CategoryAttribute[]>(() => {
@@ -223,7 +224,7 @@ export function FilterSidebar({ categoryTree, counties, currentFilters }: Props)
         </select>
       </div>
 
-      <Link href="/marketplace" className={styles.clearLink}>
+      <Link href={basePath} className={styles.clearLink}>
         Clear all filters
       </Link>
     </>
