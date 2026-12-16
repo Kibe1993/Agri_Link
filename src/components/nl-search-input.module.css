@@ -1,40 +1,54 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  width: 100%;
 }
 
 .form {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
-}
-
-.input {
-  flex: 1;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
   transition: border-color var(--transition-fast);
 }
 
-.input:focus {
+.form:focus-within {
+  border-color: var(--color-secondary);
+}
+
+.input {
+  flex: 1 1 auto;
+  width: 100%;
+  border: none;
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(23, 63, 50, 0.08);
+  background-color: transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  color: var(--color-text);
+  padding: 0;
+  min-height: var(--touch-target-min);
+}
+
+.input::placeholder {
+  color: var(--color-text-secondary);
 }
 
 .button {
-  padding: var(--space-3) var(--space-5);
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background-color: var(--color-primary);
-  color: white;
+  color: var(--color-surface);
+  font-family: var(--font-body);
   font-weight: 600;
+  font-size: var(--text-body-sm);
   cursor: pointer;
+  min-height: 36px;
   transition: background-color var(--transition-fast);
 }
 

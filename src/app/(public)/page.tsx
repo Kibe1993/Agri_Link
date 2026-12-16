@@ -1,11 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Sprout, ShoppingCart, Briefcase, Landmark, ShieldCheck, MapPin, PackageSearch, Users, Store, Wrench, Building2 } from "lucide-react";
+import {
+  ArrowRight,
+  Sprout,
+  ShoppingCart,
+  Briefcase,
+  Landmark,
+  ShieldCheck,
+  MapPin,
+  PackageSearch,
+  Users,
+  Store,
+  Wrench,
+  Building2,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getCategoryTree } from "@/services/category.service";
 import { getCategoryImage } from "@/lib/category-images";
 import { getRecentListings } from "@/services/search.service";
-
 
 import { getSupabasePublicSafe } from "@/lib/supabase/public";
 import { ListingCard } from "@/components/listing-card";
@@ -53,10 +65,16 @@ export default async function HomePage() {
     getCategoryTree(),
     getRecentListings(8),
     supabase !== null
-      ? supabase.rpc("search_listings", { p_listing_type: "produce", p_page_size: 1 })
+      ? supabase.rpc("search_listings", {
+          p_listing_type: "produce",
+          p_page_size: 1,
+        })
       : Promise.resolve(emptyQueryResult),
     supabase !== null
-      ? supabase.rpc("search_listings", { p_listing_type: "products", p_page_size: 1 })
+      ? supabase.rpc("search_listings", {
+          p_listing_type: "products",
+          p_page_size: 1,
+        })
       : Promise.resolve(emptyQueryResult),
     supabase !== null
       ? supabase
@@ -73,7 +91,8 @@ export default async function HomePage() {
     supabase !== null
       ? supabase
           .from("service_offering")
-          .select(`
+          .select(
+            `
             id,
             title,
             slug,
@@ -83,7 +102,8 @@ export default async function HomePage() {
             category:category_id ( id, name, slug ),
             provider:provider_profile_id ( id, full_name, profile_image_url ),
             service_offering_image!left ( image_url, is_primary, display_order )
-          `)
+          `,
+          )
           .eq("status", "active")
           .order("created_at", { ascending: false })
           .limit(4)
@@ -91,7 +111,8 @@ export default async function HomePage() {
     supabase !== null
       ? supabase
           .from("institutional_offering")
-          .select(`
+          .select(
+            `
             id,
             title,
             slug,
@@ -104,7 +125,8 @@ export default async function HomePage() {
             loan_amount_max,
             interest_rate_min,
             interest_rate_max
-          `)
+          `,
+          )
           .eq("status", "active")
           .eq("moderation_status", "approved")
           .order("created_at", { ascending: false })
@@ -112,9 +134,14 @@ export default async function HomePage() {
       : Promise.resolve(emptyQueryResult),
   ]);
 
-  const categoryTree = categoryTreeResult.status === "fulfilled" ? (categoryTreeResult.value as CategoryTreeNode[]) : [];
-  const recentListings = recentListingsResult.status === "fulfilled" ? recentListingsResult.value : [];
-
+  const categoryTree =
+    categoryTreeResult.status === "fulfilled"
+      ? (categoryTreeResult.value as CategoryTreeNode[])
+      : [];
+  const recentListings =
+    recentListingsResult.status === "fulfilled"
+      ? recentListingsResult.value
+      : [];
 
   const mainCategories = (categoryTree as CategoryTreeNode[]).filter(
     (c) => c.parent_id === null,
@@ -126,47 +153,63 @@ export default async function HomePage() {
     .filter((l: ListingSummary) => !l.is_featured)
     .slice(0, 4);
 
-  const produceCount = produceCountResult.status === "fulfilled"
-    ? (produceCountResult.value.data as { total?: number } | null)?.total ?? 0
-    : 0;
-  const productsCount = productsCountResult.status === "fulfilled"
-    ? (productsCountResult.value.data as { total?: number } | null)?.total ?? 0
-    : 0;
-  const serviceCount = serviceCountResult.status === "fulfilled" ? serviceCountResult.value.count ?? 0 : 0;
-  const financeCount = financeCountResult.status === "fulfilled" ? financeCountResult.value.count ?? 0 : 0;
+  const produceCount =
+    produceCountResult.status === "fulfilled"
+      ? ((produceCountResult.value.data as { total?: number } | null)?.total ??
+        0)
+      : 0;
+  const productsCount =
+    productsCountResult.status === "fulfilled"
+      ? ((productsCountResult.value.data as { total?: number } | null)?.total ??
+        0)
+      : 0;
+  const serviceCount =
+    serviceCountResult.status === "fulfilled"
+      ? (serviceCountResult.value.count ?? 0)
+      : 0;
+  const financeCount =
+    financeCountResult.status === "fulfilled"
+      ? (financeCountResult.value.count ?? 0)
+      : 0;
 
-  const services = servicesResult.status === "fulfilled"
-    ? (servicesResult.value.data ?? []) as ServiceCardData[]
-    : [];
-  const financeOfferings = financeResult.status === "fulfilled"
-    ? (financeResult.value.data ?? []) as InstitutionalOfferingCardData[]
-    : [];
+  const services =
+    servicesResult.status === "fulfilled"
+      ? ((servicesResult.value.data ?? []) as ServiceCardData[])
+      : [];
+  const financeOfferings =
+    financeResult.status === "fulfilled"
+      ? ((financeResult.value.data ?? []) as InstitutionalOfferingCardData[])
+      : [];
 
   const areas: MarketArea[] = [
     {
       name: "Produce",
-      description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
+      description:
+        "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
       href: routes.PRODUCE,
       icon: Sprout,
       count: produceCount,
     },
     {
       name: "Products",
-      description: "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
+      description:
+        "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
       href: routes.PRODUCTS,
       icon: ShoppingCart,
       count: productsCount,
     },
     {
       name: "Services",
-      description: "Professional agricultural services — consulting, veterinary, training, and more.",
+      description:
+        "Professional agricultural services — consulting, veterinary, training, and more.",
       href: "/services",
       icon: Briefcase,
       count: serviceCount,
     },
     {
       name: "Finance",
-      description: "Loans, savings, insurance, and grant programmes from verified institutions.",
+      description:
+        "Loans, savings, insurance, and grant programmes from verified institutions.",
       href: "/finance",
       icon: Landmark,
       count: financeCount,
@@ -177,13 +220,18 @@ export default async function HomePage() {
     <div className={styles.page}>
       <section className={styles.hero}>
         <div className={styles.heroContent}>
-          <span className={styles.heroEyebrow}>Agricultural marketplace for Kenya</span>
+          <span className={styles.heroEyebrow}>
+            Agricultural marketplace for Kenya
+          </span>
           <h1 className={styles.heroTitle}>
-            Where Agriculture<br />
+            Where Agriculture
+            <br />
             Meets Opportunity.
           </h1>
           <p className={styles.heroSubtitle}>
-            Kenya&apos;s premier agricultural marketplace — connecting farmers, buyers, suppliers, and institutions across all 47 counties. Buy, sell, and grow.
+            Kenya&apos;s premier agricultural marketplace. Connecting farmers,
+            buyers, suppliers, and institutions across all 47 counties. Buy,
+            sell, and grow.
           </p>
           <div className={styles.heroActions}>
             <Link href={routes.MARKETPLACE} className={styles.heroBtnPrimary}>
@@ -212,7 +260,9 @@ export default async function HomePage() {
         <div className={styles.trustInner}>
           <div className={styles.trustItem}>
             <ShieldCheck className={styles.trustIcon} aria-hidden="true" />
-            <span className={styles.trustText}>Verified sellers across Kenya</span>
+            <span className={styles.trustText}>
+              Verified sellers across Kenya
+            </span>
           </div>
           <div className={styles.trustDivider} />
           <div className={styles.trustItem}>
@@ -235,7 +285,11 @@ export default async function HomePage() {
           {areas.map((area) => {
             const Icon = area.icon;
             return (
-              <Link key={area.name} href={area.href} className={styles.areaCard}>
+              <Link
+                key={area.name}
+                href={area.href}
+                className={styles.areaCard}
+              >
                 <div className={styles.areaIconWrap}>
                   <Icon className={styles.areaIcon} aria-hidden="true" />
                 </div>
@@ -287,7 +341,6 @@ export default async function HomePage() {
             );
           })}
         </div>
-
       </section>
 
       {featuredListings.length > 0 && (
@@ -329,7 +382,12 @@ export default async function HomePage() {
             title="No listings yet"
             message="Be the first to list your agricultural products on Agrilink."
             action={
-              <Button as="link" href={routes.SELLER_SELL} variant="primary" size="md">
+              <Button
+                as="link"
+                href={routes.SELLER_SELL}
+                variant="primary"
+                size="md"
+              >
                 List your first product
               </Button>
             }
@@ -369,7 +427,10 @@ export default async function HomePage() {
         {financeOfferings.length > 0 ? (
           <div className={styles.cardGrid}>
             {financeOfferings.map((offering) => (
-              <InstitutionalOfferingCard key={offering.id} offering={offering} />
+              <InstitutionalOfferingCard
+                key={offering.id}
+                offering={offering}
+              />
             ))}
           </div>
         ) : (
@@ -383,41 +444,58 @@ export default async function HomePage() {
 
       <section className={styles.howItWorksSection}>
         <div className={styles.howItWorksInner}>
-          <h2 className={styles.howItWorksTitle}>How Agrilink connects the ecosystem</h2>
+          <h2 className={styles.howItWorksTitle}>
+            How Agrilink connects the ecosystem
+          </h2>
           <div className={styles.steps}>
             <div className={styles.step}>
-              <div className={styles.stepNumber}><Sprout className={styles.stepIcon} aria-hidden="true" /></div>
+              <div className={styles.stepNumber}>
+                <Sprout className={styles.stepIcon} aria-hidden="true" />
+              </div>
               <h3 className={styles.stepTitle}>Farmers</h3>
               <p className={styles.stepText}>
-                List produce, livestock, and poultry. Reach buyers across all 47 counties.
+                List produce, livestock, and poultry. Reach buyers across all 47
+                counties.
               </p>
             </div>
             <div className={styles.step}>
-              <div className={styles.stepNumber}><Users className={styles.stepIcon} aria-hidden="true" /></div>
+              <div className={styles.stepNumber}>
+                <Users className={styles.stepIcon} aria-hidden="true" />
+              </div>
               <h3 className={styles.stepTitle}>Buyers</h3>
               <p className={styles.stepText}>
-                Discover agricultural products and connect directly with sellers.
+                Discover agricultural products and connect directly with
+                sellers.
               </p>
             </div>
             <div className={styles.step}>
-              <div className={styles.stepNumber}><Store className={styles.stepIcon} aria-hidden="true" /></div>
+              <div className={styles.stepNumber}>
+                <Store className={styles.stepIcon} aria-hidden="true" />
+              </div>
               <h3 className={styles.stepTitle}>Suppliers</h3>
               <p className={styles.stepText}>
-                Offer equipment, inputs, and machinery that farmers need to grow.
+                Offer equipment, inputs, and machinery that farmers need to
+                grow.
               </p>
             </div>
             <div className={styles.step}>
-              <div className={styles.stepNumber}><Wrench className={styles.stepIcon} aria-hidden="true" /></div>
+              <div className={styles.stepNumber}>
+                <Wrench className={styles.stepIcon} aria-hidden="true" />
+              </div>
               <h3 className={styles.stepTitle}>Service providers</h3>
               <p className={styles.stepText}>
-                Veterinary care, soil testing, consulting, and farm support services.
+                Veterinary care, soil testing, consulting, and farm support
+                services.
               </p>
             </div>
             <div className={styles.step}>
-              <div className={styles.stepNumber}><Building2 className={styles.stepIcon} aria-hidden="true" /></div>
+              <div className={styles.stepNumber}>
+                <Building2 className={styles.stepIcon} aria-hidden="true" />
+              </div>
               <h3 className={styles.stepTitle}>Institutions</h3>
               <p className={styles.stepText}>
-                Finance, insurance, cooperatives, and agricultural support programmes.
+                Finance, insurance, cooperatives, and agricultural support
+                programmes.
               </p>
             </div>
           </div>
@@ -427,10 +505,13 @@ export default async function HomePage() {
       <section className={styles.ctaSection}>
         <div className={styles.ctaInner}>
           <h2 className={styles.ctaTitle}>
-            Ready to grow your<br />agricultural business?
+            Ready to grow your
+            <br />
+            agricultural business?
           </h2>
           <p className={styles.ctaText}>
-            Join Agrilink today. List your products, reach buyers across Kenya and grow your market.
+            Join Agrilink today. List your products, reach buyers across Kenya
+            and grow your market.
           </p>
           <div className={styles.ctaActions}>
             <Link href={routes.SELLER_SELL} className={styles.ctaPrimary}>
