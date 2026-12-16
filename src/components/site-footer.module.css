@@ -1,14 +1,14 @@
 .footer {
-  background-color: var(--color-primary);
-  color: var(--color-ivory);
+  margin-top: var(--space-12);
   padding: var(--space-12) var(--container-pad) var(--space-6);
-  margin-top: var(--space-16);
+  background-color: var(--color-primary-deep);
+  color: var(--color-ivory);
 }
 
 .inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-10);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
   width: var(--container-width);
   max-width: var(--container-max);
   margin: 0 auto;
@@ -17,52 +17,54 @@
 .brandBlock {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-3);
 }
 
 .brandRow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .brandMark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background-color: rgba(255, 255, 255, 0.12);
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-ivory) 28%, transparent);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--color-ivory) 10%, transparent);
   color: var(--color-ivory);
 }
 
 .brandIcon {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
 }
 
 .brandName {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 1.125rem;
   color: var(--color-surface);
-  letter-spacing: -0.02em;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .brandTagline {
-  color: var(--color-ivory);
-  opacity: 0.75;
-  font-size: var(--text-body-sm);
+  max-width: 38ch;
   margin: 0;
-  max-width: 36ch;
+  color: var(--color-ivory);
+  font-size: var(--text-body-sm);
   line-height: var(--line-height-relaxed);
+  opacity: 0.82;
 }
 
 .linkGrid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-4);
 }
 
 .linkColumn {
@@ -72,22 +74,22 @@
 }
 
 .columnTitle {
-  font-family: var(--font-heading);
-  font-size: var(--text-metadata);
-  font-weight: 600;
-  color: var(--color-surface);
   margin: 0 0 var(--space-2);
+  color: var(--color-surface);
+  font-family: var(--font-heading);
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .linkList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .footerLink {
@@ -95,49 +97,57 @@
   align-items: center;
   min-height: var(--touch-target-min);
   color: var(--color-ivory);
-  opacity: 0.78;
   font-size: var(--text-body-sm);
+  line-height: var(--line-height-normal);
+  opacity: 0.78;
   text-decoration: none;
-  transition: opacity var(--transition-fast);
+  transition: opacity var(--transition-fast), color var(--transition-fast);
 }
 
 .footerLink:hover {
+  color: var(--color-surface);
   opacity: 1;
-  text-decoration: none;
+  text-decoration: underline;
 }
 
 .bottomBar {
-  width: var(--container-width);
-  max-width: var(--container-max);
-  margin: var(--space-10) auto 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid rgba(250, 249, 244, 0.24);
   display: flex;
   justify-content: center;
+  width: var(--container-width);
+  max-width: var(--container-max);
+  margin: var(--space-8) auto 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--color-ivory) 24%, transparent);
 }
 
 .copyright {
-  font-size: var(--text-metadata);
   color: var(--color-ivory);
-  opacity: 0.6;
+  font-size: var(--text-metadata);
+  opacity: 0.72;
+}
+
+@media (min-width: 640px) {
+  .linkGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 768px) {
   .inner {
-    display: grid;
-    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr);
-    align-items: flex-start;
-    gap: var(--space-8);
-  }
-  .linkGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-5);
+    grid-template-columns: minmax(14rem, 0.75fr) minmax(0, 1.5fr);
+    gap: var(--space-10);
   }
 }
 
 @media (min-width: 1280px) {
   .linkGrid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-6);
+    gap: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footerLink {
+    transition: none;
   }
 }

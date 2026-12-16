@@ -163,7 +163,7 @@ export default async function HomePage() {
         <div className={styles.heroContent}>
           <span className={styles.heroEyebrow}>Agricultural marketplace for Kenya</span>
           <h1 className={styles.heroTitle}>
-            Where Agriculture<br className={styles.heroBreak} />
+            Where Agriculture<br className={styles.heroBreak} />{" "}
             Meets Opportunity.
           </h1>
           <p className={styles.heroSubtitle}>
@@ -398,7 +398,7 @@ export default async function HomePage() {
       <section className={styles.ctaSection}>
         <div className={styles.ctaInner}>
           <h2 className={styles.ctaTitle}>
-            Ready to grow your<br className={styles.heroBreak} />agricultural business?
+            Ready to grow your<br className={styles.heroBreak} />{" "}agricultural business?
           </h2>
           <p className={styles.ctaText}>
             Join Agrilink today. List your products, reach buyers across Kenya and grow your market.

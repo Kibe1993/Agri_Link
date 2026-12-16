@@ -1,32 +1,38 @@
 .shell {
-  min-height: 100vh;
-  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--space-6) var(--container-pad);
   gap: var(--space-8);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-8) var(--container-pad);
   background-color: var(--color-ivory);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   text-decoration: none;
-  color: var(--color-forest-green);
 }
+
+.brand:hover { text-decoration: none; }
 
 .brandMark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.625rem;
+  height: 2.625rem;
   border-radius: var(--radius-md);
-  background-color: var(--color-forest-green);
-  color: var(--color-ivory);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .brandIcon {
@@ -34,14 +40,9 @@
   height: 1.25rem;
 }
 
-.brandName {
-  font-family: var(--font-dm-sans), sans-serif;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
+.brandName { letter-spacing: -0.035em; }
 
 .main {
   width: 100%;
-  max-width: 28rem;
+  max-width: 30rem;
 }

@@ -1,48 +1,40 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   padding: var(--space-5) var(--space-4);
-  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .sidebarAdmin {
-  border-color: var(--color-primary-deep);
-  border-width: 2px;
-}
-
-@media (min-width: 1024px) {
-  .sidebar {
-    position: sticky;
-    top: var(--space-6);
-    align-self: start;
-    padding: var(--space-6) var(--space-5);
-  }
+  border-color: var(--color-copper);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .brandMark {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: var(--color-gold);
+  width: 0.625rem;
+  height: 0.625rem;
   flex-shrink: 0;
+  border-radius: 50%;
+  background-color: var(--color-copper);
 }
 
 .heading {
+  margin: 0;
+  color: var(--color-primary-deep);
   font-family: var(--font-heading);
   font-size: var(--text-card-heading);
   font-weight: 700;
-  color: var(--color-primary-deep);
-  margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .nav {
@@ -55,25 +47,26 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-height: var(--touch-target-min);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  font-size: var(--text-body-sm);
-  font-weight: 500;
   color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
   text-decoration: none;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .navLink:hover {
-  background-color: var(--color-ivory);
-  color: var(--color-primary-deep);
+  background-color: var(--color-sage);
+  color: var(--color-primary);
   text-decoration: none;
 }
 
 .navLinkActive {
   background-color: var(--color-primary);
   color: var(--color-surface);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .navLinkActive:hover {
@@ -82,55 +75,30 @@
 }
 
 .navIcon {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   flex-shrink: 0;
 }
 
 .backLink {
   margin-top: auto;
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--text-metadata);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  text-decoration: none;
+  padding: var(--space-4) var(--space-4) var(--space-2);
   border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+  text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 .backLink:hover {
-  color: var(--color-primary-deep);
-  text-decoration: none;
-}
-.mobileNav {
-  display: none;
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
+.mobileNav,
 .sidebarCompact {
   display: none;
-}
-
-@media (max-width: 1023px) {
-  .sidebar {
-    display: none;
-  }
-
-  .mobileNav {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-    position: sticky;
-    top: 0;
-    z-index: var(--z-header, 100);
-  }
-
-  .mobileNav > :first-child {
-    flex: 1;
-    min-width: 0;
-  }
 }
 
 .moreButton {
@@ -139,21 +107,22 @@
   justify-content: center;
   width: var(--touch-target-min);
   height: var(--touch-target-min);
+  flex-shrink: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface);
   color: var(--color-text-secondary);
   cursor: pointer;
-  flex-shrink: 0;
 }
 
 .moreButton:hover {
   background-color: var(--color-sage);
+  color: var(--color-primary);
 }
 
 .moreIcon {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .sheetNav {
@@ -166,29 +135,51 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-height: var(--touch-target-min);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  font-size: var(--text-body);
-  font-weight: 500;
   color: var(--color-text-secondary);
+  font-size: var(--text-body);
+  font-weight: 600;
   text-decoration: none;
-  min-height: var(--touch-target-min);
 }
 
 .sheetLink:hover {
-  background-color: var(--color-ivory);
-  color: var(--color-primary-deep);
+  background-color: var(--color-sage);
+  color: var(--color-primary);
   text-decoration: none;
 }
 
 .sheetLinkActive {
   background-color: var(--color-primary);
   color: var(--color-surface);
-  font-weight: 600;
 }
 
 .sheetIcon {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   flex-shrink: 0;
+}
+
+@media (max-width: 1023px) {
+  .sidebar { display: none; }
+
+  .mobileNav {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mobileNav > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
 }
