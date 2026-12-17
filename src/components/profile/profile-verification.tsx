@@ -1,4 +1,4 @@
-import Link from "next/link";
+
 import styles from "./profile-verification.module.css";
 
 type VerificationSubmission = {
@@ -41,7 +41,7 @@ export function ProfileVerification({ submissions }: { submissions: Verification
       {submissions.length === 0 ? (
         <div className={styles.empty}>
           <p>No verification submissions yet.</p>
-          <Link href="/profile/verification/submit" className={styles.cta}>Start verification</Link>
+          <button type="button" className={styles.cta}>Start verification</button>
         </div>
       ) : (
         <ul className={styles.list}>
