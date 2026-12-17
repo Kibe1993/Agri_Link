@@ -39,7 +39,7 @@ export async function createCategoryMapping(
   session: Session,
   input: CreateCategoryMappingInput,
 ): Promise<CategoryBracketMapping> {
-  requirePermission(session, "admin:pricing:update");
+  requirePermission(session, "admin:category:mapping:manage");
   const parsed = createCategoryMappingSchema.parse(input);
 
   const supabase = await getSupabaseServiceRole();
@@ -71,7 +71,7 @@ export async function updateCategoryMapping(
   id: string,
   input: Partial<CreateCategoryMappingInput>,
 ): Promise<CategoryBracketMapping> {
-  requirePermission(session, "admin:pricing:update");
+  requirePermission(session, "admin:category:mapping:manage");
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase

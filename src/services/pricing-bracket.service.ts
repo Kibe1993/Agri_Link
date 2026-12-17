@@ -4,7 +4,7 @@ import { writeAuditLog } from "@/services/audit.service";
 import { requirePermission } from "@/lib/permissions";
 import { createBracketSchema, setBracketTokenRateSchema } from "@/schemas/unified-profile.schema";
 import type { CreateBracketInput, SetBracketTokenRateInput } from "@/schemas/unified-profile.schema";
-import type { CommercialBracket, BracketTokenRate, PostingActivity } from "@/types/unified-profile.types";
+import type { CommercialBracket, CommercialBracketName, BracketTokenRate, PostingActivity } from "@/types/unified-profile.types";
 import type { Session } from "@/types/auth.types";
 
 export async function getTokenRate(
@@ -51,11 +51,31 @@ export async function listBrackets(): Promise<CommercialBracket[]> {
   return (data as unknown as CommercialBracket[] | null) ?? [];
 }
 
+export async function listAllTokenRates(): Promise<Array<BracketTokenRate & { bracket_display_name: string; bracket_name: CommercialBracketName }>> {
+  const supabase = await getSupabasePublic();
+  const { data } = await supabase
+    .from("bracket_token_rate")
+    .select("*, commercial_pricing_bracket:bracket_id ( display_name, name )")
+    .order("bracket_id")
+    .order("activity");
+
+  if (!data) return [];
+  return (data as unknown as Array<Record<string, unknown>>).map((row) => {
+    const bracket = row.commercial_pricing_bracket as { display_name: string; name: CommercialBracketName } | null;
+    const { commercial_pricing_bracket: _removed, ...rate } = row;
+    return {
+      ...(rate as unknown as BracketTokenRate),
+      bracket_display_name: bracket?.display_name ?? "Unknown",
+      bracket_name: bracket?.name ?? "farmer_producer",
+    };
+  });
+}
+
 export async function createPricingBracket(
   session: Session,
   input: CreateBracketInput,
 ): Promise<CommercialBracket> {
-  requirePermission(session, "admin:pricing:update");
+  requirePermission(session, "admin:pricing:bracket:manage");
   const parsed = createBracketSchema.parse(input);
 
   const supabase = await getSupabaseServiceRole();
@@ -87,7 +107,7 @@ export async function updatePricingBracket(
   id: string,
   input: Partial<CreateBracketInput>,
 ): Promise<CommercialBracket> {
-  requirePermission(session, "admin:pricing:update");
+  requirePermission(session, "admin:pricing:bracket:manage");
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
@@ -114,7 +134,7 @@ export async function setBracketTokenRate(
   session: Session,
   input: SetBracketTokenRateInput,
 ): Promise<BracketTokenRate> {
-  requirePermission(session, "admin:pricing:update");
+  requirePermission(session, "admin:token:rate:manage");
   const parsed = setBracketTokenRateSchema.parse(input);
 
   const supabase = await getSupabaseServiceRole();

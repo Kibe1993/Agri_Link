@@ -1,5 +1,5 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
-import type { AuditLogEntry } from "@/types/audit.types";
+import type { AuditLogEntry, AuditLog } from "@/types/audit.types";
 import type { Database } from "@/types/database.types";
 
 type AuditLogInsert = Database["public"]["Tables"]["audit_log"]["Insert"];
@@ -42,4 +42,15 @@ export async function getAuditLog(
     .limit(limit);
 
   return (data as AuditLogEntry[] | null) ?? [];
+}
+export async function getRecentAuditLogs(entityTypes: string[], limit = 20): Promise<AuditLog[]> {
+  const supabase = await getSupabaseServiceRole();
+  const { data } = await supabase
+    .from("audit_log")
+    .select("*")
+    .in("entity_type", entityTypes)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  return (data as AuditLog[] | null) ?? [];
 }

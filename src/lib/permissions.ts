@@ -13,6 +13,9 @@ export type Permission =
   | "admin:payments:read"
   | "admin:pricing:read"
   | "admin:pricing:update"
+  | "admin:pricing:bracket:manage"
+  | "admin:category:mapping:manage"
+  | "admin:token:rate:manage"
   | "admin:audit:read"
   | "admin:audit:trigger"
   | "admin:reports:read"
@@ -34,6 +37,9 @@ const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "admin:payments:read",
   "admin:pricing:read",
   "admin:pricing:update",
+  "admin:pricing:bracket:manage",
+  "admin:category:mapping:manage",
+  "admin:token:rate:manage",
   "admin:audit:read",
   "admin:audit:trigger",
   "admin:reports:read",

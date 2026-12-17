@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Flag, CreditCard, ScrollText, History } from "lucide-react";
+import { ArrowLeft, Flag, CreditCard, ScrollText, History, Lock } from "lucide-react";
 import { getAdminListingDetail } from "@/services/admin.service";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -100,6 +100,26 @@ export default async function AdminListingDetailPage({ params }: { params: Promi
               <p className={styles.description}>{listing.description}</p>
             )}
           </section>
+
+          {listing.pricing_snapshot && (
+            <section className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                <Lock className={styles.sectionIcon} />
+                Pricing snapshot (immutable)
+              </h2>
+              <p className={styles.empty}>
+                Captured at publication. Changes to token rates do not affect this snapshot.
+              </p>
+              <dl className={styles.details}>
+                {Object.entries(listing.pricing_snapshot).map(([key, value]) => (
+                  <div key={key} className={styles.detailRow}>
+                    <dt>{key.replace(/_/g, " ")}</dt>
+                    <dd>{String(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>

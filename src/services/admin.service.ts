@@ -690,6 +690,7 @@ export type AdminListingDetail = {
   seller_name: string | null;
   seller_id: string | null;
   category_name: string;
+  pricing_snapshot: Record<string, unknown> | null;
   reports: Array<{
     id: string;
     reason: string;
@@ -731,6 +732,7 @@ export async function getAdminListingDetail(listingId: string): Promise<AdminLis
         description,
         created_at,
         expires_at,
+        pricing_snapshot,
         seller:seller_profile_id ( full_name, id ),
         category:category_id ( name )
       `,
@@ -791,6 +793,7 @@ export async function getAdminListingDetail(listingId: string): Promise<AdminLis
     seller_name: seller?.full_name ?? null,
     seller_id: seller?.id ?? null,
     category_name: category?.name ?? "",
+    pricing_snapshot: (row.pricing_snapshot as Record<string, unknown> | null) ?? null,
     reports: (reportsResult.data as AdminListingDetail["reports"] | null) ?? [],
     payments: (paymentsResult.data as AdminListingDetail["payments"] | null) ?? [],
     statusHistory: (historyResult.data as AdminListingDetail["statusHistory"] | null) ?? [],
