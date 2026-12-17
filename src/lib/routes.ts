@@ -23,6 +23,19 @@ export const routes = {
   SIGN_UP: "/sign-up",
   ONBOARDING: "/onboarding",
 
+  CREATE: "/create",
+  CREATE_ACTIVITY: (activity: string) => `/create/${activity}`,
+
+  PROFILE: (username: string) => `/profile/${username}`,
+  PROFILE_POSTS: (username: string) => `/profile/${username}/posts`,
+  PROFILE_SUBSCRIPTIONS: (username: string) => `/profile/${username}/subscriptions`,
+  PROFILE_CREDITS: (username: string) => `/profile/${username}/credits`,
+  PROFILE_PAYMENTS: (username: string) => `/profile/${username}/payments`,
+  PROFILE_SAVED: (username: string) => `/profile/${username}/saved`,
+  PROFILE_SETTINGS: (username: string) => `/profile/${username}/settings`,
+  PROFILE_VERIFICATION: (username: string) => `/profile/${username}/verification`,
+  PROFILE_MESSAGES: (username: string) => `/profile/${username}/messages`,
+
   SELLER_DASHBOARD: "/dashboard/seller",
   SELLER_LISTINGS: "/dashboard/seller/listings",
   SELLER_NEW_LISTING: "/dashboard/seller/listings/new",

@@ -2,7 +2,7 @@
 ## Implementation Progress & Resume Document
 
 **Last updated:** 2026-12-17
-**Commit:** (pending — Phases 2-5 complete)
+**Commit:** (pending — Phases 2-6 complete)
 **Workstream:** ONE PERSON, ONE AGRILINK ACCOUNT, MULTIPLE POSSIBLE ACTIVITIES
 
 ---
@@ -42,6 +42,18 @@ All 9 new services + 3 extended services done. All TypeScript errors resolved (7
 - commercial-classification-badge.tsx + CSS
 - TanStack Query hooks: `src/lib/queries/profile-queries.ts` (8 query hooks + 3 mutation hooks with optimistic updates)
 - Fixed: CreditTransaction type (transaction_type), Subscription type (package), JSX in try/catch lint errors, <img> → <Image>, unused isOwner prop
+- Exit gate green (typecheck + lint 0 warnings + build).
+
+### Completed: Phase 6 — Activity-Oriented Creation
+- `(create)` route group: layout.tsx (auth check), create/page.tsx (ActivitySelector)
+- `create/[activity]/page.tsx` — renders ActivityWorkflowRenderer for selected activity
+- `activity-selector.tsx` — 8 activity cards with Lucide icons
+- `activity-workflow-renderer.tsx` — orchestrates workflow: form + classification preview + payment confirmation
+- `minimal-post-form.tsx` — RHF + Zod, dynamic fields based on workflow definition
+- `progressive-info-collector.tsx` — activity-specific fields (institutional, service, supplier)
+- `classification-preview.tsx` — debounced POST to /api/commercial-classification/preview, TanStack Query 5-min stale
+- `payment-confirmation.tsx` — cost breakdown, M-Pesa/credit payment options, confirm button
+- Added CREATE + CREATE_ACTIVITY + PROFILE_* routes to routes.ts
 - Exit gate green (typecheck + lint 0 warnings + build).
 
 | Migration | Description |

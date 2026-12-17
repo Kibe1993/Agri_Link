@@ -1,0 +1,7 @@
+.container { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.loading { color: var(--color-text-secondary); font-size: var(--text-body-sm); padding: var(--space-3); }
+.error { color: var(--color-error-text); font-size: var(--text-body-sm); padding: var(--space-3); }
+.notConfigured { color: var(--color-warning-text); font-size: var(--text-body-sm); margin: 0; }
+.entitlements { display: flex; flex-direction: column; gap: var(--space-1); }
+.entitlement { color: var(--color-success-text); font-size: var(--text-body-sm); margin: 0; }
+.noCredits { color: var(--color-warning-text); font-size: var(--text-body-sm); margin: 0; }
