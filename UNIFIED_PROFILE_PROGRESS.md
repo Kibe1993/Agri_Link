@@ -2,7 +2,7 @@
 ## Implementation Progress & Resume Document
 
 **Last updated:** 2026-12-17
-**Commit:** (pending — Phases 2-6 complete)
+**Commit:** (pending — Phases 2-7 complete)
 **Workstream:** ONE PERSON, ONE AGRILINK ACCOUNT, MULTIPLE POSSIBLE ACTIVITIES
 
 ---
@@ -54,6 +54,16 @@ All 9 new services + 3 extended services done. All TypeScript errors resolved (7
 - `classification-preview.tsx` — debounced POST to /api/commercial-classification/preview, TanStack Query 5-min stale
 - `payment-confirmation.tsx` — cost breakdown, M-Pesa/credit payment options, confirm button
 - Added CREATE + CREATE_ACTIVITY + PROFILE_* routes to routes.ts
+- Exit gate green (typecheck + lint 0 warnings + build).
+
+### Completed: Phase 7 — Navigation & Redirects
+- Updated routes.ts: added admin config routes, CREATE to PROTECTED_ROUTES
+- Updated getDashboardRoute() to return /profile/[username] for all users
+- Updated middleware.ts: redirects /dashboard/* to /profile (307)
+- Created /profile redirect page (resolves username from session)
+- Updated site-header.tsx + bottom-nav.tsx: replaced dashboard links with /create + /profile
+- Updated onboarding-form.tsx + capability-switcher.tsx + onboarding.service.ts callers
+- Updated onboarding.service.test.ts for new getDashboardRoute signature
 - Exit gate green (typecheck + lint 0 warnings + build).
 
 | Migration | Description |

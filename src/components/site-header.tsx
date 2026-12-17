@@ -2,22 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Leaf, Inbox, User, Shield } from "lucide-react";
+import { Menu, Leaf, User, Shield, Plus } from "lucide-react";
 import { useAuth, useUser, UserButton } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { MobileNav } from "./mobile-nav";
 import { SearchField } from "./ui/search-field";
 import { Button } from "./ui/button";
-import { ListingTypeSelector, type ListingType } from "./posting/listing-type-selector";
 import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
 
-const POST_ROUTES: Record<ListingType, string> = {
-  produce: "/dashboard/sell?type=produce",
-  products: "/dashboard/sell?type=products",
-  services: "/dashboard/professional/services",
-  institutional: "/dashboard/institution/offerings",
-};
 
 type NavLink = { href: string; label: string };
 
@@ -35,7 +28,6 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
-  const [selectorOpen, setSelectorOpen] = useState(false);
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const router = useRouter();
@@ -47,11 +39,6 @@ export function SiteHeader() {
     if (searchValue.trim()) {
       router.push(`${routes.MARKETPLACE}?q=${encodeURIComponent(searchValue.trim())}`);
     }
-  }
-
-  function handleListingTypeSelect(type: ListingType) {
-    setSelectorOpen(false);
-    router.push(POST_ROUTES[type]);
   }
 
   return (
@@ -71,7 +58,6 @@ export function SiteHeader() {
               onChange={setSearchValue}
               onSubmit={handleSearchSubmit}
               placeholder="Search maize, cattle, tractors, seeds..."
-
             />
           </div>
 
@@ -89,16 +75,9 @@ export function SiteHeader() {
                   </Link>
                 )}
                 <Link
-                  href="/dashboard/buyer/notifications"
+                  href="/profile"
                   className={styles.iconLink}
-                  aria-label="Inbox"
-                >
-                  <Inbox className={styles.iconLinkIcon} aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/dashboard/buyer"
-                  className={styles.iconLink}
-                  aria-label="Account"
+                  aria-label="Profile"
                 >
                   <User className={styles.iconLinkIcon} aria-hidden="true" />
                 </Link>
@@ -114,14 +93,11 @@ export function SiteHeader() {
                 </Button>
               </>
             )}
-            <Button
-              as="button"
-              variant="primary"
-              size="sm"
-              onClick={() => setSelectorOpen(true)}
-            >
-              Post
-            </Button>
+            {isSignedIn && (
+              <Button as="link" href={routes.CREATE} variant="primary" size="sm">
+                <Plus className={styles.iconLinkIcon} aria-hidden="true" /> Create
+              </Button>
+            )}
             <button
               type="button"
               className={styles.menuButton}
@@ -148,11 +124,6 @@ export function SiteHeader() {
       </div>
 
       <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} links={NAV_LINKS} />
-      <ListingTypeSelector
-        open={selectorOpen}
-        onClose={() => setSelectorOpen(false)}
-        onSelect={handleListingTypeSelect}
-      />
     </header>
   );
 }

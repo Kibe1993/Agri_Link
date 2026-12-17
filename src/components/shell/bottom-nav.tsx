@@ -2,20 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { useAuth } from "@clerk/nextjs";
-import { Home, Compass, Plus, Inbox, User, LogIn, UserPlus } from "lucide-react";
+import { Home, Compass, Plus, User, LogIn, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { routes } from "@/lib/routes";
-import { ListingTypeSelector, type ListingType } from "@/components/posting/listing-type-selector";
 import styles from "./bottom-nav.module.css";
-
-const POST_ROUTES: Record<ListingType, string> = {
-  produce: "/dashboard/sell?type=produce",
-  products: "/dashboard/sell?type=products",
-  services: "/dashboard/professional/services",
-  institutional: "/dashboard/institution/offerings",
-};
 
 type Destination = {
   label: string;
@@ -33,7 +25,6 @@ export function BottomNav() {
   const { isSignedIn } = useAuth();
   const pathname = usePathname() ?? "/";
   const router = useRouter();
-  const [selectorOpen, setSelectorOpen] = useState(false);
 
   const left_destinations: Destination[] = [
     { label: "Home", href: routes.HOME, icon: Home, variant: "default" },
@@ -42,18 +33,12 @@ export function BottomNav() {
 
   const right_destinations: Destination[] = isSignedIn
     ? [
-        { label: "Inbox", href: "/dashboard/buyer/notifications", icon: Inbox, variant: "default" },
-        { label: "Account", href: "/dashboard/buyer", icon: User, variant: "default" },
+        { label: "Profile", href: "/profile", icon: User, variant: "default" },
       ]
     : [
         { label: "Sign in", href: routes.SIGN_IN, icon: LogIn, variant: "default" },
         { label: "Sign up", href: routes.SIGN_UP, icon: UserPlus, variant: "default" },
       ];
-
-  function handleSelect(type: ListingType) {
-    setSelectorOpen(false);
-    router.push(POST_ROUTES[type]);
-  }
 
   return (
     <nav className={styles.nav} aria-label="Mobile primary">
@@ -65,8 +50,8 @@ export function BottomNav() {
         <button
           type="button"
           className={styles.prominentButton}
-          aria-label="Post a new listing"
-          onClick={() => setSelectorOpen(true)}
+          aria-label="Create a post"
+          onClick={() => router.push(routes.CREATE)}
         >
           <Plus className={styles.prominentIcon} aria-hidden="true" />
         </button>
@@ -75,12 +60,6 @@ export function BottomNav() {
           <NavDestination key={dest.href} destination={dest} active={isActive(pathname, dest.href)} />
         ))}
       </div>
-
-      <ListingTypeSelector
-        open={selectorOpen}
-        onClose={() => setSelectorOpen(false)}
-        onSelect={handleSelect}
-      />
     </nav>
   );
 }

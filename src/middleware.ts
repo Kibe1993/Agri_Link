@@ -6,10 +6,26 @@ const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
   "/admin(.*)",
   "/onboarding(.*)",
+  "/create(.*)",
+  "/profile(.*)",
+]);
+
+const isLegacyDashboardRoute = createRouteMatcher([
+  "/dashboard/seller(.*)",
+  "/dashboard/buyer(.*)",
+  "/dashboard/professional(.*)",
+  "/dashboard/institution(.*)",
+  "/dashboard/supplier(.*)",
+  "/dashboard/sell(.*)",
 ]);
 
 export default clerkMiddleware(async (auth, request) => {
   const correlationId = crypto.randomUUID();
+
+  if (isLegacyDashboardRoute(request)) {
+    const url = new URL(request.url);
+    return NextResponse.redirect(new URL("/profile", url.origin), { status: 307 });
+  }
 
   const templateName = process.env.CLERK_JWT_TEMPLATE_NAME ?? "supabase";
   const authResult = await auth();

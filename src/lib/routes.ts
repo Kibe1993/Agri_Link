@@ -71,6 +71,9 @@ export const routes = {
   ADMIN_GEO: "/admin/geo",
   ADMIN_AUDIT_ALIGNMENT: "/admin/audit/alignment",
   ADMIN_AUDIT_INTEGRATION: "/admin/audit/integration",
+  ADMIN_PRICING_BRACKETS: "/admin/pricing-brackets",
+  ADMIN_CATEGORY_MAPPINGS: "/admin/category-mappings",
+  ADMIN_TOKEN_RATES: "/admin/token-rates",
 
   API_SEARCH: "/api/search",
   API_FAVORITES: "/api/favorites",
@@ -99,7 +102,7 @@ export const PUBLIC_ROUTES = [
   "/offline",
 ] as const;
 
-export const PROTECTED_ROUTES = ["/dashboard", "/admin", "/onboarding"] as const;
+export const PROTECTED_ROUTES = ["/dashboard", "/admin", "/onboarding", "/create", "/profile"] as const;
 
 export const ADMIN_ROUTES = ["/admin"] as const;
 
@@ -122,29 +125,6 @@ export function isAdminRoute(pathname: string): boolean {
 }
 import type { Capability } from "@/types/auth.types";
 
-export function getDashboardRoute(capabilities: Capability[]): string {
-  if (capabilities.length === 0) return routes.BUYER_DASHBOARD;
-
-  if (
-    capabilities.includes("institution_representative") ||
-    capabilities.includes("organisation_administrator")
-  ) {
-    return routes.INSTITUTION_DASHBOARD;
-  }
-  if (capabilities.includes("service_provider")) {
-    return routes.PROFESSIONAL_DASHBOARD;
-  }
-  if (capabilities.includes("supplier")) {
-    return routes.SUPPLIER_DASHBOARD;
-  }
-  if (
-    capabilities.includes("individual_seller") ||
-    capabilities.includes("business_seller")
-  ) {
-    return routes.SELLER_DASHBOARD;
-  }
-  if (capabilities.includes("buyer")) {
-    return routes.BUYER_DASHBOARD;
-  }
-  return routes.BUYER_DASHBOARD;
+export function getDashboardRoute(username: string, _capabilities?: Capability[]): string {
+  return routes.PROFILE(username);
 }

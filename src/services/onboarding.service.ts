@@ -1,7 +1,7 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { addCapability } from "@/services/capability.service";
-import { getDashboardRoute } from "@/lib/routes";
+
 import { simplifiedOnboardingSchema } from "@/schemas/unified-profile.schema";
 import type { SimplifiedOnboardingInput } from "@/schemas/unified-profile.schema";
 import type { Capability } from "@/types/auth.types";
@@ -57,7 +57,7 @@ export async function completeProgressiveOnboarding(
   }
 
   return {
-    dashboardRoute: getDashboardRoute(input.capabilities as Capability[]),
+    dashboardRoute: "/profile",
   };
 }
 

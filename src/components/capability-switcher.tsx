@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShoppingBag, Store, Wrench, Truck, Building2, Briefcase, ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Capability } from "@/types/auth.types";
-import { getDashboardRoute } from "@/lib/routes";
+
 import styles from "./capability-switcher.module.css";
 
 const CAPABILITY_LABELS: Record<Capability, string> = {
@@ -66,9 +66,8 @@ export function CapabilitySwitcher({ capabilities, activeCapability }: Capabilit
   const uniqueLabels = new Set(capabilities.map((c) => CAPABILITY_LABELS[c]));
   if (uniqueLabels.size <= 1) return null;
 
-  function handleSwitch(capability: Capability) {
-    const route = getDashboardRoute([capability]);
-    router.push(route);
+  function handleSwitch(_capability: Capability) {
+    router.push("/profile");
     handleClose();
   }
 

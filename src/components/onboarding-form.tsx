@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/profile.schema";
 import type { County } from "@/types/auth.types";
-import { getDashboardRoute } from "@/lib/routes";
+
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import styles from "./onboarding-form.module.css";
@@ -64,7 +64,7 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
         const body = await response.json();
         throw new Error(body.message ?? "Onboarding failed");
       }
-      router.push(getDashboardRoute(values.capabilities));
+      router.push("/profile");
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Onboarding failed");
     }
