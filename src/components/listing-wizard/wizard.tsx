@@ -6,7 +6,7 @@ import type { CategoryTreeNode, CategoryAttribute } from "@/types/category.types
 import type { County } from "@/types/auth.types";
 import type { Listing } from "@/types/listing.types";
 import { CategoryAttributeForm } from "@/components/category-attribute-form";
-import { ImageUploader } from "@/components/image-uploader";
+import { MediaUploader } from "@/components/media-uploader";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import type { ListingType } from "@/components/posting/listing-type-selector";
@@ -39,7 +39,7 @@ const STEPS = [
   "Details",
   "Pricing",
   "Location",
-  "Images",
+  "Media",
   "Preview",
 ] as const;
 
@@ -297,10 +297,10 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
           />
         )}
         {step === 4 && listingId && (
-          <ImageUploader listingId={listingId} />
+          <MediaUploader entityType="listing" entityId={listingId} />
         )}
         {step === 4 && !listingId && (
-          <p className={styles.hint}>Save the draft first to upload images.</p>
+          <p className={styles.hint}>Save the draft first to upload media.</p>
         )}
         {step === 5 && (
           <PreviewStep

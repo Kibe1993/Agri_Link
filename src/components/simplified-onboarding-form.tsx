@@ -1,27 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { simplifiedOnboardingSchema, type SimplifiedOnboardingInput } from "@/schemas/unified-profile.schema";
 import type { County } from "@/types/auth.types";
+import type { GeoHierarchyNode } from "@/types/geo.types";
 import type { ActivityLabel } from "@/types/unified-profile.types";
 import { ActivityMultiSelect } from "@/components/activity-multi-select";
 import styles from "./simplified-onboarding-form.module.css";
 
 type SimplifiedOnboardingFormProps = {
   counties: County[];
+  geoCounties: GeoHierarchyNode[];
 };
 
-export function SimplifiedOnboardingForm({ counties }: SimplifiedOnboardingFormProps) {
+type GeoChild = {
+  id: string;
+  name: string;
+  entity_type: string;
+};
+
+export function SimplifiedOnboardingForm({ counties, geoCounties }: SimplifiedOnboardingFormProps) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [activities, setActivities] = useState<ActivityLabel[]>([]);
+  const [subcounties, setSubcounties] = useState<GeoChild[]>([]);
+  const [loadingSubcounties, setLoadingSubcounties] = useState(false);
 
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SimplifiedOnboardingInput>({
     resolver: zodResolver(simplifiedOnboardingSchema),
@@ -30,10 +42,61 @@ export function SimplifiedOnboardingForm({ counties }: SimplifiedOnboardingFormP
       profile_image_url: null,
       county_id: null,
       locality: null,
+      geo_entity_id: null,
       profile_description: null,
       activities: [],
     },
   });
+
+  const selectedCountyId = watch("county_id");
+
+  const fetchSubcounties = useCallback(async (countyName: string) => {
+    const geoCounty = geoCounties.find(
+      (g) => g.name.toLowerCase() === countyName.toLowerCase(),
+    );
+    if (!geoCounty) {
+      setSubcounties([]);
+      return;
+    }
+    setLoadingSubcounties(true);
+    try {
+      const response = await fetch(`/api/geo/hierarchy?parent_id=${geoCounty.id}`);
+      if (!response.ok) {
+        setSubcounties([]);
+        return;
+      }
+      const data = await response.json();
+      const children = (data.data ?? []) as GeoChild[];
+      setSubcounties(children);
+    } catch {
+      setSubcounties([]);
+    } finally {
+      setLoadingSubcounties(false);
+    }
+  }, [geoCounties]);
+
+  useEffect(() => {
+    setValue("geo_entity_id", null);
+    setValue("locality", null);
+    setSubcounties([]);
+    if (!selectedCountyId) return;
+    const county = counties.find((c) => c.id === selectedCountyId);
+    if (county) {
+      fetchSubcounties(county.name);
+    }
+  }, [selectedCountyId, counties, fetchSubcounties, setValue]);
+
+  function handleSubcountyChange(event: React.ChangeEvent<HTMLSelectElement>) {
+    const selectedId = event.target.value;
+    if (!selectedId) {
+      setValue("geo_entity_id", null);
+      setValue("locality", null);
+      return;
+    }
+    const selected = subcounties.find((s) => s.id === selectedId);
+    setValue("geo_entity_id", selectedId);
+    setValue("locality", selected?.name ?? null);
+  }
 
   async function onSubmit(values: SimplifiedOnboardingInput) {
     setSubmitError(null);
@@ -87,19 +150,43 @@ export function SimplifiedOnboardingForm({ counties }: SimplifiedOnboardingFormP
         {errors.county_id && <span className={styles.error}>{errors.county_id.message}</span>}
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="locality">
-          Town / Locality <span className={styles.optional}>(optional)</span>
-        </label>
-        <input
-          id="locality"
-          className={styles.input}
-          type="text"
-          maxLength={200}
-          {...register("locality")}
-        />
-        {errors.locality && <span className={styles.error}>{errors.locality.message}</span>}
-      </div>
+      {subcounties.length > 0 && (
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="subcounty">
+            Subcounty / Ward / Town <span className={styles.optional}>(optional)</span>
+          </label>
+          <select
+            id="subcounty"
+            className={styles.select}
+            defaultValue=""
+            onChange={handleSubcountyChange}
+          >
+            <option value="">Select your subcounty / ward</option>
+            {subcounties.map((sub) => (
+              <option key={sub.id} value={sub.id}>
+                {sub.name}
+              </option>
+            ))}
+          </select>
+          {loadingSubcounties && <span className={styles.optional}>Loading…</span>}
+        </div>
+      )}
+
+      {subcounties.length === 0 && !loadingSubcounties && selectedCountyId && (
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="locality">
+            Town / Locality <span className={styles.optional}>(optional)</span>
+          </label>
+          <input
+            id="locality"
+            className={styles.input}
+            type="text"
+            maxLength={200}
+            {...register("locality")}
+          />
+          {errors.locality && <span className={styles.error}>{errors.locality.message}</span>}
+        </div>
+      )}
 
       <ActivityMultiSelect value={activities} onChange={setActivities} optional />
 

@@ -1,5 +1,5 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
-import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+
 import { addCapability } from "@/services/capability.service";
 
 import { simplifiedOnboardingSchema } from "@/schemas/unified-profile.schema";
@@ -73,10 +73,9 @@ export async function completeSimplifiedOnboarding(
 ): Promise<{ profileId: string }> {
   const parsed = simplifiedOnboardingSchema.parse(input);
 
-  const supabase = await getSupabaseAuthenticated();
   const serviceClient = await getSupabaseServiceRole();
 
-  const { data: profile, error: profileError } = await supabase
+  const { data: profile, error: profileError } = await serviceClient
     .from("profile")
     .select("id")
     .eq("clerk_user_id", clerkUserId)
@@ -93,6 +92,7 @@ export async function completeSimplifiedOnboarding(
     profile_image_url: parsed.profile_image_url ?? null,
     county_id: parsed.county_id ?? null,
     locality: parsed.locality ?? null,
+    geo_entity_id: parsed.geo_entity_id ?? null,
     profile_description: parsed.profile_description ?? null,
     onboarding_completed: true,
   };

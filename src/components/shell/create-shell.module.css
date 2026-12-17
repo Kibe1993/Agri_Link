@@ -1,0 +1,26 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-width-create);
+  margin: 0 auto;
+  padding: var(--space-8) var(--container-pad);
+}
+
+@media (max-width: 767px) {
+  .content {
+    padding: var(--space-6) var(--container-pad-mobile);
+    padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  }
+}
+
+@media (min-width: 768px) {
+  .content {
+    padding-bottom: var(--space-8);
+  }
+}

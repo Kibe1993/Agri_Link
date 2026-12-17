@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupabasePublic } from "@/lib/supabase/public";
@@ -9,6 +8,7 @@ import { ListingCardDispatcher, type DispatchableListing } from "@/components/ca
 import { ProfileSummary } from "@/components/ui/profile-summary";
 import { SellerContact } from "@/components/seller-contact";
 import { ReportListingModal } from "@/components/report-listing-modal";
+import { MediaGallery } from "@/components/media-gallery";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
 
@@ -37,11 +37,6 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   }
 
   const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);
-  const images = [...listing.listing_image].sort((a, b) => {
-    if (a.is_primary && !b.is_primary) return -1;
-    if (!a.is_primary && b.is_primary) return 1;
-    return a.display_order - b.display_order;
-  });
 
   return (
     <div className={styles.page}>
@@ -53,23 +48,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
       <div className={styles.layout}>
         <div className={styles.mainContent}>
           <div className={styles.gallery}>
-            {images.length > 0 ? (
-              images.map((img) => (
-                <div key={img.id} className={styles.galleryImage}>
-                  {img.image_url && (
-                    <Image
-                      src={img.image_url}
-                      alt={listing.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 60vw"
-                      className={styles.image}
-                    />
-                  )}
-                </div>
-              ))
-            ) : (
-              <div className={styles.noImage}>No images available</div>
-            )}
+            <MediaGallery entityType="listing" entityId={listing.id} />
           </div>
 
           <div className={styles.section}>

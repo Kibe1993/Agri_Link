@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { routes } from "@/lib/routes";
 import styles from "./mobile-nav.module.css";
 
 type NavLink = { href: string; label: string };
@@ -69,7 +70,7 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
             Create account
           </Link>
           <Link
-            href="/dashboard/seller/listings/new"
+            href={routes.SELLER_SELL}
             className={styles.drawerSellLink}
             onClick={onClose}
           >

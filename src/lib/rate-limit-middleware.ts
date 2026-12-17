@@ -48,4 +48,5 @@ export const RATE_LIMIT_CONFIGS = {
   OFFERING_CREATE: { endpoint: "offering:create", config: { max: 20, windowMinutes: 60 } },
   ADMIN_MUTATION: { endpoint: "admin:mutation", config: { max: 50, windowMinutes: 5 } },
   DISCOVERY: { endpoint: "discovery", config: { max: 30, windowMinutes: 5 } },
+  MEDIA_UPLOAD: { endpoint: "media:upload", config: { max: 30, windowMinutes: 1 } },
 } as const;

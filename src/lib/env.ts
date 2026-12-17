@@ -39,6 +39,21 @@ const envSchema = z.object({
   SAVED_SEARCH_MAX_PER_BUYER: z.coerce.number().int().positive().optional().default(50),
 
   DISCOVERY_FEED_FRESHNESS_DAYS: z.coerce.number().int().positive().optional().default(30),
+
+  MEDIA_STORAGE_PROVIDER: z.enum(["cloudinary", "r2"]).default("cloudinary"),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_UPLOAD_PRESET: z.string().optional(),
+
+  MEDIA_MAX_IMAGE_MB: z.coerce.number().int().positive().optional().default(5),
+  MEDIA_MAX_VIDEO_MB: z.coerce.number().int().positive().optional().default(50),
+  MEDIA_MAX_DOC_MB: z.coerce.number().int().positive().optional().default(10),
+  MEDIA_MAX_IMAGES: z.coerce.number().int().positive().optional().default(10),
+  MEDIA_MAX_VIDEOS: z.coerce.number().int().positive().optional().default(3),
+  MEDIA_MAX_DOCS: z.coerce.number().int().positive().optional().default(5),
+  MEDIA_MAX_TOTAL: z.coerce.number().int().positive().optional().default(15),
+  MEDIA_VIDEO_MAX_DURATION_SECONDS: z.coerce.number().int().positive().optional().default(60),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,7 +1,12 @@
-.container { display: flex; flex-direction: column; gap: var(--space-6); max-width: 640px; margin: 0 auto; padding: var(--space-8) var(--space-6); }
+.container { display: flex; flex-direction: column; gap: var(--space-6); max-width: var(--content-width-form); margin: 0 auto; padding: var(--space-8) var(--container-pad); }
+@media (max-width: 767px) { .container { padding: var(--space-6) var(--container-pad-mobile); } }
 .header { display: flex; flex-direction: column; gap: var(--space-2); }
 .title { font-family: var(--font-heading); font-size: var(--text-page-heading); font-weight: 700; color: var(--color-primary-deep); margin: 0; }
 .description { color: var(--color-text-secondary); margin: 0; }
 .badgeRow { display: flex; align-items: center; gap: var(--space-3); }
 .freeNote { color: var(--color-success-text); font-size: var(--text-body-sm); margin: 0; }
-.error { padding: var(--space-3) var(--space-4); background: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-md); font-size: var(--text-body-sm); }
+.error { padding: var(--space-3) var(--space-4); background: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-md); font-size: var(--text-body-sm); }.successScreen { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); text-align: center; padding: var(--space-8) 0; }
+.successIcon { width: 48px; height: 48px; color: var(--color-success-text); }
+.successTitle { font-family: var(--font-heading); font-size: var(--text-section-heading); font-weight: 700; color: var(--color-primary-deep); margin: 0; }
+.successMessage { color: var(--color-text-secondary); max-width: 480px; margin: 0; }
+.successActions { display: flex; justify-content: center; gap: var(--space-3); margin-top: var(--space-2); }

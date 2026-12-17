@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, MapPin, Tag } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { ServiceEnquiryForm } from "@/components/service-enquiry-form";
+import { MediaGallery } from "@/components/media-gallery";
 import styles from "./page.module.css";
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -85,15 +85,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         <span className={styles.pricingBadge}>{service.pricing_model.replace(/_/g, " ")}</span>
       </div>
 
-      {service.service_offering_image.length > 0 && (
-        <div className={styles.images}>
-          {service.service_offering_image
-            .sort((a, b) => a.display_order - b.display_order)
-            .map((img) => (
-              <Image key={img.id} src={img.image_url ?? ""} alt={service.title} width={400} height={300} className={styles.image} />
-            ))}
-        </div>
-      )}
+      <div className={styles.images}>
+        <MediaGallery entityType="service_offering" entityId={service.id} />
+      </div>
 
       {service.description && (
         <section className={styles.section}>

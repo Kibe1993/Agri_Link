@@ -1,0 +1,67 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--container-pad);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  position: sticky;
+  top: var(--header-height);
+  z-index: calc(var(--z-header) - 1);
+}
+
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary-deep);
+  font-size: var(--text-body-sm);
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: var(--transition-fast);
+  min-height: var(--touch-target-min);
+}
+
+.backButton:hover {
+  border-color: var(--color-primary);
+  background: var(--color-secondary-light);
+}
+
+.backIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  font-family: var(--font-body);
+}
+
+.breadcrumbRoot {
+  color: var(--color-text-secondary);
+}
+
+.breadcrumbSeparator {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.breadcrumbCurrent {
+  color: var(--color-primary-deep);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .bar {
+    padding: var(--space-3) var(--container-pad-mobile);
+  }
+}

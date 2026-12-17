@@ -1157,3 +1157,32 @@ Transform the existing interface into a cohesive, modern, trustworthy agricultur
 - Mobile-first (360px), verify through desktop
 - Existing design tokens preserved (forest green #173F32, ivory #F5F1E7, copper accents)
 
+---
+
+## Sellable Media Migrations — Production Apply (2026-12-17)
+
+> Migrations 121–130 pushed to production Supabase (project `agri_link`).
+
+### What was applied
+
+| Migration | Purpose |
+|-----------|---------|
+| 121 | `listing_derived_status_view` — derived status view |
+| 122 | `saved_seller` table — save/follow sellers |
+| 123 | `transition_listing_state_5d` RPC — 5-state listing transitions |
+| 124 | Unified indexes |
+| 125 | Listing RLS updated for state columns |
+| 126 | `entity_media` table — unified polymorphic media |
+| 127 | `pending_media_upload` table + cleanup RPC |
+| 128 | Entity media RPCs (promote primary, reorder, enforce limits) |
+| 129 | Backfill `entity_media` from legacy image tables |
+| 130 | Seed all 47 counties + constituencies |
+
+### Issue encountered & fix
+
+Migration 127 failed at `GRANT EXECUTE` with `SQLSTATE 42P01` (relation does not exist). Root cause: the `GRANT EXECUTE` / `REVOKE EXECUTE` statements in migrations 127 and 128 were missing the required `function` keyword and argument type list. PostgreSQL interpreted the identifier as a table relation, not a function.
+
+**Fix:** Added `function` keyword + `()` arg signatures to all 8 grant/revoke statements across both migrations. Re-ran `npx supabase db push --remote` — all 4 remaining migrations (127–130) applied cleanly.
+
+**Status: COMPLETE — all 10 migrations live in production.**
+

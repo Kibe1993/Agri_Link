@@ -2,9 +2,12 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle } from "lucide-react";
 import type { ActivityWorkflow } from "@/types/unified-profile.types";
 import type { CategoryTreeNode } from "@/types/category.types";
 import { MinimalPostForm, type FormValues } from "@/components/minimal-post-form";
+import { MediaUploader } from "@/components/media-uploader";
+import { Button } from "@/components/ui/button";
 import { ClassificationPreview } from "@/components/classification-preview";
 import { PaymentConfirmation } from "@/components/payment-confirmation";
 import { ProgressiveInfoCollector } from "@/components/progressive-info-collector";
@@ -33,6 +36,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [classification, setClassification] = useState<ClassificationPreviewData | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createdListingId, setCreatedListingId] = useState<string | null>(null);
 
   const handleCategoryChange = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -59,8 +63,8 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error ?? "Failed to create post");
       }
-      const data = await response.json();
-      router.push(`/profile/${data.username ?? ""}/posts`);
+      const data = (await response.json()) as { listing: { id: string } };
+      setCreatedListingId(data.listing.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -70,6 +74,30 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
 
   const showProgressiveInfo =
     workflow.verificationRequirements.length > 0 || workflow.allowsOrganisation;
+
+  const handleFinish = useCallback(() => {
+    router.push("/dashboard/seller");
+  }, [router]);
+
+  if (createdListingId) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.successScreen}>
+          <CheckCircle className={styles.successIcon} aria-hidden="true" />
+          <h2 className={styles.successTitle}>Post created successfully!</h2>
+          <p className={styles.successMessage}>
+            Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media.
+          </p>
+          <MediaUploader entityType="listing" entityId={createdListingId} />
+          <div className={styles.successActions}>
+            <Button variant="primary" size="md" onClick={handleFinish}>
+              Finish
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>

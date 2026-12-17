@@ -96,6 +96,8 @@
   --container-pad-mobile: 1rem;
   --container-pad-desktop: 1.25rem;
   --container-max-wide: 1320px;
+  --content-width-create: min(960px, 100%);
+  --content-width-form: min(720px, 100%);
   --search-max-width: 480px;
   --bottom-sheet-max-height: 85vh;
   --bottom-sheet-radius: 18px;

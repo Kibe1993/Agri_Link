@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * @deprecated Use MediaUploader instead. This component is retained for rollback
+ * during the sellable_media transition and will be removed in a future migration.
+ */
+
 import { useState, useCallback, useEffect } from "react";
 import NextImage from "next/image";
 import { Upload, X, Star, AlertCircle } from "lucide-react";

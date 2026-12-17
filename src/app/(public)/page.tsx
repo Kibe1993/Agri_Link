@@ -312,7 +312,7 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className={styles.categoryGrid}>
-          {mainCategories.slice(0, 6).map((cat) => {
+          {mainCategories.slice(0, 6).map((cat, index) => {
             const categoryImageSrc = getCategoryImage(cat.slug);
             return (
               <Link
@@ -327,7 +327,8 @@ export default async function HomePage() {
                     fill
                     sizes="(max-width: 768px) 50vw, 33vw"
                     className={styles.categoryImage}
-                    loading="lazy"
+                    priority={index === 0}
+                    loading={index === 0 ? undefined : "lazy"}
                   />
                 )}
                 <div className={styles.categoryOverlay} aria-hidden="true" />

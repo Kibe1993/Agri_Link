@@ -1,3 +1,8 @@
+/**
+ * @deprecated Use media.service.ts instead. This module is retained for rollback
+ * during the sellable_media transition and will be removed in a future migration.
+ */
+
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { fileMetadataSchema } from "@/schemas/listing.schema";

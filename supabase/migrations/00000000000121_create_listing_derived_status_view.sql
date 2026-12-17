@@ -18,8 +18,7 @@ select
     when l.moderation_status = 'corrections_requested' then 'corrections_requested'::listing_status_enum
     -- rejected
     when l.moderation_status = 'rejected' then 'rejected'::listing_status_enum
-    -- suspended
-    when l.moderation_status = 'suspended' then 'suspended'::listing_status_enum
+
     -- published
     when l.publication_state = 'published' then 'active'::listing_status_enum
     -- paused

@@ -27,6 +27,7 @@ export const simplifiedOnboardingSchema = z.object({
   profile_image_url: z.string().url("Valid image URL required").optional().nullable(),
   county_id: z.string().uuid("Valid county required").optional().nullable(),
   locality: z.string().max(200).optional().nullable(),
+  geo_entity_id: z.string().uuid("Valid location required").optional().nullable(),
   profile_description: z.string().max(2000, "Description is too long").optional().nullable(),
   activities: z.array(activityLabelSchema).max(8).optional(),
 });

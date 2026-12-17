@@ -3187,6 +3187,115 @@ export type Database = {
           },
         ]
       }
+      entity_media: {
+        Row: {
+          id: string
+          entity_type: string
+          entity_id: string
+          media_type: string
+          mime_type: string
+          storage_provider: string
+          storage_path: string
+          provider_public_id: string
+          public_url: string
+          thumbnail_url: string | null
+          display_order: number
+          is_primary: boolean
+          original_filename: string
+          size_bytes: number
+          duration_seconds: number | null
+          width: number | null
+          height: number | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          entity_type: string
+          entity_id: string
+          media_type: string
+          mime_type: string
+          storage_provider: string
+          storage_path: string
+          provider_public_id: string
+          public_url: string
+          thumbnail_url?: string | null
+          display_order?: number
+          is_primary?: boolean
+          original_filename: string
+          size_bytes: number
+          duration_seconds?: number | null
+          width?: number | null
+          height?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          entity_type?: string
+          entity_id?: string
+          media_type?: string
+          mime_type?: string
+          storage_provider?: string
+          storage_path?: string
+          provider_public_id?: string
+          public_url?: string
+          thumbnail_url?: string | null
+          display_order?: number
+          is_primary?: boolean
+          original_filename?: string
+          size_bytes?: number
+          duration_seconds?: number | null
+          width?: number | null
+          height?: number | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      pending_media_upload: {
+        Row: {
+          id: string
+          entity_type: string
+          entity_id: string
+          profile_id: string
+          storage_path: string
+          media_type: string
+          storage_provider: string
+          expires_at: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          entity_type: string
+          entity_id: string
+          profile_id: string
+          storage_path: string
+          media_type: string
+          storage_provider: string
+          expires_at?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          entity_type?: string
+          entity_id?: string
+          profile_id?: string
+          storage_path?: string
+          media_type?: string
+          storage_provider?: string
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_media_upload_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       geography_columns: {
@@ -3264,6 +3373,22 @@ export type Database = {
       }
     }
     Functions: {
+      promote_entity_primary: {
+        Args: { p_entity_type: string; p_entity_id: string; p_media_id: string }
+        Returns: undefined
+      }
+      promote_next_entity_primary: {
+        Args: { p_entity_type: string; p_entity_id: string }
+        Returns: undefined
+      }
+      reorder_entity_media: {
+        Args: { p_entity_type: string; p_entity_id: string; p_ordered_ids: string[] }
+        Returns: undefined
+      }
+      cleanup_expired_pending_media_uploads: {
+        Args: Record<string, never>
+        Returns: number
+      }
       _postgis_deprecate: {
         Args: { newname: string; oldname: string; version: string }
         Returns: undefined
