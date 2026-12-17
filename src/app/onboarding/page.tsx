@@ -1,9 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { getCounties, getProfileByClerkId } from "@/services/profile.service";
-import { getCapabilities } from "@/services/capability.service";
-import { getDashboardRoute } from "@/lib/routes";
-import { OnboardingForm } from "@/components/onboarding-form";
+import { SimplifiedOnboardingForm } from "@/components/simplified-onboarding-form";
 import styles from "./page.module.css";
 
 export default async function OnboardingPage() {
@@ -12,8 +10,7 @@ export default async function OnboardingPage() {
 
   const profile = await getProfileByClerkId(session.userId);
   if (profile?.onboarding_completed) {
-    const capabilities = await getCapabilities(profile.id);
-    redirect(getDashboardRoute(capabilities));
+    redirect("/");
   }
 
   const counties = await getCounties();
@@ -21,12 +18,12 @@ export default async function OnboardingPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Complete your profile</h1>
+        <h1 className={styles.title}>Welcome to Agrilink</h1>
         <p className={styles.subtitle}>
-          Tell us a bit about yourself so you can start trading on Agrilink.
+          Tell us a bit about yourself so you can start participating in the marketplace.
         </p>
       </header>
-      <OnboardingForm counties={counties} clerkUserId={session.userId} />
+      <SimplifiedOnboardingForm counties={counties} />
     </div>
   );
 }

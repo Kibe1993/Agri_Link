@@ -28,7 +28,7 @@ export const simplifiedOnboardingSchema = z.object({
   county_id: z.string().uuid("Valid county required").optional().nullable(),
   locality: z.string().max(200).optional().nullable(),
   profile_description: z.string().max(2000, "Description is too long").optional().nullable(),
-  activities: z.array(activityLabelSchema).max(8).optional().default([]),
+  activities: z.array(activityLabelSchema).max(8).optional(),
 });
 
 export type SimplifiedOnboardingInput = z.infer<typeof simplifiedOnboardingSchema>;

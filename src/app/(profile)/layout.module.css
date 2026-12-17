@@ -1,0 +1,13 @@
+.container {
+  max-width: 80%;
+  margin: 0 auto;
+  padding: var(--space-6) var(--container-pad);
+  min-height: 100vh;
+}
+
+@media (max-width: 1023px) {
+  .container {
+    max-width: 100%;
+    padding: var(--space-4) var(--container-pad);
+  }
+}

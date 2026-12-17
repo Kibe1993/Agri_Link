@@ -1,0 +1,30 @@
+.shell {
+  display: flex;
+  gap: var(--space-8);
+  min-height: 70vh;
+}
+
+.sidebar {
+  flex-shrink: 0;
+  width: 240px;
+  position: sticky;
+  top: var(--space-6);
+  align-self: flex-start;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  .shell {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .sidebar {
+    width: 100%;
+    position: static;
+  }
+}

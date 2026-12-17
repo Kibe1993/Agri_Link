@@ -2,7 +2,7 @@
 ## Implementation Progress & Resume Document
 
 **Last updated:** 2026-12-17
-**Commit:** (pending — Phases 2-3 complete)
+**Commit:** (pending — Phases 2-5 complete)
 **Workstream:** ONE PERSON, ONE AGRILINK ACCOUNT, MULTIPLE POSSIBLE ACTIVITIES
 
 ---
@@ -16,7 +16,7 @@ All 17 additive migration files created and verified. Exit gate PASSED.
 All 9 new services + 3 extended services done. All TypeScript errors resolved (7 error groups fixed). `updateProfileSettings()` added to profile.service.ts. Classification + 5-dimensional state integrated into listing.service.ts. Exit gate green (typecheck + lint 0 warnings + build).
 
 ### Completed: Phase 3 — API Routes (22 new + 3 extended)
-- 11 profile sub-routes under `/api/profile/[username]/` (posts, subscriptions, credits, credits/purchase, payments, saved, saved/sellers/[sellerId], settings, verification, verification/submissions)
+- 11 profile sub-routes under `/api/profile/[username]/` (posts, subscriptions, credits, credits/purchase, payments, saved, saved/seller/[sellerId], settings, verification, verification/submissions)
 - `/api/profile/username-availability` (GET)
 - `/api/onboarding/simplified` (POST)
 - `/api/posts/create` (POST — activity-oriented creation with server-side classification)
@@ -26,6 +26,22 @@ All 9 new services + 3 extended services done. All TypeScript errors resolved (7
 - `/api/category-mappings` (GET/POST) + `/api/category-mappings/[id]` (PATCH)
 - Extended: `/api/listings/[id]/publish` now skips payment for community (non-commercial) listings
 - 2 new schemas: create-post.schema.ts, commercial-classification.schema.ts
+- Exit gate green (typecheck + lint 0 warnings + build).
+
+### Completed: Phase 4 — Simplified Onboarding UI
+- `activity-multi-select.tsx` + CSS (8 activity chips with Lucide icons)
+- `simplified-onboarding-form.tsx` + CSS (RHF + Zod, 6 fields, POSTs to /api/onboarding/simplified)
+- Updated `onboarding/page.tsx` to use SimplifiedOnboardingForm
+- Exit gate green.
+
+### Completed: Phase 5 — Unified Profile UI
+- `(profile)` route group: layout.tsx + layout.module.css (80% width container)
+- `profile/[username]/` route: layout.tsx (resolves profile route), page.tsx (overview/public)
+- 8 section pages: posts, subscriptions, credits, payments, saved, settings, verification, messages
+- 12 profile components: profile-shell, profile-nav, profile-overview, profile-public, incomplete-profile-banner, listing-status-badges, profile-posts, profile-subscriptions, profile-credits, profile-payments, profile-saved, profile-settings, profile-verification, profile-messages
+- commercial-classification-badge.tsx + CSS
+- TanStack Query hooks: `src/lib/queries/profile-queries.ts` (8 query hooks + 3 mutation hooks with optimistic updates)
+- Fixed: CreditTransaction type (transaction_type), Subscription type (package), JSX in try/catch lint errors, <img> → <Image>, unused isOwner prop
 - Exit gate green (typecheck + lint 0 warnings + build).
 
 | Migration | Description |
