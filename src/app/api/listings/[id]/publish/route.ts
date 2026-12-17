@@ -51,6 +51,14 @@ export async function POST(
       );
     }
 
+    if (listing.commercial_classification === false) {
+      await transitionStatus(session, id, "pending_review", "Community listing published — no payment required");
+      return NextResponse.json({
+        status: "pending_review",
+        message: "Community listing submitted for review. No payment required.",
+      });
+    }
+
     const checks = await evaluatePublicationConditions(listing, session);
     const blockingReasons = checks.reasons.filter((r) => r !== "Listing fee has not been paid");
     if (blockingReasons.length > 0) {

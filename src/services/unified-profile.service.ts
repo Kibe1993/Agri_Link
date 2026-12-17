@@ -20,7 +20,7 @@ export async function getProfileOverview(
       .eq("id", profileId)
       .maybeSingle(),
     supabase
-      .from("profile_activity" as never)
+      .from("profile_activity")
       .select("activity")
       .eq("profile_id", profileId),
     supabase
@@ -48,12 +48,12 @@ export async function getProfileOverview(
   if (isOwner) {
     const [creditResult, subscriptionResult, paymentResult] = await Promise.all([
       supabase
-        .from("listing_credit" as never)
+        .from("listing_credit")
         .select("balance")
         .eq("profile_id", profileId)
         .maybeSingle(),
       supabase
-        .from("subscription" as never)
+        .from("subscription")
         .select("plan_name, expires_at, status")
         .eq("profile_id", profileId)
         .eq("status", "active")
@@ -61,7 +61,7 @@ export async function getProfileOverview(
         .limit(1)
         .maybeSingle(),
       supabase
-        .from("payment" as never)
+        .from("payment")
         .select("status")
         .eq("profile_id", profileId),
     ]);
@@ -98,7 +98,7 @@ export async function getPublicProfile(username: string): Promise<ProfilePublic>
       .eq("is_active", true)
       .maybeSingle(),
     supabase
-      .from("profile_activity" as never)
+      .from("profile_activity")
       .select("activity")
       .eq("profile_id", username),
     supabase

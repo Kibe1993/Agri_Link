@@ -69,7 +69,7 @@ export async function transitionListingState(
     throw new AuthorizationError("You do not own this listing", 403);
   }
 
-  const { data, error } = await supabase.rpc("transition_listing_state_5d" as never, {
+  const { data, error } = await supabase.rpc("transition_listing_state_5d", {
     p_listing_id: listingId,
     p_payment_state: update.paymentState ?? null,
     p_entitlement_state: update.entitlementState ?? null,

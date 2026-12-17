@@ -111,7 +111,7 @@ export async function completeSimplifiedOnboarding(
     }));
 
     const { error: activityError } = await serviceClient
-      .from("profile_activity" as never)
+      .from("profile_activity")
       .upsert(activityRows, { onConflict: "profile_id,activity" });
 
     if (activityError) throw new Error(`Failed to save activities: ${activityError.message}`);

@@ -11,6 +11,9 @@ import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import { getCategoryWithAttributes } from "@/services/category.service";
 import { canTransition, InvalidTransitionError } from "@/lib/listing-state-machine";
+import { classifyListing, persistClassification, detectMaterialChange } from "@/services/commercial-classification.service";
+import { transitionListingState } from "@/services/listing-state.service";
+import type { PostingActivity } from "@/types/unified-profile.types";
 
 type ListingInsert = Database["public"]["Tables"]["listing"]["Insert"];
 type ListingUpdate = Database["public"]["Tables"]["listing"]["Update"];
@@ -366,4 +369,43 @@ export async function evaluatePublicationConditions(
     passed: reasons.length === 0,
     reasons,
   };
+}
+export async function classifyAndPersistListing(
+  listingId: string,
+  categoryId: string,
+  activity: PostingActivity,
+  content?: { title?: string; description?: string },
+): Promise<void> {
+  const classification = await classifyListing(categoryId, activity, content);
+  await persistClassification(listingId, classification);
+}
+
+export async function reclassifyIfMaterialChange(
+  listingId: string,
+  oldListing: { category_id: string; title: string; description: string | null },
+  newListing: { category_id: string; title: string; description: string | null },
+  activity: PostingActivity,
+): Promise<{ reclassified: boolean }> {
+  const change = detectMaterialChange(oldListing, newListing);
+  if (!change.isMaterial) return { reclassified: false };
+  await classifyAndPersistListing(listingId, newListing.category_id, activity, {
+    title: newListing.title,
+    description: newListing.description ?? undefined,
+  });
+  return { reclassified: true };
+}
+
+export async function transitionListingState5D(
+  session: Session,
+  listingId: string,
+  update: {
+    paymentState?: import("@/types/unified-profile.types").PaymentState;
+    entitlementState?: import("@/types/unified-profile.types").EntitlementState;
+    verificationState?: import("@/types/unified-profile.types").VerificationState;
+    moderationState?: string;
+    publicationState?: import("@/types/unified-profile.types").PublicationState;
+  },
+  reason?: string,
+): Promise<unknown> {
+  return transitionListingState(session, listingId, update, reason);
 }

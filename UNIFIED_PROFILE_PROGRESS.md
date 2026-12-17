@@ -1,8 +1,8 @@
 # Unified User Profile, Account Management & Commercial Posting System
 ## Implementation Progress & Resume Document
 
-**Last updated:** 2026-12-16 (evening)
-**Commit:** 5a58ccb (pushed to main)
+**Last updated:** 2026-12-17
+**Commit:** (pending — Phases 2-3 complete)
 **Workstream:** ONE PERSON, ONE AGRILINK ACCOUNT, MULTIPLE POSSIBLE ACTIVITIES
 
 ---
@@ -10,7 +10,23 @@
 ## WHERE I AM RIGHT NOW
 
 ### Completed: Phase 1 — Database Migrations (17 migrations, 109-125)
-All 17 additive migration files created and verified. Exit gate PASSED (typecheck + lint + build, 87/87 pages).
+All 17 additive migration files created and verified. Exit gate PASSED.
+
+### Completed: Phase 2 — Service Layer
+All 9 new services + 3 extended services done. All TypeScript errors resolved (7 error groups fixed). `updateProfileSettings()` added to profile.service.ts. Classification + 5-dimensional state integrated into listing.service.ts. Exit gate green (typecheck + lint 0 warnings + build).
+
+### Completed: Phase 3 — API Routes (22 new + 3 extended)
+- 11 profile sub-routes under `/api/profile/[username]/` (posts, subscriptions, credits, credits/purchase, payments, saved, saved/sellers/[sellerId], settings, verification, verification/submissions)
+- `/api/profile/username-availability` (GET)
+- `/api/onboarding/simplified` (POST)
+- `/api/posts/create` (POST — activity-oriented creation with server-side classification)
+- `/api/posts/[id]/reclassify` (POST — material change reclassification)
+- `/api/commercial-classification/preview` (POST — side-effect-free preview)
+- `/api/pricing-brackets` (GET/POST) + `/api/pricing-brackets/[id]` (PATCH) + `/api/pricing-brackets/[id]/rates` (GET/POST)
+- `/api/category-mappings` (GET/POST) + `/api/category-mappings/[id]` (PATCH)
+- Extended: `/api/listings/[id]/publish` now skips payment for community (non-commercial) listings
+- 2 new schemas: create-post.schema.ts, commercial-classification.schema.ts
+- Exit gate green (typecheck + lint 0 warnings + build).
 
 | Migration | Description |
 |-----------|-------------|

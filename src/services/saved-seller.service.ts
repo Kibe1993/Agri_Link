@@ -15,7 +15,7 @@ export async function toggleSavedSeller(
   const supabase = await getSupabaseAuthenticated();
 
   const { data: existing } = await supabase
-    .from("saved_seller" as never)
+    .from("saved_seller")
     .select("id")
     .eq("profile_id", session.profile.id)
     .eq("seller_profile_id", sellerProfileId)
@@ -23,7 +23,7 @@ export async function toggleSavedSeller(
 
   if (existing) {
     const { error } = await supabase
-      .from("saved_seller" as never)
+      .from("saved_seller")
       .delete()
       .eq("profile_id", session.profile.id)
       .eq("seller_profile_id", sellerProfileId);
@@ -33,7 +33,7 @@ export async function toggleSavedSeller(
   }
 
   const { error } = await supabase
-    .from("saved_seller" as never)
+    .from("saved_seller")
     .insert({
       profile_id: session.profile.id,
       seller_profile_id: sellerProfileId,
@@ -48,7 +48,7 @@ export async function getSavedSellers(session: Session): Promise<SavedSeller[]> 
 
   const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
-    .from("saved_seller" as never)
+    .from("saved_seller")
     .select("*")
     .eq("profile_id", session.profile.id)
     .order("created_at", { ascending: false });

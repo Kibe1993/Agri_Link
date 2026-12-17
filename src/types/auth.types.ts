@@ -24,11 +24,14 @@ export type Profile = {
   profile_image_url: string | null;
   county_id: string | null;
   locality: string | null;
-  account_type: AccountType;
+  account_type: AccountType | null;
   is_active: boolean;
   onboarding_completed: boolean;
   created_at: string;
   updated_at: string;
+  username: string | null;
+  profile_description: string | null;
+  account_preferences: Record<string, unknown>;
 };
 
 export type UserCapability = {

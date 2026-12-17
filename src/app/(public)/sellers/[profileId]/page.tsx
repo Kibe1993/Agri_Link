@@ -54,7 +54,7 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
         )}
         <div className={styles.headerInfo}>
           <h1 className={styles.name}>{profile.full_name ?? "Anonymous seller"}</h1>
-          <p className={styles.accountType}>{profile.account_type.replace(/_/g, " ")}</p>
+          <p className={styles.accountType}>{profile.account_type?.replace(/_/g, " ") ?? "Member"}</p>
           <div className={styles.badges}>
             <span className={styles.badge}>
               <Calendar className={styles.badgeIcon} />

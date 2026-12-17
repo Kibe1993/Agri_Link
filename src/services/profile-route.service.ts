@@ -2,7 +2,7 @@ import { getSupabasePublic } from "@/lib/supabase/public";
 import { getPublicProfile } from "@/services/unified-profile.service";
 import type { ProfileRouteResult } from "@/types/unified-profile.types";
 import type { Session } from "@/types/auth.types";
-import { NotFoundError, AuthorizationError } from "@/types/auth.types";
+import { AuthorizationError } from "@/types/auth.types";
 
 export async function resolveProfileRoute(
   username: string,

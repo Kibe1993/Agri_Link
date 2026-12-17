@@ -47,6 +47,14 @@ export type Listing = {
   contact_preferences: Record<string, unknown>;
   created_at: string;
   updated_at: string;
+  commercial_classification: boolean | null;
+  commercial_bracket_id: string | null;
+  payment_state: string | null;
+  entitlement_state: string | null;
+  verification_state: string | null;
+  publication_state: string | null;
+  pricing_snapshot: Record<string, unknown> | null;
+  last_reclassified_at: string | null;
 };
 
 export type ListingImage = {

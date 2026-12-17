@@ -13,7 +13,7 @@ export async function resolveBracket(
 ): Promise<CommercialBracket | null> {
   const supabase = await getSupabasePublic();
   const { data } = await supabase
-    .from("category_bracket_mapping" as never)
+    .from("category_bracket_mapping")
     .select("commercial_pricing_bracket!inner(*)")
     .eq("category_id", categoryId)
     .eq("activity", activity)
@@ -27,7 +27,7 @@ export async function resolveBracket(
 export async function listMappings(): Promise<CategoryBracketMapping[]> {
   const supabase = await getSupabasePublic();
   const { data } = await supabase
-    .from("category_bracket_mapping" as never)
+    .from("category_bracket_mapping")
     .select("*")
     .eq("is_active", true)
     .order("category_id");
@@ -44,7 +44,7 @@ export async function createCategoryMapping(
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
-    .from("category_bracket_mapping" as never)
+    .from("category_bracket_mapping")
     .insert({
       category_id: parsed.category_id,
       bracket_id: parsed.bracket_id,
@@ -75,8 +75,8 @@ export async function updateCategoryMapping(
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
-    .from("category_bracket_mapping" as never)
-    .update({ ...input, updated_by: session.profile?.id ?? null, updated_at: new Date().toISOString() } as never)
+    .from("category_bracket_mapping")
+    .update({ ...input, updated_by: session.profile?.id ?? null, updated_at: new Date().toISOString() })
     .eq("id", id)
     .select("*")
     .single();

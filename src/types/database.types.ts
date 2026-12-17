@@ -763,6 +763,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          application_method?: Database["public"]["Enums"]["application_method_enum"]
+          application_requirements?: NonNullable<Json>
           attributes?: NonNullable<Json>
           category_id: string
           contact_email?: string | null
@@ -772,7 +774,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           eligibility_criteria?: NonNullable<Json>
-          enquiry_method?:
+          enquiry_method:
             | Database["public"]["Enums"]["contact_method_enum"]
             | null
           expires_at?: string | null
@@ -812,6 +814,8 @@ export type Database = {
           verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Update: {
+          application_method?: Database["public"]["Enums"]["application_method_enum"]
+          application_requirements?: NonNullable<Json>
           attributes?: NonNullable<Json>
           category_id?: string
           contact_email?: string | null
@@ -851,7 +855,16 @@ export type Database = {
           title?: string
           updated_at?: string
           views_count?: number
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean | null
+          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          last_reclassified_at?: string | null
+          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
+          pricing_snapshot?: Json | null
+          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
+          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
+
         Relationships: [
           {
             foreignKeyName: "institutional_offering_category_id_fkey"
@@ -1044,6 +1057,14 @@ export type Database = {
           title: string
           updated_at: string
           views_count: number
+          commercial_bracket_id: string | null
+          commercial_classification: boolean | null
+          entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          last_reclassified_at: string | null
+          payment_state: Database["public"]["Enums"]["payment_state_enum"] | null
+          pricing_snapshot: Json | null
+          publication_state: Database["public"]["Enums"]["publication_state_enum"] | null
+          verification_state: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         ComputedFields: never
         Insert: {
@@ -1082,6 +1103,14 @@ export type Database = {
           title: string
           updated_at?: string
           views_count?: number
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean | null
+          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
+          last_reclassified_at?: string | null
+          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
+          pricing_snapshot?: Json | null
+          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
+          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Update: {
           attributes?: NonNullable<Json>

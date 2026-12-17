@@ -15,14 +15,14 @@ export async function getTokenRate(
 
   const [rateResult, bracketResult] = await Promise.all([
     supabase
-      .from("bracket_token_rate" as never)
+      .from("bracket_token_rate")
       .select("*")
       .eq("bracket_id", bracketId)
       .eq("activity", activity)
       .eq("is_active", true)
       .maybeSingle(),
     supabase
-      .from("commercial_pricing_bracket" as never)
+      .from("commercial_pricing_bracket")
       .select("*")
       .eq("id", bracketId)
       .eq("is_active", true)
@@ -43,7 +43,7 @@ export async function getTokenRate(
 export async function listBrackets(): Promise<CommercialBracket[]> {
   const supabase = await getSupabasePublic();
   const { data } = await supabase
-    .from("commercial_pricing_bracket" as never)
+    .from("commercial_pricing_bracket")
     .select("*")
     .eq("is_active", true)
     .order("display_name");
@@ -60,7 +60,7 @@ export async function createPricingBracket(
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
-    .from("commercial_pricing_bracket" as never)
+    .from("commercial_pricing_bracket")
     .insert({
       name: parsed.name,
       display_name: parsed.display_name,
@@ -91,8 +91,8 @@ export async function updatePricingBracket(
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
-    .from("commercial_pricing_bracket" as never)
-    .update({ ...input, updated_by: session.profile?.id ?? null, updated_at: new Date().toISOString() } as never)
+    .from("commercial_pricing_bracket")
+    .update({ ...input, updated_by: session.profile?.id ?? null, updated_at: new Date().toISOString() })
     .eq("id", id)
     .select("*")
     .single();
@@ -119,7 +119,7 @@ export async function setBracketTokenRate(
 
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
-    .from("bracket_token_rate" as never)
+    .from("bracket_token_rate")
     .upsert({
       bracket_id: parsed.bracket_id,
       activity: parsed.activity,
@@ -127,7 +127,7 @@ export async function setBracketTokenRate(
       currency: parsed.currency,
       updated_by: session.profile?.id ?? null,
       updated_at: new Date().toISOString(),
-    } as never, { onConflict: "bracket_id,activity" })
+    }, { onConflict: "bracket_id,activity" })
     .select("*")
     .single();
 

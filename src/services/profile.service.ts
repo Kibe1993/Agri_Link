@@ -3,6 +3,8 @@ import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { onboardingSchema, profileUpdateSchema, businessProfileUpdateSchema } from "@/schemas/profile.schema";
 import type { OnboardingInput, ProfileUpdateInput, BusinessProfileUpdateInput } from "@/schemas/profile.schema";
+import { profileSettingsSchema } from "@/schemas/unified-profile.schema";
+import type { ProfileSettingsInput } from "@/schemas/unified-profile.schema";
 import type { Profile, BusinessProfile, UserCapability, County } from "@/types/auth.types";
 import type { Database } from "@/types/database.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
@@ -203,4 +205,43 @@ export async function getCounties(): Promise<County[]> {
   const supabase = await getSupabasePublic();
   const { data } = await supabase.from("county").select("*").order("name");
   return (data as County[] | null) ?? [];
+}
+export async function updateProfileSettings(
+  clerkUserId: string,
+  input: ProfileSettingsInput,
+): Promise<Profile> {
+  const parsed = profileSettingsSchema.parse(input);
+  const supabase = await getSupabaseAuthenticated();
+
+  const updateValue: ProfileUpdate = {
+    full_name: parsed.full_name,
+    profile_image_url: parsed.profile_image_url ?? null,
+    profile_description: parsed.profile_description ?? null,
+    locality: parsed.locality ?? null,
+    county_id: parsed.county_id ?? null,
+    phone_number: parsed.phone_number ?? null,
+    email: parsed.email ?? null,
+    account_preferences: parsed.account_preferences as unknown as ProfileUpdate["account_preferences"],
+  };
+
+  if (parsed.username) {
+    const { data: existing } = await supabase
+      .from("profile")
+      .select("id")
+      .eq("username", parsed.username)
+      .neq("clerk_user_id", clerkUserId)
+      .maybeSingle();
+    if (existing) throw new AuthorizationError("Username is already taken", 409);
+    updateValue.username = parsed.username;
+  }
+
+  const { data, error } = await supabase
+    .from("profile")
+    .update(updateValue)
+    .eq("clerk_user_id", clerkUserId)
+    .select("*")
+    .single();
+
+  if (error || !data) throw new NotFoundError("Profile not found");
+  return data as Profile;
 }

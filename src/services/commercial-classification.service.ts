@@ -24,7 +24,7 @@ export async function classifyListing(
 
   const supabase = await getSupabasePublic();
   const { data } = await supabase
-    .from("category_bracket_mapping" as never)
+    .from("category_bracket_mapping")
     .select("bracket_id, commercial_pricing_bracket!inner(id, name, display_name, description, is_active, created_at, updated_at, updated_by)")
     .eq("category_id", categoryId)
     .eq("activity", activity)
@@ -64,7 +64,7 @@ export async function persistClassification(
       commercial_classification: classification.isCommercial,
       commercial_bracket_id: classification.bracket?.id ?? null,
       last_reclassified_at: new Date().toISOString(),
-    } as never)
+    })
     .eq("id", listingId);
 
   if (error) throw new Error(`Failed to persist classification: ${error.message}`);
@@ -115,15 +115,15 @@ function levenshtein(a: string, b: string): number {
   const n = b.length;
   const d: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
 
-  for (let i = 0; i <= m; i++) d[i][0] = i;
-  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 0; i <= m; i++) d[i]![0]! = i;
+  for (let j = 0; j <= n; j++) d[0]![j]! = j;
 
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      d[i]![j]! = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
     }
   }
 
-  return d[m][n];
+  return d[m]![n]!;
 }
