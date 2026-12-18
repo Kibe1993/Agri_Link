@@ -26,11 +26,12 @@ const PARTICIPATION_MODE_OPTIONS: { value: ParticipationMode; label: string }[] 
 export function ListingContextOnboardingForm() {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [selectedActivities, setSelectedActivities] = useState<MarketplaceActivity[]>([]);
 
   const {
+    register,
     handleSubmit,
-    formState: { isSubmitting },
+    watch,
+    formState: { errors, isSubmitting },
   } = useForm<ListingContextOnboardingInput>({
     resolver: zodResolver(listingContextOnboardingSchema),
     defaultValues: {
@@ -39,27 +40,15 @@ export function ListingContextOnboardingForm() {
     },
   });
 
-  function toggleActivity(activity: MarketplaceActivity) {
-    setSelectedActivities((prev) => {
-      if (prev.includes(activity)) {
-        return prev.filter((a) => a !== activity);
-      }
-      return [...prev, activity];
-    });
-  }
+  const selectedActivities = watch("activities") ?? [];
 
   async function onSubmit(values: ListingContextOnboardingInput) {
     setSubmitError(null);
-    const submitValues = { ...values, activities: selectedActivities };
-    if (selectedActivities.length === 0) {
-      setSubmitError("Select at least one activity");
-      return;
-    }
     try {
       const response = await fetch("/api/onboarding/listing-context", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(submitValues),
+        body: JSON.stringify(values),
       });
 
       if (!response.ok) {
@@ -85,15 +74,15 @@ export function ListingContextOnboardingForm() {
             <label key={option.value} className={styles.activityItem}>
               <input
                 type="checkbox"
-                checked={selectedActivities.includes(option.value)}
-                onChange={() => toggleActivity(option.value)}
+                value={option.value}
+                {...register("activities")}
               />
               <span>{option.label}</span>
             </label>
           ))}
         </div>
-        {selectedActivities.length === 0 && (
-          <span className={styles.error}>Select at least one activity</span>
+        {errors.activities && (
+          <span className={styles.error}>{errors.activities.message}</span>
         )}
       </div>
 
@@ -106,14 +95,16 @@ export function ListingContextOnboardingForm() {
             <label key={option.value} className={styles.radioItem}>
               <input
                 type="radio"
-                name="participation_mode"
                 value={option.value}
-                defaultChecked={option.value === "individual"}
+                {...register("participation_mode")}
               />
               <span>{option.label}</span>
             </label>
           ))}
         </div>
+        {errors.participation_mode && (
+          <span className={styles.error}>{errors.participation_mode.message}</span>
+        )}
       </div>
 
       {submitError && <div className={styles.submitError}>{submitError}</div>}
