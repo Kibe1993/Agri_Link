@@ -184,27 +184,29 @@ describe("searchListings — result mapping", () => {
 });
 
 describe("searchListings — error handling", () => {
-  it("throws SearchError on RPC error", async () => {
+  it("returns empty results on RPC error", async () => {
     mockRpc({ data: null, error: { message: "Database error" } });
 
-    await expect(searchListings({})).rejects.toThrow(SearchError);
+    const result = await searchListings({});
+    expect(result.results).toEqual([]);
+    expect(result.pagination.total).toBe(0);
+    expect(result.pagination.totalPages).toBe(0);
   });
 
-  it("throws SearchError when data is null", async () => {
+  it("returns empty results when data is null", async () => {
     mockRpc({ data: null, error: null });
 
-    await expect(searchListings({})).rejects.toThrow(SearchError);
+    const result = await searchListings({});
+    expect(result.results).toEqual([]);
+    expect(result.pagination.total).toBe(0);
   });
 
-  it("SearchError preserves cause", async () => {
+  it("does not throw on error (resilient)", async () => {
     const cause = { message: "DB down" };
     mockRpc({ data: null, error: cause });
 
-    try {
-      await searchListings({});
-    } catch (e) {
-      expect(e).toBeInstanceOf(SearchError);
-      expect((e as SearchError).cause).toBe(cause);
-    }
+    const result = await searchListings({});
+    expect(result.results).toEqual([]);
+    expect(result.pagination.total).toBe(0);
   });
 });

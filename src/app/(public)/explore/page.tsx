@@ -20,7 +20,7 @@ type MarketArea = {
 export default async function ExplorePage() {
   const supabase = await getSupabasePublic();
 
-  const [produceCountResult, productsCountResult, serviceCountResult, financeCountResult, categoryTree] = await Promise.all([
+  const [produceCountResult, productsCountResult, serviceCountResult, financeCountResult, categoryTree] = await Promise.allSettled([
     supabase.rpc("search_listings", { p_listing_type: "produce", p_page_size: 1 }),
     supabase.rpc("search_listings", { p_listing_type: "products", p_page_size: 1 }),
     supabase
@@ -34,10 +34,14 @@ export default async function ExplorePage() {
     getCategoryTree(),
   ]);
 
-  const produceCount = (produceCountResult.data as { total?: number } | null)?.total ?? 0;
-  const productsCount = (productsCountResult.data as { total?: number } | null)?.total ?? 0;
-  const serviceCount = serviceCountResult.count ?? 0;
-  const financeCount = financeCountResult.count ?? 0;
+  const produceCount = produceCountResult.status === "fulfilled"
+    ? ((produceCountResult.value.data as { total?: number } | null)?.total ?? 0)
+    : 0;
+  const productsCount = productsCountResult.status === "fulfilled"
+    ? ((productsCountResult.value.data as { total?: number } | null)?.total ?? 0)
+    : 0;
+  const serviceCount = serviceCountResult.status === "fulfilled" ? (serviceCountResult.value.count ?? 0) : 0;
+  const financeCount = financeCountResult.status === "fulfilled" ? (financeCountResult.value.count ?? 0) : 0;
 
   const areas: MarketArea[] = [
     {
@@ -70,7 +74,7 @@ export default async function ExplorePage() {
     },
   ];
 
-  const topLevelCategories = (categoryTree as CategoryTreeNode[])
+  const topLevelCategories = (categoryTree.status === "fulfilled" ? (categoryTree.value as CategoryTreeNode[]) : [])
     .filter((c) => c.parent_id === null)
     .slice(0, 8);
 

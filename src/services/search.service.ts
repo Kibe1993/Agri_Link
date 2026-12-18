@@ -227,11 +227,19 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
         p_preferences: params.preferences ?? null,
       });
       if (fallbackError || !fallbackData) {
-        throw new SearchError("Search failed", fallbackError);
+        console.error("search.service: fallback search_listings RPC failed", {
+          error: fallbackError,
+          listingType: params.listingType,
+        });
+        return { results: [], pagination: { total: 0, page, pageSize, totalPages: 0 } };
       }
       return processSearchResult(fallbackData as SearchListingsRpcResult, params, page, pageSize);
     }
-    throw new SearchError("Search failed", error);
+    console.error("search.service: search_listings RPC failed", {
+      error,
+      listingType: params.listingType,
+    });
+    return { results: [], pagination: { total: 0, page, pageSize, totalPages: 0 } };
   }
 
   return processSearchResult(data as SearchListingsRpcResult, params, page, pageSize);
