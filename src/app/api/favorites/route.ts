@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { addFavorite, getFavorites } from "@/services/favorite.service";
 import { z } from "zod";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 const addFavoriteSchema = z.object({
   listing_id: z.string().uuid("Valid listing ID is required"),
@@ -22,6 +23,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.FAVORITE_TOGGLE.endpoint, RATE_LIMIT_CONFIGS.FAVORITE_TOGGLE.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

@@ -1,6 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getSession } from "@/services/auth.service";
 import { deleteImage, setPrimaryImage } from "@/services/storage.service";
+
+const patchSchema = z.object({
+  action: z.literal("set_primary"),
+});
 
 export async function DELETE(
   _request: NextRequest,
@@ -43,8 +48,12 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const bodyObj = body as { action?: string };
-  if (bodyObj.action === "set_primary") {
+  const parsed = patchSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Validation failed", details: parsed.error.issues }, { status: 422 });
+  }
+
+  if (parsed.data.action === "set_primary") {
     try {
       await setPrimaryImage(session, imageId);
       return NextResponse.json({ success: true }, { status: 200 });

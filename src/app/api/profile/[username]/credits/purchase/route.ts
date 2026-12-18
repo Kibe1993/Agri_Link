@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/services/auth.service";
 import { initiatePayment } from "@/services/payment.service";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 const purchaseSchema = z.object({
   credit_bundle_id: z.string().uuid(),
@@ -18,6 +19,9 @@ export async function POST(
   if (session.profile?.username !== username) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.CREDIT_PURCHASE.endpoint, RATE_LIMIT_CONFIGS.CREDIT_PURCHASE.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

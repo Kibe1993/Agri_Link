@@ -3,6 +3,7 @@ import { getSession } from "@/services/auth.service";
 import { getProfileByClerkId, updateProfileSettings } from "@/services/profile.service";
 import { profileSettingsSchema } from "@/schemas/unified-profile.schema";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function GET(
   _request: NextRequest,
@@ -36,6 +37,9 @@ export async function PATCH(
   if (session.profile?.username !== username) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.PROFILE_SETTINGS_UPDATE.endpoint, RATE_LIMIT_CONFIGS.PROFILE_SETTINGS_UPDATE.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

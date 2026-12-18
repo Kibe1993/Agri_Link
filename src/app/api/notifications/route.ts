@@ -1,10 +1,15 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { getNotifications, markAllNotificationsRead } from "@/services/notification.service";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.NOTIFICATION_READ.endpoint, RATE_LIMIT_CONFIGS.NOTIFICATION_READ.config);
+  if (rateLimited) return rateLimited;
+
   try {
     const notifications = await getNotifications(session);
     return NextResponse.json({ notifications }, { status: 200 });
@@ -14,9 +19,13 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.NOTIFICATION_READ.endpoint, RATE_LIMIT_CONFIGS.NOTIFICATION_READ.config);
+  if (rateLimited) return rateLimited;
+
   try {
     await markAllNotificationsRead(session);
     return NextResponse.json({ success: true }, { status: 200 });

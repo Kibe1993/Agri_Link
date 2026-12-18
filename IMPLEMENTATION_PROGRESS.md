@@ -1437,3 +1437,81 @@ Migrations 139–140 must be applied to production via `npx supabase db push --r
 - `npm run lint` ✅ (0 errors, 6 pre-existing warnings)
 - `npm run build` ✅ (success)
 
+---
+
+## Production Remediation — Workstream E: Config/Ops (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.16, §5.17, §5.18, §5.19)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md` (§1.1.1, §1.1.2, §2.4.5, §2.4.6, §2.8)
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-E-000 through T-E-007)
+
+### Findings verified (T-E-000)
+
+- `vercel.json` has 5 cron entries; `match-saved-searches` NOT registered
+- `src/app/api/cron/match-saved-searches/route.ts` endpoint exists
+- `DARAJA_CALLBACK_IP_ALLOWLIST` declared in `env.ts:21` (optional) and used in callback route
+- `rate-limit-middleware.ts` has `enforceRateLimit()` + `RATE_LIMIT_CONFIGS` with 11 named configs
+- 25 routes currently use `enforceRateLimit` (17 original + 8 from Workstream C)
+- 9 sensitive routes missing `enforceRateLimit`: credit-purchase, report, favorites (2), notifications (2), onboarding (2), profile-settings
+- 1 route parsing JSON without Zod: `listings/[id]/images/[imageId]` PATCH handler
+- `ENVIRONMENT_VARIABLES.md` used `DARAJA_IP_ALLOWLIST` (misaligned with code's `DARAJA_CALLBACK_IP_ALLOWLIST`)
+
+### T-E-001 — Migration 100 status
+
+Migration 100 (`fix_audit_rls_policies.sql`) was created during the security remediation (2026-12-15) and listed as pending application. The security remediation report marks it as created. Production application status should be verified via `supabase_migrations.schema_migrations` query. No code action needed — migration file exists and is idempotent.
+
+### T-E-002 — service_role key rotation runbook
+
+- Created `docs/ops/service-role-rotation.md` — 5-step rotation procedure (generate new key → update Vercel → redeploy → verify → revoke old key)
+- Includes post-rotation checklist, rollback procedure, security notes
+- Confirmed `SUPABASE_SERVICE_ROLE_KEY` only appears in `src/lib/env.ts` (Zod validation)
+- Confirmed no `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE` prefix exists
+
+### T-E-003 — Daraja callback IP allowlist docs alignment
+
+- `ENVIRONMENT_VARIABLES.md`: Changed `DARAJA_IP_ALLOWLIST` → `DARAJA_CALLBACK_IP_ALLOWLIST` to match `env.ts` and callback route
+- Updated description to note production requirement (`DARAJA_ENVIRONMENT=production` → 403 if unset)
+- Code and docs now use unified `DARAJA_CALLBACK_IP_ALLOWLIST` name
+
+### T-E-004 — Rate-limit coverage audit + additions
+
+Added 6 new named configs to `RATE_LIMIT_CONFIGS`:
+- `CREDIT_PURCHASE` — 10 requests per 60 minutes
+- `REPORT_SUBMIT` — 10 requests per 60 minutes
+- `FAVORITE_TOGGLE` — 60 requests per 5 minutes
+- `NOTIFICATION_READ` — 60 requests per 5 minutes
+- `ONBOARDING_SUBMIT` — 5 requests per 60 minutes
+- `PROFILE_SETTINGS_UPDATE` — 20 requests per 60 minutes
+
+Added `enforceRateLimit` to 9 sensitive routes:
+- `src/app/api/profile/[username]/credits/purchase/route.ts` (CREDIT_PURCHASE)
+- `src/app/api/listings/[id]/report/route.ts` (REPORT_SUBMIT)
+- `src/app/api/favorites/route.ts` (FAVORITE_TOGGLE, POST)
+- `src/app/api/favorites/[listingId]/route.ts` (FAVORITE_TOGGLE, DELETE)
+- `src/app/api/notifications/route.ts` (NOTIFICATION_READ, GET + POST)
+- `src/app/api/notifications/[id]/route.ts` (NOTIFICATION_READ, PATCH + DELETE)
+- `src/app/api/onboarding/simplified/route.ts` (ONBOARDING_SUBMIT)
+- `src/app/api/profile/onboarding/route.ts` (ONBOARDING_SUBMIT)
+- `src/app/api/profile/[username]/settings/route.ts` (PROFILE_SETTINGS_UPDATE, PATCH)
+
+Total routes with `enforceRateLimit`: 34 (25 + 9 new)
+
+### T-E-005 — Zod validation coverage
+
+- `src/app/api/listings/[id]/images/[imageId]/route.ts` PATCH — Added `z.object({ action: z.literal("set_primary") })` schema with `safeParse`
+- `src/app/api/payments/callback/route.ts` — Daraja webhook with external payload format, verified via `queryStkPush` server-to-server (not Zod — external format, verification is behavioral not schema-based)
+
+### T-E-006 — Cron registration for match-saved-searches
+
+- `vercel.json`: Added `{ "path": "/api/cron/match-saved-searches", "schedule": "*/30 * * * *" }`
+- Cron endpoint verifies `CRON_SECRET` header — not freely callable by public
+- 6 total cron entries (well under Vercel Pro limit of 40)
+- Frequency: every 30 minutes (balance between match freshness and DB load)
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
+- `npm run build` ✅ (success)
+

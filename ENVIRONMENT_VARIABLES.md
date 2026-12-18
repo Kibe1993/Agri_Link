@@ -36,7 +36,7 @@ This document lists all environment variables required by the Agrilink applicati
 | `DARAJA_PASSKEY` | No | Yes | Lipa Na M-Pesa Online passkey. From Safaricom Daraja developer portal. |
 | `DARAJA_ENVIRONMENT` | No | Yes | Either `sandbox` or `production`. |
 | `DARAJA_CALLBACK_URL` | No | Yes | URL for Daraja STK push callbacks (e.g. `https://your-domain.com/api/payments/callback`). |
-| `DARAJA_IP_ALLOWLIST` | No | No | Comma-separated list of allowed Safaricom callback IPs. If unset, server-to-server verification is still mandatory. |
+| `DARAJA_CALLBACK_IP_ALLOWLIST` | No | No | Comma-separated list of allowed Safaricom callback IPs. Required in production (`DARAJA_ENVIRONMENT=production`). If unset in production, all M-Pesa callbacks are rejected with 403. |
 
 ## Cron Jobs
 

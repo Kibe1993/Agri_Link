@@ -3,6 +3,7 @@ import { getSession } from "@/services/auth.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { z } from "zod";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 const reportSchema = z.object({
   reason: z.enum([
@@ -24,6 +25,9 @@ export async function POST(
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!session.profile) return NextResponse.json({ error: "Profile required" }, { status: 400 });
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.REPORT_SUBMIT.endpoint, RATE_LIMIT_CONFIGS.REPORT_SUBMIT.config);
+  if (rateLimited) return rateLimited;
 
   const { id } = await params;
 

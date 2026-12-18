@@ -2,12 +2,16 @@ import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { completeOnboarding } from "@/services/profile.service";
 import { onboardingSchema } from "@/schemas/profile.schema";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function POST(request: NextRequest) {
   const session = await auth();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.ONBOARDING_SUBMIT.endpoint, RATE_LIMIT_CONFIGS.ONBOARDING_SUBMIT.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

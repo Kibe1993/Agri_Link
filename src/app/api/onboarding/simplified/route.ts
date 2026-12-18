@@ -3,10 +3,14 @@ import { getSession } from "@/services/auth.service";
 import { completeSimplifiedOnboarding } from "@/services/onboarding.service";
 import { simplifiedOnboardingSchema } from "@/schemas/unified-profile.schema";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.ONBOARDING_SUBMIT.endpoint, RATE_LIMIT_CONFIGS.ONBOARDING_SUBMIT.config);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

@@ -49,4 +49,10 @@ export const RATE_LIMIT_CONFIGS = {
   ADMIN_MUTATION: { endpoint: "admin:mutation", config: { max: 50, windowMinutes: 5 } },
   DISCOVERY: { endpoint: "discovery", config: { max: 30, windowMinutes: 5 } },
   MEDIA_UPLOAD: { endpoint: "media:upload", config: { max: 30, windowMinutes: 1 } },
+  CREDIT_PURCHASE: { endpoint: "credit:purchase", config: { max: 10, windowMinutes: 60 } },
+  REPORT_SUBMIT: { endpoint: "report:submit", config: { max: 10, windowMinutes: 60 } },
+  FAVORITE_TOGGLE: { endpoint: "favorite:toggle", config: { max: 60, windowMinutes: 5 } },
+  NOTIFICATION_READ: { endpoint: "notification:read", config: { max: 60, windowMinutes: 5 } },
+  ONBOARDING_SUBMIT: { endpoint: "onboarding:submit", config: { max: 5, windowMinutes: 60 } },
+  PROFILE_SETTINGS_UPDATE: { endpoint: "profile:settings", config: { max: 20, windowMinutes: 60 } },
 } as const;
