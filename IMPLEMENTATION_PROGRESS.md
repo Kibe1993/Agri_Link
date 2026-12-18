@@ -1236,3 +1236,46 @@ All 18 audit findings confirmed against actual code:
 
 Migrations 131–138 must be applied to production via `npx supabase db push --remote`. Migration 136 (FK constraint changes) requires AccessExclusive lock — apply during low-traffic. Migration 138 (enum alter) rewrites payment table — sub-second on current volume.
 
+---
+
+## Production Remediation — Workstream D: Performance (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.14)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md` (§1.2.8, §1.2.9, §2.3.3)
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-D-000 through T-D-004)
+
+### Findings verified (T-D-000)
+
+- `listing.location_id` (migration 7, line 12) — no index
+- `service_offering.location_id` (migration 80, line 15) — no index
+- `institutional_offering.location_id` (migration 82, line 15) — no index
+- `search.service.ts:287-304` — N+1 loop: per-supplier `count` query inside `for (const biz of businesses)`
+- `search_listings` RPC (migrations 36, 49, 67, 101) — `l.description ilike '%' || p_locality || '%'` with no wildcard escaping
+
+### Migration created (139)
+
+| Migration | Finding | Change |
+|-----------|---------|--------|
+| 139 | §5.14.1 rule 1 | `idx_listing_location`, `idx_service_offering_location`, `idx_institutional_offering_location` |
+
+### Migration created (140)
+
+| Migration | Finding | Change |
+|-----------|---------|--------|
+| 140 | §5.14.1 rule 4 | Drop + recreate `search_listings` with `regexp_replace(p_locality, '([%_\\])', '\\\1', 'g')` escaping + `escape '\'` clause; also added `set search_path = public, pg_catalog` |
+
+### Service-layer changes
+
+- `src/services/search.service.ts` (`listSuppliers`) — Replaced N+1 per-supplier count loop with single aggregate query fetching `seller_profile_id` for all active listings, then counting in JS via `Map`. Total queries reduced from N+2 to 3 regardless of supplier count. Response shape unchanged.
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 6 pre-existing warnings)
+- `npm run build` ✅ (success)
+
+### Deployment instructions
+
+Migrations 139–140 must be applied to production via `npx supabase db push --remote`. Migration 139 creates 3 B-tree indexes (sub-second on current volume). Migration 140 is a function swap (metadata-only, no locks).
+

@@ -275,35 +275,30 @@ export async function listSuppliers(limit = 20): Promise<Array<{
   if (!businesses) return [];
 
   const now = new Date().toISOString();
-  const results: Array<{
-    profile_id: string;
-    business_name: string;
-    business_logo_url: string | null;
-    verification_status: string;
-    county_name: string | null;
-    product_count: number;
-  }> = [];
+  const { data: supplierListings } = await supabase
+    .from("listing")
+    .select("seller_profile_id")
+    .in("seller_profile_id", profileIds)
+    .eq("status", "active")
+    .eq("moderation_status", "approved")
+    .or(`expires_at.is.null,expires_at.gt.${now}`);
 
-  for (const biz of businesses) {
-    const { count } = await supabase
-      .from("listing")
-      .select("id", { count: "exact", head: true })
-      .eq("seller_profile_id", biz.profile_id)
-      .eq("status", "active")
-      .eq("moderation_status", "approved")
-      .or(`expires_at.is.null,expires_at.gt.${now}`);
+  const countMap = new Map<string, number>();
+  for (const row of supplierListings ?? []) {
+    countMap.set(row.seller_profile_id, (countMap.get(row.seller_profile_id) ?? 0) + 1);
+  }
 
-    results.push({
+  return businesses
+    .map((biz) => ({
       profile_id: biz.profile_id,
       business_name: biz.business_name,
       business_logo_url: biz.business_logo_url,
       verification_status: biz.verification_status,
       county_name: null,
-      product_count: count ?? 0,
-    });
-  }
-
-  return results.filter((r) => r.product_count > 0).sort((a, b) => b.product_count - a.product_count);
+      product_count: countMap.get(biz.profile_id) ?? 0,
+    }))
+    .filter((r) => r.product_count > 0)
+    .sort((a, b) => b.product_count - a.product_count);
 }
 
 export async function getListingBySlug(slug: string): Promise<ListingDetail | null> {
