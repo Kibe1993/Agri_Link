@@ -2447,69 +2447,102 @@ export type Database = {
         Row: {
           account_preferences: NonNullable<Json>
           account_type: Database["public"]["Enums"]["account_type_enum"] | null
+          agricultural_operating_location: string | null
+          alternative_contact_number: string | null
           clerk_user_id: string
           commercial_onboarding_completed: boolean
           county_id: string | null
           created_at: string
           email: string | null
+          first_listing_onboarding_at: string | null
+          first_listing_onboarding_completed: boolean
+          first_name: string | null
           full_name: string | null
           geo_entity_id: string | null
           id: string
           is_active: boolean
+          last_name: string | null
           locality: string | null
+          marketplace_participation_categories: NonNullable<Json>
           notification_preferences: NonNullable<Json>
           onboarding_completed: boolean
           organisation_id: string | null
           phone_number: string | null
+          preferred_language: string | null
+          profile_completed: boolean
+          profile_completed_at: string | null
           profile_description: string | null
           profile_image_url: string | null
           updated_at: string
           username: string | null
+          whatsapp_number: string | null
         }
         ComputedFields: never
         Insert: {
           account_preferences?: NonNullable<Json>
           account_type?: Database["public"]["Enums"]["account_type_enum"] | null
+          agricultural_operating_location?: string | null
+          alternative_contact_number?: string | null
           clerk_user_id: string
           commercial_onboarding_completed?: boolean
           county_id?: string | null
           created_at?: string
           email?: string | null
+          first_listing_onboarding_at?: string | null
+          first_listing_onboarding_completed?: boolean
+          first_name?: string | null
           full_name?: string | null
           geo_entity_id?: string | null
           id?: string
           is_active?: boolean
+          last_name?: string | null
           locality?: string | null
+          marketplace_participation_categories?: NonNullable<Json>
           notification_preferences?: NonNullable<Json>
           onboarding_completed?: boolean
           organisation_id?: string | null
           phone_number?: string | null
+          preferred_language?: string | null
+          profile_completed?: boolean
+          profile_completed_at?: string | null
           profile_description?: string | null
           profile_image_url?: string | null
           updated_at?: string
           username?: string | null
+          whatsapp_number?: string | null
         }
         Update: {
           account_preferences?: NonNullable<Json>
           account_type?: Database["public"]["Enums"]["account_type_enum"] | null
+          agricultural_operating_location?: string | null
+          alternative_contact_number?: string | null
           clerk_user_id?: string
           commercial_onboarding_completed?: boolean
           county_id?: string | null
           created_at?: string
           email?: string | null
+          first_listing_onboarding_at?: string | null
+          first_listing_onboarding_completed?: boolean
+          first_name?: string | null
           full_name?: string | null
           geo_entity_id?: string | null
           id?: string
           is_active?: boolean
+          last_name?: string | null
           locality?: string | null
+          marketplace_participation_categories?: NonNullable<Json>
           notification_preferences?: NonNullable<Json>
           onboarding_completed?: boolean
           organisation_id?: string | null
           phone_number?: string | null
+          preferred_language?: string | null
+          profile_completed?: boolean
+          profile_completed_at?: string | null
           profile_description?: string | null
           profile_image_url?: string | null
           updated_at?: string
           username?: string | null
+          whatsapp_number?: string | null
         }
         Relationships: [
           {
@@ -4058,7 +4091,10 @@ export type Database = {
           id: string | null
           is_active: boolean | null
           locality: string | null
+          profile_completed: boolean | null
+          profile_description: string | null
           profile_image_url: string | null
+          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -4069,7 +4105,10 @@ export type Database = {
           id?: string | null
           is_active?: boolean | null
           locality?: string | null
+          profile_completed?: boolean | null
+          profile_description?: string | null
           profile_image_url?: string | null
+          username?: string | null
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type_enum"] | null
@@ -4079,7 +4118,10 @@ export type Database = {
           id?: string | null
           is_active?: boolean | null
           locality?: string | null
+          profile_completed?: boolean | null
+          profile_description?: string | null
           profile_image_url?: string | null
+          username?: string | null
         }
         Relationships: [
           {
@@ -4093,6 +4135,17 @@ export type Database = {
       }
     }
     Functions: {
+      resolve_credit_rules: {
+        Args: { p_participation_categories: unknown }
+        Returns: {
+          bracket_id: string
+          bracket_name: string
+          activity: string
+          token_rate: number
+          currency: string
+          is_applicable: boolean
+        }[]
+      }
       _postgis_deprecate: {
         Args: { newname: string; oldname: string; version: string }
         Returns: undefined

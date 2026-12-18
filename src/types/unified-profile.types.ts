@@ -128,6 +128,8 @@ export type ProfileOverview = {
   county_id: string | null;
   is_active: boolean;
   onboarding_completed: boolean;
+  profile_completed: boolean;
+  first_listing_onboarding_completed: boolean;
   created_at: string;
   verification_state: VerificationState | null;
   activities: ActivityLabel[];
@@ -152,6 +154,26 @@ export type ProfileOverview = {
   };
 };
 
+export type MarketplaceActivity =
+  | "sell_produce"
+  | "sell_livestock"
+  | "sell_inputs"
+  | "offer_services"
+  | "sell_equipment"
+  | "buy_produce"
+  | "other";
+
+export type ParticipationMode = "individual" | "business";
+
+export type CreditRule = {
+  bracketId: string;
+  bracketName: string;
+  activity: string;
+  tokenRate: number;
+  currency: string;
+  isApplicable: boolean;
+};
+
 export type ProfilePublic = {
   id: string;
   username: string;
@@ -161,6 +183,7 @@ export type ProfilePublic = {
   locality: string | null;
   county_id: string | null;
   is_active: boolean;
+  profile_completed: boolean;
   created_at: string;
   verification_state: VerificationState | null;
   activities: ActivityLabel[];

@@ -26,10 +26,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Validation failed", details: parsed.error.issues }, { status: 422 });
   }
 
-  console.log(`${tag} request ok — clerkUserId=${session.clerkUserId}, county_id=${parsed.data.county_id}`);
+  console.log(`${tag} request ok — clerkUserId=${session.clerkUserId}, activities=${JSON.stringify(parsed.data.activities)}`);
 
   try {
-    const result = await completeListingContextOnboarding(session.clerkUserId, parsed.data);
+    const result = await completeListingContextOnboarding(session.clerkUserId, parsed.data, session);
     console.log(`${tag} 200 — success, profileId=${result.profileId}`);
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

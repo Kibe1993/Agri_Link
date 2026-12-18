@@ -5,25 +5,51 @@ const SUPABASE_AVAILABLE = Boolean(
   process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
 );
 
+const VALID_PAYLOAD = {
+  first_name: "Jane",
+  last_name: "Wanjiku",
+  profile_image_url: "https://res.cloudinary.com/demo/image/upload/v123/profile.jpg",
+  phone_number: "254712345678",
+  county_id: "123e4567-e89b-12d3-a456-426614174000",
+};
+
 describe("Integration — POST /api/onboarding/simplified (schema validation)", () => {
   it("accepts valid simplified onboarding payload", () => {
-    const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane Wanjiku",
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
-      locality: "Nakuru",
-      activities: ["farmer_livestock_keeper"],
-    });
+    const result = simplifiedOnboardingSchema.safeParse(VALID_PAYLOAD);
     expect(result.success).toBe(true);
   });
 
   it("rejects payload with account_type field (not in schema)", () => {
     const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane",
+      ...VALID_PAYLOAD,
       account_type: "farmer",
     });
     expect(result.success).toBe(true);
     if (result.success) {
       expect((result.data as Record<string, unknown>).account_type).toBeUndefined();
+    }
+  });
+
+  it("requires first_name", () => {
+    const { first_name: _omit, ...rest } = VALID_PAYLOAD;
+    const result = simplifiedOnboardingSchema.safeParse(rest);
+    expect(result.success).toBe(false);
+  });
+
+  it("requires profile_image_url (mandatory photograph)", () => {
+    const { profile_image_url: _omit, ...rest } = VALID_PAYLOAD;
+    const result = simplifiedOnboardingSchema.safeParse(rest);
+    expect(result.success).toBe(false);
+  });
+
+  it("has no activities field (moved to listing-context onboarding)", () => {
+    const result = simplifiedOnboardingSchema.safeParse({
+      ...VALID_PAYLOAD,
+      activities: ["sell_produce"],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect((result.data as Record<string, unknown>).activities).toBeUndefined();
     }
   });
 });
@@ -51,7 +77,7 @@ describe.skipIf(!SUPABASE_AVAILABLE)(
       expect.fail("Not implemented — requires local Supabase");
     });
 
-    it("rejects empty full_name with 400", async () => {
+    it("rejects empty first_name with 400", async () => {
       expect.fail("Not implemented — requires local Supabase");
     });
   },

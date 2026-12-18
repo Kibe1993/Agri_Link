@@ -1,103 +1,57 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { listingContextOnboardingSchema, type ListingContextOnboardingInput } from "@/schemas/unified-profile.schema";
-import type { County } from "@/types/auth.types";
-import type { GeoHierarchyNode } from "@/types/geo.types";
-import type { ActivityLabel } from "@/types/unified-profile.types";
-import { ActivityMultiSelect } from "@/components/activity-multi-select";
+import type { MarketplaceActivity, ParticipationMode } from "@/types/unified-profile.types";
 import styles from "./listing-context-onboarding-form.module.css";
 
-type ListingContextOnboardingFormProps = {
-  counties: County[];
-  geoCounties: GeoHierarchyNode[];
-};
+const ACTIVITY_OPTIONS: { value: MarketplaceActivity; label: string }[] = [
+  { value: "sell_produce", label: "Sell agricultural produce" },
+  { value: "sell_livestock", label: "Sell livestock" },
+  { value: "sell_inputs", label: "Sell agricultural inputs or products" },
+  { value: "offer_services", label: "Offer agricultural services" },
+  { value: "sell_equipment", label: "Sell agricultural equipment or machinery" },
+  { value: "buy_produce", label: "Buy agricultural produce" },
+  { value: "other", label: "Other" },
+];
 
-type GeoChild = {
-  id: string;
-  name: string;
-  entity_type: string;
-};
+const PARTICIPATION_MODE_OPTIONS: { value: ParticipationMode; label: string }[] = [
+  { value: "individual", label: "Individual" },
+  { value: "business", label: "Business / Organisation" },
+];
 
-export function ListingContextOnboardingForm({ counties, geoCounties }: ListingContextOnboardingFormProps) {
+export function ListingContextOnboardingForm() {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [activities, setActivities] = useState<ActivityLabel[]>([]);
-  const [subcounties, setSubcounties] = useState<GeoChild[]>([]);
-  const [loadingSubcounties, setLoadingSubcounties] = useState(false);
+  const [selectedActivities, setSelectedActivities] = useState<MarketplaceActivity[]>([]);
 
   const {
-    register,
     handleSubmit,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<ListingContextOnboardingInput>({
     resolver: zodResolver(listingContextOnboardingSchema),
     defaultValues: {
-      county_id: "",
-      geo_entity_id: null,
-      locality: null,
       activities: [],
+      participation_mode: "individual",
     },
   });
 
-  const selectedCountyId = watch("county_id");
-
-  const fetchSubcounties = useCallback(async (countyName: string) => {
-    const geoCounty = geoCounties.find(
-      (g) => g.name.toLowerCase() === countyName.toLowerCase(),
-    );
-    if (!geoCounty) {
-      setSubcounties([]);
-      return;
-    }
-    setLoadingSubcounties(true);
-    try {
-      const response = await fetch(`/api/geo/hierarchy?parent_id=${geoCounty.id}`);
-      if (!response.ok) {
-        setSubcounties([]);
-        return;
+  function toggleActivity(activity: MarketplaceActivity) {
+    setSelectedActivities((prev) => {
+      if (prev.includes(activity)) {
+        return prev.filter((a) => a !== activity);
       }
-      const data = await response.json();
-      const children = (data.data ?? []) as GeoChild[];
-      setSubcounties(children);
-    } catch {
-      setSubcounties([]);
-    } finally {
-      setLoadingSubcounties(false);
-    }
-  }, [geoCounties]);
-
-  useEffect(() => {
-    setValue("geo_entity_id", null);
-    setValue("locality", null);
-    setSubcounties([]);
-    if (!selectedCountyId) return;
-    const county = counties.find((c) => c.id === selectedCountyId);
-    if (county) {
-      fetchSubcounties(county.name);
-    }
-  }, [selectedCountyId, counties, fetchSubcounties, setValue]);
-
-  function handleSubcountyChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const selectedId = event.target.value;
-    if (!selectedId) {
-      setValue("geo_entity_id", null);
-      setValue("locality", null);
-      return;
-    }
-    const selected = subcounties.find((s) => s.id === selectedId);
-    setValue("geo_entity_id", selectedId);
-    setValue("locality", selected?.name ?? null);
+      return [...prev, activity];
+    });
   }
 
   async function onSubmit(values: ListingContextOnboardingInput) {
     setSubmitError(null);
-    if (activities.length === 0) {
+    const submitValues = { ...values, activities: selectedActivities };
+    if (selectedActivities.length === 0) {
       setSubmitError("Select at least one activity");
       return;
     }
@@ -105,7 +59,7 @@ export function ListingContextOnboardingForm({ counties, geoCounties }: ListingC
       const response = await fetch("/api/onboarding/listing-context", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, activities }),
+        body: JSON.stringify(submitValues),
       });
 
       if (!response.ok) {
@@ -123,69 +77,48 @@ export function ListingContextOnboardingForm({ counties, geoCounties }: ListingC
   return (
     <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="county_id">
-          County <span className={styles.required}>*</span>
+        <label className={styles.label}>
+          What do you intend to do on Agrilink? <span className={styles.required}>*</span>
         </label>
-        <select id="county_id" className={styles.select} {...register("county_id")}>
-          <option value="">Select your county</option>
-          {counties.map((county) => (
-            <option key={county.id} value={county.id}>
-              {county.name}
-            </option>
+        <div className={styles.activityList}>
+          {ACTIVITY_OPTIONS.map((option) => (
+            <label key={option.value} className={styles.activityItem}>
+              <input
+                type="checkbox"
+                checked={selectedActivities.includes(option.value)}
+                onChange={() => toggleActivity(option.value)}
+              />
+              <span>{option.label}</span>
+            </label>
           ))}
-        </select>
-        {errors.county_id && <span className={styles.error}>{errors.county_id.message}</span>}
+        </div>
+        {selectedActivities.length === 0 && (
+          <span className={styles.error}>Select at least one activity</span>
+        )}
       </div>
-
-      {subcounties.length > 0 && (
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="subcounty">
-            Subcounty / Ward / Town <span className={styles.optional}>(optional)</span>
-          </label>
-          <select
-            id="subcounty"
-            className={styles.select}
-            defaultValue=""
-            onChange={handleSubcountyChange}
-          >
-            <option value="">Select your subcounty / ward</option>
-            {subcounties.map((sub) => (
-              <option key={sub.id} value={sub.id}>
-                {sub.name}
-              </option>
-            ))}
-          </select>
-          {loadingSubcounties && <span className={styles.optional}>Loading…</span>}
-        </div>
-      )}
-
-      {subcounties.length === 0 && !loadingSubcounties && selectedCountyId && (
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="locality">
-            Town / Locality <span className={styles.optional}>(optional)</span>
-          </label>
-          <input
-            id="locality"
-            className={styles.input}
-            type="text"
-            maxLength={200}
-            {...register("locality")}
-          />
-          {errors.locality && <span className={styles.error}>{errors.locality.message}</span>}
-        </div>
-      )}
 
       <div className={styles.field}>
         <label className={styles.label}>
-          What do you do? <span className={styles.required}>*</span>
+          Are you participating as an individual or on behalf of a business? <span className={styles.required}>*</span>
         </label>
-        <ActivityMultiSelect value={activities} onChange={setActivities} />
-        {activities.length === 0 && <span className={styles.error}>Select at least one activity</span>}
+        <div className={styles.radioGroup}>
+          {PARTICIPATION_MODE_OPTIONS.map((option) => (
+            <label key={option.value} className={styles.radioItem}>
+              <input
+                type="radio"
+                name="participation_mode"
+                value={option.value}
+                defaultChecked={option.value === "individual"}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       {submitError && <div className={styles.submitError}>{submitError}</div>}
 
-      <button type="submit" className={styles.submit} disabled={isSubmitting}>
+      <button type="submit" className={styles.submit} disabled={isSubmitting || selectedActivities.length === 0}>
         {isSubmitting ? "Saving..." : "Continue to Create"}
       </button>
     </form>

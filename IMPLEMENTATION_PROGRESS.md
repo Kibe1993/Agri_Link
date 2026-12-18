@@ -1613,3 +1613,55 @@ Total routes with `enforceRateLimit`: 34 (25 + 9 new)
 4. **Verify Clerk JWT template** `supabase` exists in Clerk Dashboard
 5. **Smoke test production** — sign-in → onboarding → create listing → pay → moderation → search → contact → buyer request → renewal
 
+---
+
+## Phase 11 — Onboarding Stage Separation & Profile Completion — COMPLETE
+
+**All 22 tasks (P11-001 through P11-022) complete. 4 new migrations (142–145).**
+
+### What was done
+
+- **Migration 142:** Added `profile_completed`, `first_listing_onboarding_completed`, `marketplace_participation_categories` JSONB, and supporting fields to profile table. Backfilled from old `onboarding_completed` / `commercial_onboarding_completed` fields.
+- **Migration 143:** Recreated `profile_public` view with `username`, `profile_description`, `profile_completed` columns (fixed F11.1 404 bug). Recreated `business_profile_public` with `verification_status`.
+- **Migration 144:** Added CHECK constraint `profile_completed_requires_photograph` — `profile_completed = true` requires non-null `profile_image_url`.
+- **Migration 145:** Created `resolve_credit_rules` RPC (PL/pgSQL, security definer, service_role only) for server-side credit rule resolution.
+- **Schemas:** `simplifiedOnboardingSchema` (Stage 2) now requires `first_name`, `last_name`, `profile_image_url` (mandatory), `phone_number`, `county_id`. `listingContextOnboardingSchema` (Stage 3) has `activities` + `participation_mode` only (no location fields).
+- **Services:** `completeSimplifiedOnboarding` saves new fields, sets `profile_completed = true`. `completeListingContextOnboarding` verifies Stage 2 prerequisite, calls `resolve_credit_rules` RPC, returns `creditRules`. `getPublicProfile` queries `profile_public` view (404 fix).
+- **UI:** `SimplifiedOnboardingForm` rewritten with mandatory photo upload, cascading county/sub-county. `ListingContextOnboardingForm` rewritten with activity multi-select, participation mode radio.
+- **Tests:** 19 unit tests (`onboarding-separation.test.ts`), 12 credit rule tests (`credit-rule-resolution.test.ts`), 14 integration tests (Supabase skip guards), 11 E2E scenarios (Playwright skip guards). Fixed 5 existing tests to use new schema shapes.
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
+- `npm run build` ✅ (success)
+- `npm test` ✅ (443 passed, 878 skipped, 0 failed)
+- `npm run test:links` ✅ (all links valid)
+
+### Remaining
+
+- Apply migrations 142–145 to production (`npx supabase db push --remote`)
+- Run integration tests with local Supabase
+- Run E2E tests with dev server + Supabase + Clerk test keys
+
+---
+
+## Phase 10 — Route Integrity, Observability & Release Readiness — COMPLETE
+
+**All 14 tasks (P10-001 through P10-014) complete. Most implemented through prior workstreams.**
+
+### What was done in this session
+
+- **Created `/api/categories` route** — GET endpoint returning active categories via `getCategoryTree()` (fixes broken fetch in institutional offering + service offering creation pages)
+- **Created `/api/counties` route** — GET endpoint returning counties via `getCounties()` (fixes broken fetch in service offering creation page)
+- **Fixed link integrity script** — `scripts/verify-link-integrity.ts` now handles `apiClient.*` calls correctly (axios base URL prefix `/api` is accounted for, eliminating false positives)
+- **Marked all Phase 10 tasks as complete** — verified all files exist: `routes.ts`, `errors.ts`, `logger.ts`, `rate-limit.ts`, `analytics.service.ts`, Sentry configs, Vitest config, Playwright config, E2E/integration test suite
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
+- `npm run build` ✅ (success)
+- `npm test` ✅ (443 passed, 878 skipped, 0 failed)
+- `npm run test:links` ✅ (all links valid)
+

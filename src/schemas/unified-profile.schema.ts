@@ -22,21 +22,39 @@ export const postingActivitySchema = z.enum([
   "other",
 ]);
 
+export const marketplaceActivitySchema = z.enum([
+  "sell_produce",
+  "sell_livestock",
+  "sell_inputs",
+  "offer_services",
+  "sell_equipment",
+  "buy_produce",
+  "other",
+]);
+
+export const participationModeSchema = z.enum(["individual", "business"]);
+
 export const simplifiedOnboardingSchema = z.object({
-  full_name: z.string().min(1, "Name is required").max(200, "Name is too long"),
-  profile_image_url: z.string().url("Valid image URL required").optional().nullable(),
-  phone_number: z.string().max(20).optional().nullable(),
+  first_name: z.string().min(1, "First name is required").max(100, "First name is too long"),
+  last_name: z.string().min(1, "Last name is required").max(100, "Last name is too long"),
+  display_name: z.string().max(200).optional().nullable(),
+  profile_image_url: z.string().url("A profile photograph is required").min(1, "A profile photograph is required"),
+  phone_number: z.string().min(10, "Valid phone number is required").max(20),
+  county_id: z.string().uuid("Valid county required"),
+  geo_entity_id: z.string().uuid().optional().nullable(),
   locality: z.string().max(200).optional().nullable(),
+  agricultural_operating_location: z.string().max(200).optional().nullable(),
   profile_description: z.string().max(2000, "Description is too long").optional().nullable(),
+  whatsapp_number: z.string().max(20).optional().nullable(),
+  alternative_contact_number: z.string().max(20).optional().nullable(),
+  preferred_language: z.string().max(10).optional().nullable(),
 });
 
 export type SimplifiedOnboardingInput = z.infer<typeof simplifiedOnboardingSchema>;
 
 export const listingContextOnboardingSchema = z.object({
-  county_id: z.string().uuid("Valid county required"),
-  geo_entity_id: z.string().uuid("Valid sub-county required").optional().nullable(),
-  locality: z.string().max(200).optional().nullable(),
-  activities: z.array(activityLabelSchema).min(1, "Select at least one activity").max(8),
+  activities: z.array(marketplaceActivitySchema).min(1, "Select at least one activity").max(7),
+  participation_mode: participationModeSchema,
 });
 
 export type ListingContextOnboardingInput = z.infer<typeof listingContextOnboardingSchema>;

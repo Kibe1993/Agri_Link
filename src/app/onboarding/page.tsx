@@ -2,7 +2,8 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getProfileByClerkId } from "@/services/profile.service";
+import { getCounties, getProfileByClerkId } from "@/services/profile.service";
+import { getGeoHierarchy } from "@/services/geo.service";
 import { SimplifiedOnboardingForm } from "@/components/simplified-onboarding-form";
 import styles from "./page.module.css";
 
@@ -11,9 +12,12 @@ export default async function OnboardingPage() {
   if (!session?.userId) redirect("/sign-in");
 
   const profile = await getProfileByClerkId(session.userId);
-  if (profile?.onboarding_completed) {
+  if (profile?.profile_completed) {
     redirect("/");
   }
+
+  const counties = await getCounties();
+  const geoCounties = await getGeoHierarchy(undefined, "county");
 
   return (
     <div className={styles.page}>
@@ -30,8 +34,11 @@ export default async function OnboardingPage() {
         </p>
       </header>
       <SimplifiedOnboardingForm
-        defaultFullName={profile?.full_name ?? null}
+        defaultFirstName={profile?.first_name ?? null}
+        defaultLastName={profile?.last_name ?? null}
         defaultPhone={profile?.phone_number ?? null}
+        counties={counties}
+        geoCounties={geoCounties}
       />
     </div>
   );

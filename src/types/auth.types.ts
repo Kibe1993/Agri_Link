@@ -19,6 +19,8 @@ export type Profile = {
   id: string;
   clerk_user_id: string;
   full_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
   phone_number: string | null;
   email: string | null;
   profile_image_url: string | null;
@@ -28,6 +30,15 @@ export type Profile = {
   is_active: boolean;
   onboarding_completed: boolean;
   commercial_onboarding_completed: boolean;
+  profile_completed: boolean;
+  first_listing_onboarding_completed: boolean;
+  marketplace_participation_categories: string[];
+  profile_completed_at: string | null;
+  first_listing_onboarding_at: string | null;
+  agricultural_operating_location: string | null;
+  whatsapp_number: string | null;
+  alternative_contact_number: string | null;
+  preferred_language: string | null;
   created_at: string;
   updated_at: string;
   username: string | null;

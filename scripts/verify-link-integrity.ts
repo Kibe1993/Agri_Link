@@ -128,6 +128,7 @@ async function main(): Promise<void> {
         continue;
       }
 
+      const isApiClientCall = trimmed.includes("apiClient.");
       let match: RegExpExecArray | null;
       linkRegex.lastIndex = 0;
       while ((match = linkRegex.exec(line)) !== null) {
@@ -144,6 +145,12 @@ async function main(): Promise<void> {
         }
         if (routePatterns.some((pattern) => matchesRoute(path, pattern))) {
           continue;
+        }
+        if (isApiClientCall) {
+          const apiPath = `/api${path}`;
+          if (routePatterns.some((pattern) => matchesRoute(apiPath, pattern))) {
+            continue;
+          }
         }
 
         invalidLinks.push({

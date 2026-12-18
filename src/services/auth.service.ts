@@ -36,7 +36,7 @@ export async function getSession(): Promise<Session | null> {
     }
   }
 
-  if (profile?.onboarding_completed && !profile.username && clerkUser) {
+  if (profile?.profile_completed && !profile.username && clerkUser) {
     console.log(`[auth.service] onboarding complete but username missing for profile ${profile.id} — auto-generating`);
     try {
       const username = await ensureProfileUsername(

@@ -33,10 +33,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Validation failed", details: parsed.error.issues }, { status: 422 });
   }
 
-  console.log(`${tag} request ok — clerkUserId=${session.clerkUserId}, full_name="${parsed.data.full_name}"`);
+  console.log(`${tag} request ok — clerkUserId=${session.clerkUserId}, first_name="${parsed.data.first_name}"`);
 
   try {
-    const result = await completeSimplifiedOnboarding(session.clerkUserId, parsed.data);
+    const result = await completeSimplifiedOnboarding(session.clerkUserId, parsed.data, session);
     console.log(`${tag} 200 — success, profileId=${result.profileId}`);
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

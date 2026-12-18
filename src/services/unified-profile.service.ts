@@ -16,7 +16,7 @@ export async function getProfileOverview(
   const [profileResult, activitiesResult, listingCountsResult] = await Promise.all([
     supabase
       .from("profile")
-      .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, is_active, onboarding_completed, created_at")
+      .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, is_active, onboarding_completed, profile_completed, first_listing_onboarding_completed, created_at")
       .eq("id", profileId)
       .maybeSingle(),
     supabase
@@ -90,28 +90,28 @@ export async function getProfileOverview(
 export async function getPublicProfile(username: string): Promise<ProfilePublic> {
   const supabase = await getSupabasePublic();
 
-  const [profileResult, listingCountResult] = await Promise.all([
-    supabase
-      .from("profile")
-      .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, is_active, created_at")
-      .eq("username", username)
-      .eq("is_active", true)
-      .maybeSingle(),
-    supabase
-      .from("listing")
-      .select("id")
-      .eq("publication_state", "published"),
-  ]);
+  const profileResult = await supabase
+    .from("profile_public")
+    .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, is_active, profile_completed, created_at")
+    .eq("username", username)
+    .maybeSingle();
 
   const profile = profileResult.data as unknown as ProfilePublic | null;
   if (!profile) throw new NotFoundError("Profile not found");
 
-  const { data: activitiesData } = await supabase
-    .from("profile_activity")
-    .select("activity")
-    .eq("profile_id", profile.id);
+  const [activitiesResult, listingCountResult] = await Promise.all([
+    supabase
+      .from("profile_activity")
+      .select("activity")
+      .eq("profile_id", profile.id),
+    supabase
+      .from("listing")
+      .select("id")
+      .eq("seller_profile_id", profile.id)
+      .eq("publication_state", "published"),
+  ]);
 
-  const activities = (activitiesData as unknown as { activity: ActivityLabel }[] | null) ?? [];
+  const activities = (activitiesResult.data as unknown as { activity: ActivityLabel }[] | null) ?? [];
   profile.activities = activities.map((a) => a.activity);
   profile.publicListingCount = listingCountResult.data?.length ?? 0;
 

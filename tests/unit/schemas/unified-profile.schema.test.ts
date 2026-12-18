@@ -55,39 +55,60 @@ describe("postingActivitySchema — 8 posting activities", () => {
 });
 
 describe("simplifiedOnboardingSchema — validation", () => {
-  it("accepts minimal valid onboarding (name only)", () => {
-    const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane Wanjiku",
-    });
+  const validInput = {
+    first_name: "Jane",
+    last_name: "Wanjiku",
+    profile_image_url: "https://example.com/avatar.png",
+    phone_number: "+254700000000",
+    county_id: "123e4567-e89b-12d3-a456-426614174000",
+  };
+
+  it("accepts valid onboarding with all required fields", () => {
+    const result = simplifiedOnboardingSchema.safeParse(validInput);
     expect(result.success).toBe(true);
   });
 
-  it("accepts full onboarding with all fields", () => {
+  it("accepts full onboarding with all optional fields", () => {
     const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane Wanjiku",
-      profile_image_url: "https://example.com/avatar.png",
-      phone_number: "+254700000000",
+      ...validInput,
+      display_name: "Jane Wanjiku",
+      geo_entity_id: "223e4567-e89b-12d3-a456-426614174000",
       locality: "Nakuru",
+      agricultural_operating_location: "Green Valley Farm",
       profile_description: "Small-scale maize farmer",
+      whatsapp_number: "+254700000001",
+      alternative_contact_number: "+254700000002",
+      preferred_language: "en",
     });
     expect(result.success).toBe(true);
   });
 
-  it("rejects empty full_name", () => {
-    const result = simplifiedOnboardingSchema.safeParse({ full_name: "" });
+  it("rejects empty first_name", () => {
+    const result = simplifiedOnboardingSchema.safeParse({ ...validInput, first_name: "" });
     expect(result.success).toBe(false);
   });
 
-  it("rejects full_name over 200 chars", () => {
-    const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "a".repeat(201),
-    });
+  it("rejects missing profile_image_url (mandatory photograph)", () => {
+    const { profile_image_url: _omit, ...withoutPhoto } = validInput;
+    const result = simplifiedOnboardingSchema.safeParse(withoutPhoto);
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects missing county_id", () => {
+    const { county_id: _omit, ...withoutCounty } = validInput;
+    const result = simplifiedOnboardingSchema.safeParse(withoutCounty);
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects missing phone_number", () => {
+    const { phone_number: _omit, ...withoutPhone } = validInput;
+    const result = simplifiedOnboardingSchema.safeParse(withoutPhone);
     expect(result.success).toBe(false);
   });
 
   it("rejects profile_description over 2000 chars", () => {
     const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane",
+      ...validInput,
       profile_description: "a".repeat(2001),
     });
     expect(result.success).toBe(false);
@@ -95,24 +116,22 @@ describe("simplifiedOnboardingSchema — validation", () => {
 
   it("rejects invalid URL for profile_image_url", () => {
     const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane",
+      ...validInput,
       profile_image_url: "not-a-url",
     });
     expect(result.success).toBe(false);
   });
 
-  it("has no county_id, geo_entity_id, or activities fields", () => {
+  it("has no account_type or capabilities fields (no listing questions)", () => {
     const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane",
-      county_id: "not-a-uuid",
-      geo_entity_id: "not-a-uuid",
-      activities: ["invalid"],
+      ...validInput,
+      account_type: "individual",
+      capabilities: ["buyer"],
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect((result.data as Record<string, unknown>).county_id).toBeUndefined();
-      expect((result.data as Record<string, unknown>).geo_entity_id).toBeUndefined();
-      expect((result.data as Record<string, unknown>).activities).toBeUndefined();
+      expect((result.data as Record<string, unknown>).account_type).toBeUndefined();
+      expect((result.data as Record<string, unknown>).capabilities).toBeUndefined();
     }
   });
 });
@@ -120,56 +139,70 @@ describe("simplifiedOnboardingSchema — validation", () => {
 describe("listingContextOnboardingSchema — validation", () => {
   it("accepts valid commercial context", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
-      activities: ["farmer_livestock_keeper"],
+      activities: ["sell_produce"],
+      participation_mode: "individual",
     });
     expect(result.success).toBe(true);
   });
 
-  it("rejects missing county_id", () => {
+  it("rejects missing activities", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      activities: ["farmer_livestock_keeper"],
+      participation_mode: "individual",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects missing activities", () => {
+  it("rejects missing participation_mode", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
+      activities: ["sell_produce"],
     });
     expect(result.success).toBe(false);
   });
 
   it("rejects empty activities array", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
       activities: [],
+      participation_mode: "individual",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects more than 8 activities", () => {
+  it("rejects more than 7 activities", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
-      activities: Array(9).fill("other"),
+      activities: Array(8).fill("other"),
+      participation_mode: "individual",
     });
     expect(result.success).toBe(false);
   });
 
   it("rejects invalid activity in array", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
       activities: ["invalid_activity"],
+      participation_mode: "individual",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects invalid UUID for county_id", () => {
+  it("rejects invalid participation_mode", () => {
     const result = listingContextOnboardingSchema.safeParse({
-      county_id: "not-a-uuid",
-      activities: ["farmer_livestock_keeper"],
+      activities: ["sell_produce"],
+      participation_mode: "organisation",
     });
     expect(result.success).toBe(false);
+  });
+
+  it("does not include county_id, geo_entity_id, or locality fields", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      activities: ["sell_produce"],
+      participation_mode: "individual",
+      county_id: "123e4567-e89b-12d3-a456-426614174000",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect((result.data as Record<string, unknown>).county_id).toBeUndefined();
+      expect((result.data as Record<string, unknown>).geo_entity_id).toBeUndefined();
+      expect((result.data as Record<string, unknown>).locality).toBeUndefined();
+    }
   });
 });
 

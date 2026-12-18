@@ -5,7 +5,9 @@ import { ensureProfileUsername } from "@/services/profile.service";
 
 import { simplifiedOnboardingSchema, listingContextOnboardingSchema } from "@/schemas/unified-profile.schema";
 import type { SimplifiedOnboardingInput, ListingContextOnboardingInput } from "@/schemas/unified-profile.schema";
-import type { Capability } from "@/types/auth.types";
+import type { Capability, Session } from "@/types/auth.types";
+import { AuthorizationError } from "@/types/auth.types";
+import type { CreditRule } from "@/types/unified-profile.types";
 import type { ProgressiveOnboardingInput } from "@/schemas/onboarding.schema";
 import type { Database } from "@/types/database.types";
 
@@ -71,12 +73,13 @@ export async function addCapabilityOnboarding(
 export async function completeSimplifiedOnboarding(
   clerkUserId: string,
   input: SimplifiedOnboardingInput,
+  session: Session,
 ): Promise<{ profileId: string }> {
   const tag = "[onboarding.service]";
   console.log(`${tag} completeSimplifiedOnboarding start — clerkUserId=${clerkUserId}`);
 
   const parsed = simplifiedOnboardingSchema.parse(input);
-  console.log(`${tag} schema parsed ok — full_name="${parsed.full_name}"`);
+  console.log(`${tag} schema parsed ok — first_name="${parsed.first_name}", last_name="${parsed.last_name}"`);
 
   const serviceClient = await getSupabaseServiceRole();
   console.log(`${tag} service client acquired`);
@@ -99,12 +102,24 @@ export async function completeSimplifiedOnboarding(
   const profileId = (profile as { id: string }).id;
   console.log(`${tag} profile found — profileId=${profileId}`);
 
+  const displayName = parsed.display_name ?? `${parsed.first_name} ${parsed.last_name}`;
+
   const profileUpdate: ProfileUpdate = {
-    full_name: parsed.full_name,
-    profile_image_url: parsed.profile_image_url ?? null,
-    phone_number: parsed.phone_number ?? null,
+    first_name: parsed.first_name,
+    last_name: parsed.last_name,
+    full_name: displayName,
+    profile_image_url: parsed.profile_image_url,
+    phone_number: parsed.phone_number,
+    county_id: parsed.county_id,
+    geo_entity_id: parsed.geo_entity_id ?? null,
     locality: parsed.locality ?? null,
+    agricultural_operating_location: parsed.agricultural_operating_location ?? null,
     profile_description: parsed.profile_description ?? null,
+    whatsapp_number: parsed.whatsapp_number ?? null,
+    alternative_contact_number: parsed.alternative_contact_number ?? null,
+    preferred_language: parsed.preferred_language ?? null,
+    profile_completed: true,
+    profile_completed_at: new Date().toISOString(),
     onboarding_completed: true,
   };
 
@@ -117,11 +132,15 @@ export async function completeSimplifiedOnboarding(
     console.error(`${tag} profile update ERROR —`, updateError);
     throw new Error(`Failed to update profile: ${updateError.message}`);
   }
-  console.log(`${tag} profile updated ok`);
+  console.log(`${tag} profile updated ok — profile_completed=true`);
 
-  const generatedUsername = await ensureProfileUsername(profileId, clerkUserId, parsed.full_name);
+  const generatedUsername = await ensureProfileUsername(profileId, clerkUserId, displayName);
   if (generatedUsername) {
     console.log(`${tag} username generated — ${generatedUsername}`);
+  }
+
+  if (session.role && session.role !== "user") {
+    console.log(`${tag} admin role preserved — clerkUserId=${clerkUserId}, role=${session.role}`);
   }
 
   console.log(`${tag} completeSimplifiedOnboarding done — profileId=${profileId}`);
@@ -130,18 +149,19 @@ export async function completeSimplifiedOnboarding(
 export async function completeListingContextOnboarding(
   clerkUserId: string,
   input: ListingContextOnboardingInput,
-): Promise<{ profileId: string }> {
+  session: Session,
+): Promise<{ profileId: string; creditRules: CreditRule[] }> {
   const tag = "[onboarding.service]";
   console.log(`${tag} completeListingContextOnboarding start — clerkUserId=${clerkUserId}`);
 
   const parsed = listingContextOnboardingSchema.parse(input);
-  console.log(`${tag} schema parsed ok — county_id=${parsed.county_id}, activities=${JSON.stringify(parsed.activities)}`);
+  console.log(`${tag} schema parsed ok — activities=${JSON.stringify(parsed.activities)}, participation_mode=${parsed.participation_mode}`);
 
   const serviceClient = await getSupabaseServiceRole();
 
   const { data: profile, error: profileError } = await serviceClient
     .from("profile")
-    .select("id")
+    .select("id, profile_completed")
     .eq("clerk_user_id", clerkUserId)
     .maybeSingle();
 
@@ -149,15 +169,20 @@ export async function completeListingContextOnboarding(
     throw new Error(`Profile not found: ${profileError?.message ?? "unknown"}`);
   }
 
-  const profileId = (profile as { id: string }).id;
-  console.log(`${tag} profile found — profileId=${profileId}`);
+  const profileId = (profile as { id: string; profile_completed: boolean }).id;
+  const profileCompleted = (profile as { id: string; profile_completed: boolean }).profile_completed;
+  console.log(`${tag} profile found — profileId=${profileId}, profile_completed=${profileCompleted}`);
+
+  if (!profileCompleted) {
+    throw new AuthorizationError("Complete your personal profile first", 400);
+  }
 
   const { error: updateError } = await serviceClient
     .from("profile")
     .update({
-      county_id: parsed.county_id,
-      geo_entity_id: parsed.geo_entity_id ?? null,
-      locality: parsed.locality ?? null,
+      marketplace_participation_categories: parsed.activities,
+      first_listing_onboarding_completed: true,
+      first_listing_onboarding_at: new Date().toISOString(),
       commercial_onboarding_completed: true,
     })
     .eq("id", profileId);
@@ -166,23 +191,22 @@ export async function completeListingContextOnboarding(
     console.error(`${tag} profile update ERROR —`, updateError);
     throw new Error(`Failed to update profile: ${updateError.message}`);
   }
-  console.log(`${tag} commercial context updated ok`);
+  console.log(`${tag} marketplace participation saved ok`);
 
-  const activityRows = parsed.activities.map((activity) => ({
-    profile_id: profileId,
-    activity,
-  }));
+  const { data: rpcData, error: rpcError } = await serviceClient
+    .rpc("resolve_credit_rules", { p_participation_categories: parsed.activities });
 
-  const { error: activityError } = await serviceClient
-    .from("profile_activity")
-    .upsert(activityRows, { onConflict: "profile_id,activity" });
-
-  if (activityError) {
-    console.error(`${tag} activity upsert ERROR —`, activityError);
-    throw new Error(`Failed to save activities: ${activityError.message}`);
+  if (rpcError) {
+    console.error(`${tag} resolve_credit_rules RPC ERROR —`, rpcError);
   }
-  console.log(`${tag} activities upserted ok (${activityRows.length} rows)`);
+
+  const creditRules: CreditRule[] = (rpcData as unknown as CreditRule[] | null) ?? [];
+  console.log(`${tag} credit rules resolved — ${creditRules.length} rules`);
+
+  if (session.role && session.role !== "user") {
+    console.log(`${tag} admin role preserved — clerkUserId=${clerkUserId}, role=${session.role}`);
+  }
 
   console.log(`${tag} completeListingContextOnboarding done — profileId=${profileId}`);
-  return { profileId };
+  return { profileId, creditRules };
 }
