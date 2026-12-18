@@ -43,11 +43,16 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
   async issueUploadUrl(entity: EntityRef, file: FileMetadata): Promise<UploadUrlResponse> {
     const ext = extFromFilename(file.filename) || "bin";
     const uuid = randomUUID();
-    const storagePath = `${entity.entityType}/${entity.entityId}/${uuid}.${ext}`;
+    const folder = `${entity.entityType}/${entity.entityId}`;
+    const publicId = `${uuid}.${ext}`;
+    const storagePath = `${folder}/${publicId}`;
     const resourceType = RESOURCE_TYPE_MAP[file.mediaType];
 
     const timestamp = Math.floor(Date.now() / 1000);
 
+    const signature = createHmac("sha1", this.config.apiSecret)
+      .update(`folder=${folder}&public_id=${publicId}&timestamp=${timestamp}&upload_preset=${this.config.uploadPreset}`)
+      .digest("hex");
 
     const uploadUrl = `https://api.cloudinary.com/v1_1/${this.config.cloudName}/${resourceType}/upload`;
 
@@ -60,6 +65,12 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
       },
       providerPublicId: storagePath,
       expiresAt: new Date(timestamp * 1000 + 10 * 60 * 1000).toISOString(),
+      signature,
+      timestamp,
+      apiKey: this.config.apiKey,
+      folder,
+      publicId,
+      uploadPreset: this.config.uploadPreset,
     };
   }
 

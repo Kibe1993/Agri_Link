@@ -175,11 +175,30 @@ export async function getListingById(session: Session, listingId: string): Promi
 export async function getListingImages(listingId: string): Promise<ListingImage[]> {
   const supabase = await getSupabasePublic();
   const { data } = await supabase
-    .from("listing_image")
-    .select("*")
-    .eq("listing_id", listingId)
+    .from("entity_media")
+    .select("id, entity_id, storage_path, public_url, thumbnail_url, display_order, is_primary, created_at")
+    .eq("entity_type", "listing")
+    .eq("entity_id", listingId)
     .order("display_order", { ascending: true });
-  return (data as ListingImage[] | null) ?? [];
+  return ((data ?? []) as Array<{
+    id: string;
+    entity_id: string;
+    storage_path: string;
+    public_url: string | null;
+    thumbnail_url: string | null;
+    display_order: number;
+    is_primary: boolean;
+    created_at: string;
+  }>).map((row) => ({
+    id: row.id,
+    listing_id: row.entity_id,
+    storage_path: row.storage_path,
+    image_url: row.public_url,
+    thumbnail_url: row.thumbnail_url,
+    display_order: row.display_order,
+    is_primary: row.is_primary,
+    created_at: row.created_at,
+  }));
 }
 
 export async function deleteListing(session: Session, listingId: string): Promise<void> {

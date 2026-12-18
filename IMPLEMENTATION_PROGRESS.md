@@ -1281,6 +1281,58 @@ Migrations 139–140 must be applied to production via `npx supabase db push --r
 
 ---
 
+## Production Remediation — Workstream B: Media Consistency (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.4, §5.5, §5.20)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md` (§1.2.6, §2.4.2, §2.4.3)
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-B-000 through T-B-004)
+
+### Findings verified (T-B-000)
+
+- `cloudinary.adapter.ts:43-64` — `issueUploadUrl` computes `timestamp` but never generates a signature
+- `supplier.service.ts:200` — selects `listing_image!left` (legacy table)
+- `listing.service.ts:178` — `getListingImages()` reads `listing_image`
+- `admin.service.ts:768` — reads `listing_image`
+- `storage.service.ts` — deprecated, reads `listing_image` (left as-is)
+- `media.service.ts` — active media path using `entity_media`
+- Onboarding form and profile settings page — no image upload UI
+- `CLOUDINARY_UPLOAD_PRESET` declared in `env.ts` but unused in adapter
+- `UploadUrlResponse` type had no signature/timestamp/apiKey fields
+- `entity_media` table has no FK on `entity_id` (intentional) — PostgREST joins not available
+
+### T-B-001 — Cloudinary signed upload
+
+- Extended `UploadUrlResponse` type with optional `signature`, `timestamp`, `apiKey`, `folder`, `publicId`, `uploadPreset` fields
+- `issueUploadUrl` now generates HMAC-SHA1 signature over `folder={folder}&public_id={publicId}&timestamp={timestamp}&upload_preset={preset}`
+- `CLOUDINARY_API_SECRET` never appears in response (server-side only)
+- `CLOUDINARY_UPLOAD_PRESET` now used in signature generation
+
+### T-B-002 — Read-side migration to entity_media
+
+- `listing.service.ts` `getListingImages()` — queries `entity_media` where `entity_type='listing'`, maps `public_url → image_url`, `entity_id → listing_id`
+- `admin.service.ts` — primary image query switched to `entity_media` with `public_url`
+- `supplier.service.ts` — replaced embedded `listing_image!left` join with separate `entity_media` query + JS map (no FK available for PostgREST join)
+- `storage.service.ts` left as-is (deprecated, not on active path)
+- All API contracts preserved (same response shapes)
+
+### T-B-003 — Profile image upload integration
+
+- `media.service.ts` — added `requestProfileImageUploadUrl(session, file)` and `confirmProfileImageUpload(session, storagePath)` methods
+- `confirmProfileImageUpload` verifies upload via adapter, updates `profile.profile_image_url`, deletes old Cloudinary asset
+- Created `/api/profile/image/upload-url` route — returns signed upload params with Zod validation
+- Created `/api/profile/image/confirm` route — confirms upload and updates profile
+- `profile-settings.tsx` — added file input, image preview, signed upload flow (request params → upload to Cloudinary → confirm → update UI)
+- Added `.profileImage` CSS class
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 warnings — 6 pre-existing + 1 new `<img>` in profile-settings)
+- `npm run build` ✅ (success)
+
+---
+
 ## Production Remediation — Workstream F: unified-profile Fixes (COMPLETE)
 
 **Date:** 2026-12-18

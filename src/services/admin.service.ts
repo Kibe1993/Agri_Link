@@ -765,9 +765,10 @@ export async function getAdminListingDetail(listingId: string): Promise<AdminLis
       .order("created_at", { ascending: false })
       .limit(20),
     supabase
-      .from("listing_image")
-      .select("image_url")
-      .eq("listing_id", listingId)
+      .from("entity_media")
+      .select("public_url")
+      .eq("entity_type", "listing")
+      .eq("entity_id", listingId)
       .eq("is_primary", true)
       .maybeSingle(),
   ]);
@@ -777,7 +778,7 @@ export async function getAdminListingDetail(listingId: string): Promise<AdminLis
   const row = listingResult.data as Record<string, unknown>;
   const seller = row.seller as { full_name: string | null; id: string } | null;
   const category = row.category as { name: string } | null;
-  const image = imageResult.data as { image_url: string | null } | null;
+  const image = imageResult.data as { public_url: string | null } | null;
 
   return {
     id: row.id as string,
@@ -787,7 +788,7 @@ export async function getAdminListingDetail(listingId: string): Promise<AdminLis
     status: row.status as string,
     moderation_status: row.moderation_status as string,
     description: row.description as string | null,
-    primary_image_url: image?.image_url ?? null,
+    primary_image_url: image?.public_url ?? null,
     created_at: row.created_at as string,
     expires_at: row.expires_at as string | null,
     seller_name: seller?.full_name ?? null,

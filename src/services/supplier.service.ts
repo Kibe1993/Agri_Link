@@ -196,8 +196,7 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       created_at,
       category:category_id ( id, name, slug ),
       seller:seller_profile_id ( id, account_type ),
-      location:location_id ( name ),
-      listing_image!left ( image_url, is_primary, display_order )
+      location:location_id ( name )
     `)
     .eq("seller_profile_id", profileId)
     .eq("status", "active")
@@ -205,6 +204,23 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
     .or(`expires_at.is.null,expires_at.gt.${now}`)
     .order("created_at", { ascending: false })
     .limit(24);
+
+  const listingIds = (listings ?? []).map((l) => (l as { id: string }).id);
+  const { data: mediaRows } = listingIds.length > 0
+    ? await supabase
+        .from("entity_media")
+        .select("entity_id, public_url, is_primary, display_order")
+        .eq("entity_type", "listing")
+        .in("entity_id", listingIds)
+    : { data: null };
+
+  const mediaByListing = new Map<string, Array<{ public_url: string | null; is_primary: boolean; display_order: number }>>();
+  for (const m of mediaRows ?? []) {
+    const row = m as { entity_id: string; public_url: string | null; is_primary: boolean; display_order: number };
+    const arr = mediaByListing.get(row.entity_id) ?? [];
+    arr.push({ public_url: row.public_url, is_primary: row.is_primary, display_order: row.display_order });
+    mediaByListing.set(row.entity_id, arr);
+  }
 
   const products: ListingSummary[] = (listings ?? []).map((row) => {
     const r = row as {
@@ -219,9 +235,8 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       category: { id: string; name: string; slug: string } | null;
       seller: { id: string; account_type: string } | null;
       location: { name: string } | null;
-      listing_image: Array<{ image_url: string | null; is_primary: boolean; display_order: number }> | null;
     };
-    const images = r.listing_image ?? [];
+    const images = mediaByListing.get(r.id) ?? [];
     const primaryImage = images.find((img) => img.is_primary) ?? images[0];
     return {
       id: r.id,
@@ -237,7 +252,7 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       seller_type: r.seller?.account_type ?? "business",
       seller_profile_id: r.seller?.id ?? "",
       is_featured: r.is_featured,
-      primary_image_url: primaryImage?.image_url ?? null,
+      primary_image_url: primaryImage?.public_url ?? null,
       condition: r.condition,
       created_at: r.created_at,
     };

@@ -317,3 +317,59 @@ export async function getEntityMedia(entity: EntityRef): Promise<MediaAsset[]> {
   if (error) throw new MediaProviderError("Failed to fetch media");
   return (data as EntityMediaRow[]).map(rowToAsset);
 }
+export async function requestProfileImageUploadUrl(
+  session: Session,
+  file: FileMetadata,
+): Promise<UploadUrlResponse> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+
+  const adapter = getStorageAdapter();
+  const entity: EntityRef = { entityType: "listing", entityId: `profile_${session.profile.id}` };
+  return adapter.issueUploadUrl(entity, file);
+}
+
+export async function confirmProfileImageUpload(
+  session: Session,
+  storagePath: string,
+): Promise<{ profileImageUrl: string }> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+
+  const adapter = getStorageAdapter();
+  const confirmResult = await adapter.confirmUpload(storagePath);
+  if (!confirmResult.verified) {
+    throw new MediaProviderError("Upload verification failed", 502);
+  }
+
+  const publicUrl = adapter.getPublicUrl(storagePath);
+  const supabase = await getSupabaseAuthenticated();
+
+  const { data: currentProfile } = await supabase
+    .from("profile")
+    .select("profile_image_url")
+    .eq("id", session.profile.id)
+    .maybeSingle();
+  const oldImageUrl = (currentProfile as { profile_image_url: string | null } | null)?.profile_image_url ?? null;
+
+  const { error } = await supabase
+    .from("profile")
+    .update({ profile_image_url: publicUrl })
+    .eq("id", session.profile.id);
+
+  if (error) {
+    throw new MediaProviderError(`Failed to update profile image: ${error.message}`, 500);
+  }
+
+  if (oldImageUrl) {
+    const oldStoragePathMatch = oldImageUrl.match(/\/upload\/(.+)$/);
+    if (oldStoragePathMatch?.[1]) {
+      try {
+        await adapter.deleteAsset(oldStoragePathMatch[1]);
+      } catch (err) {
+        logError("Failed to delete old profile image", { error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+  }
+
+  logInfo("Profile image updated", { profileId: session.profile.id, storagePath });
+  return { profileImageUrl: publicUrl };
+}

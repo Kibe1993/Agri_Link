@@ -47,6 +47,12 @@ export type UploadUrlResponse = {
   headers: Record<string, string>;
   providerPublicId: string;
   expiresAt: string;
+  signature?: string;
+  timestamp?: number;
+  apiKey?: string;
+  folder?: string;
+  publicId?: string;
+  uploadPreset?: string;
 };
 
 export type ConfirmResult = {
