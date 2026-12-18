@@ -94,7 +94,7 @@ export function SiteHeader() {
               </>
             )}
             {isSignedIn && (
-              <Button as="link" href={routes.SELLER_SELL} variant="primary" size="sm">
+              <Button as="link" href={routes.CREATE} variant="primary" size="sm">
                 <Plus className={styles.iconLinkIcon} aria-hidden="true" /> Create
               </Button>
             )}

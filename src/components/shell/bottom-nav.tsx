@@ -51,7 +51,7 @@ export function BottomNav() {
           type="button"
           className={styles.prominentButton}
           aria-label="Create a post"
-          onClick={() => router.push(routes.SELLER_SELL)}
+          onClick={() => router.push(routes.CREATE)}
         >
           <Plus className={styles.prominentIcon} aria-hidden="true" />
         </button>

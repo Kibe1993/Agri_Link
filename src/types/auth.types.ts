@@ -27,10 +27,12 @@ export type Profile = {
   account_type: AccountType | null;
   is_active: boolean;
   onboarding_completed: boolean;
+  commercial_onboarding_completed: boolean;
   created_at: string;
   updated_at: string;
   username: string | null;
   profile_description: string | null;
+  geo_entity_id: string | null;
   account_preferences: Record<string, unknown>;
 };
 

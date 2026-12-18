@@ -1,3 +1,4 @@
+
 export type Json =
   | string
   | number
@@ -2447,6 +2448,7 @@ export type Database = {
           account_preferences: NonNullable<Json>
           account_type: Database["public"]["Enums"]["account_type_enum"] | null
           clerk_user_id: string
+          commercial_onboarding_completed: boolean
           county_id: string | null
           created_at: string
           email: string | null
@@ -2469,6 +2471,7 @@ export type Database = {
           account_preferences?: NonNullable<Json>
           account_type?: Database["public"]["Enums"]["account_type_enum"] | null
           clerk_user_id: string
+          commercial_onboarding_completed?: boolean
           county_id?: string | null
           created_at?: string
           email?: string | null
@@ -2490,6 +2493,7 @@ export type Database = {
           account_preferences?: NonNullable<Json>
           account_type?: Database["public"]["Enums"]["account_type_enum"] | null
           clerk_user_id?: string
+          commercial_onboarding_completed?: boolean
           county_id?: string | null
           created_at?: string
           email?: string | null
@@ -6034,3 +6038,4 @@ export const Constants = {
     },
   },
 } as const
+

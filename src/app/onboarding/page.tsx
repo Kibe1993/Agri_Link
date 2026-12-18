@@ -2,8 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getCounties, getProfileByClerkId } from "@/services/profile.service";
-import { getGeoHierarchy } from "@/services/geo.service";
+import { getProfileByClerkId } from "@/services/profile.service";
 import { SimplifiedOnboardingForm } from "@/components/simplified-onboarding-form";
 import styles from "./page.module.css";
 
@@ -16,9 +15,6 @@ export default async function OnboardingPage() {
     redirect("/");
   }
 
-  const counties = await getCounties();
-  const geoCounties = await getGeoHierarchy(undefined, "county");
-
   return (
     <div className={styles.page}>
       <nav className={styles.topBar}>
@@ -30,10 +26,13 @@ export default async function OnboardingPage() {
       <header className={styles.header}>
         <h1 className={styles.title}>Welcome to Agrilink</h1>
         <p className={styles.subtitle}>
-          Tell us a bit about yourself so you can start participating in the marketplace.
+          Tell us a bit about yourself to set up your profile.
         </p>
       </header>
-      <SimplifiedOnboardingForm counties={counties} geoCounties={geoCounties} />
+      <SimplifiedOnboardingForm
+        defaultFullName={profile?.full_name ?? null}
+        defaultPhone={profile?.phone_number ?? null}
+      />
     </div>
   );
 }

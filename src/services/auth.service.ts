@@ -2,6 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Session, Profile } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { upsertProfileFromClerk, ensureProfileUsername } from "@/services/profile.service";
 
 export async function getSession(): Promise<Session | null> {
   const clerkSession = await auth();
@@ -17,9 +18,43 @@ export async function getSession(): Promise<Session | null> {
     .eq("clerk_user_id", clerkSession.userId)
     .maybeSingle();
 
+  let profile = (data as Profile | null) ?? null;
+
+  if (!profile && clerkUser) {
+    console.log(`[auth.service] no profile row for clerk_user_id=${clerkSession.userId} — self-healing via upsertProfileFromClerk`);
+    try {
+      profile = await upsertProfileFromClerk({
+        id: clerkUser.id,
+        first_name: clerkUser.firstName ?? null,
+        last_name: clerkUser.lastName ?? null,
+        email_addresses: (clerkUser.emailAddresses ?? []).map((e) => ({ email_address: e.emailAddress })),
+        phone_numbers: (clerkUser.phoneNumbers ?? []).map((p) => ({ phone_number: p.phoneNumber })),
+        image_url: clerkUser.imageUrl ?? null,
+      });
+    } catch (error) {
+      console.error("[auth.service] self-healing profile upsert FAILED —", error);
+    }
+  }
+
+  if (profile?.onboarding_completed && !profile.username && clerkUser) {
+    console.log(`[auth.service] onboarding complete but username missing for profile ${profile.id} — auto-generating`);
+    try {
+      const username = await ensureProfileUsername(
+        profile.id,
+        clerkSession.userId,
+        clerkUser.firstName ?? null,
+      );
+      if (username) {
+        profile = { ...profile, username };
+      }
+    } catch (error) {
+      console.error("[auth.service] username auto-generation FAILED —", error);
+    }
+  }
+
   return {
     clerkUserId: clerkSession.userId,
-    profile: (data as Profile | null) ?? null,
+    profile,
     role,
   };
 }

@@ -3,6 +3,7 @@ import {
   activityLabelSchema,
   postingActivitySchema,
   simplifiedOnboardingSchema,
+  listingContextOnboardingSchema,
   profileSettingsSchema,
   createBracketSchema,
   setBracketTokenRateSchema,
@@ -65,10 +66,9 @@ describe("simplifiedOnboardingSchema — validation", () => {
     const result = simplifiedOnboardingSchema.safeParse({
       full_name: "Jane Wanjiku",
       profile_image_url: "https://example.com/avatar.png",
-      county_id: "123e4567-e89b-12d3-a456-426614174000",
+      phone_number: "+254700000000",
       locality: "Nakuru",
       profile_description: "Small-scale maize farmer",
-      activities: ["farmer_livestock_keeper", "produce_trader"],
     });
     expect(result.success).toBe(true);
   });
@@ -93,22 +93,6 @@ describe("simplifiedOnboardingSchema — validation", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects more than 8 activities", () => {
-    const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane",
-      activities: Array(9).fill("other"),
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects invalid activity in array", () => {
-    const result = simplifiedOnboardingSchema.safeParse({
-      full_name: "Jane",
-      activities: ["invalid_activity"],
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("rejects invalid URL for profile_image_url", () => {
     const result = simplifiedOnboardingSchema.safeParse({
       full_name: "Jane",
@@ -117,10 +101,73 @@ describe("simplifiedOnboardingSchema — validation", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects invalid UUID for county_id", () => {
+  it("has no county_id, geo_entity_id, or activities fields", () => {
     const result = simplifiedOnboardingSchema.safeParse({
       full_name: "Jane",
       county_id: "not-a-uuid",
+      geo_entity_id: "not-a-uuid",
+      activities: ["invalid"],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect((result.data as Record<string, unknown>).county_id).toBeUndefined();
+      expect((result.data as Record<string, unknown>).geo_entity_id).toBeUndefined();
+      expect((result.data as Record<string, unknown>).activities).toBeUndefined();
+    }
+  });
+});
+
+describe("listingContextOnboardingSchema — validation", () => {
+  it("accepts valid commercial context", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      county_id: "123e4567-e89b-12d3-a456-426614174000",
+      activities: ["farmer_livestock_keeper"],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects missing county_id", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      activities: ["farmer_livestock_keeper"],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects missing activities", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      county_id: "123e4567-e89b-12d3-a456-426614174000",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects empty activities array", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      county_id: "123e4567-e89b-12d3-a456-426614174000",
+      activities: [],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects more than 8 activities", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      county_id: "123e4567-e89b-12d3-a456-426614174000",
+      activities: Array(9).fill("other"),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects invalid activity in array", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      county_id: "123e4567-e89b-12d3-a456-426614174000",
+      activities: ["invalid_activity"],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects invalid UUID for county_id", () => {
+    const result = listingContextOnboardingSchema.safeParse({
+      county_id: "not-a-uuid",
+      activities: ["farmer_livestock_keeper"],
     });
     expect(result.success).toBe(false);
   });

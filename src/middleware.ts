@@ -16,7 +16,7 @@ const isLegacyDashboardRoute = createRouteMatcher([
   "/dashboard/professional(.*)",
   "/dashboard/institution(.*)",
   "/dashboard/supplier(.*)",
-  "/dashboard/sell(.*)",
+
 ]);
 
 export default clerkMiddleware(async (auth, request) => {

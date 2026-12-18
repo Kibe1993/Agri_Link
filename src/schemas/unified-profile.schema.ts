@@ -25,14 +25,21 @@ export const postingActivitySchema = z.enum([
 export const simplifiedOnboardingSchema = z.object({
   full_name: z.string().min(1, "Name is required").max(200, "Name is too long"),
   profile_image_url: z.string().url("Valid image URL required").optional().nullable(),
-  county_id: z.string().uuid("Valid county required").optional().nullable(),
+  phone_number: z.string().max(20).optional().nullable(),
   locality: z.string().max(200).optional().nullable(),
-  geo_entity_id: z.string().uuid("Valid location required").optional().nullable(),
   profile_description: z.string().max(2000, "Description is too long").optional().nullable(),
-  activities: z.array(activityLabelSchema).max(8).optional(),
 });
 
 export type SimplifiedOnboardingInput = z.infer<typeof simplifiedOnboardingSchema>;
+
+export const listingContextOnboardingSchema = z.object({
+  county_id: z.string().uuid("Valid county required"),
+  geo_entity_id: z.string().uuid("Valid sub-county required").optional().nullable(),
+  locality: z.string().max(200).optional().nullable(),
+  activities: z.array(activityLabelSchema).min(1, "Select at least one activity").max(8),
+});
+
+export type ListingContextOnboardingInput = z.infer<typeof listingContextOnboardingSchema>;
 
 export const profileSettingsSchema = z.object({
   full_name: z.string().min(1).max(200).optional(),

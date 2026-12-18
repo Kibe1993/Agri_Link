@@ -25,13 +25,15 @@ describe("Scenario 1 — No account-type at registration (schema-level)", () => 
     expect(result.success).toBe(true);
   });
 
-  it("simplified onboarding activities are optional (no forced activity)", () => {
+  it("simplified onboarding has no commercial fields (county, activity)", () => {
     const result = simplifiedOnboardingSchema.safeParse({
       full_name: "Jane Wanjiku",
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.activities).toBeUndefined();
+      expect((result.data as Record<string, unknown>).activities).toBeUndefined();
+      expect((result.data as Record<string, unknown>).county_id).toBeUndefined();
+      expect((result.data as Record<string, unknown>).geo_entity_id).toBeUndefined();
     }
   });
 });

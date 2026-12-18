@@ -47,6 +47,51 @@ export async function upsertProfileFromClerk(clerkUser: ClerkUser): Promise<Prof
   return data as Profile;
 }
 
+export async function ensureProfileUsername(
+  profileId: string,
+  clerkUserId: string,
+  fullName: string | null,
+): Promise<string | null> {
+  const supabase = await getSupabaseServiceRole();
+
+  const { data: existing } = await supabase
+    .from("profile")
+    .select("username")
+    .eq("id", profileId)
+    .single();
+  if (existing?.username) return existing.username;
+
+  const baseSlug = (fullName ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const slug = baseSlug || `user-${clerkUserId.slice(-8)}`;
+
+  let candidate = slug;
+  let suffix = 2;
+  for (;;) {
+    const { data: collision } = await supabase
+      .from("profile")
+      .select("id")
+      .eq("username", candidate)
+      .neq("id", profileId)
+      .maybeSingle();
+    if (!collision) break;
+    candidate = `${slug}-${suffix}`;
+    suffix++;
+  }
+
+  const { error } = await supabase
+    .from("profile")
+    .update({ username: candidate })
+    .eq("id", profileId);
+  if (error) {
+    console.error("[profile.service] ensureProfileUsername update failed —", error);
+    return null;
+  }
+  return candidate;
+}
+
 export async function completeOnboarding(
   clerkUserId: string,
   input: OnboardingInput,
