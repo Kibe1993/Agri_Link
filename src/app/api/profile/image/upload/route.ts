@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { clerkClient } from "@clerk/nextjs/server";
 import { getSession } from "@/services/auth.service";
 import { uploadToCloudinary } from "@/lib/cloudinary-upload";
 import { ALLOWED_MIME_TYPES, SIZE_LIMITS } from "@/types/media.types";
@@ -29,6 +30,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const folder = `profile_${session.profile?.id ?? "unknown"}`;
     const result = await uploadToCloudinary(file, file.name, folder);
+
+    try {
+      const client = await clerkClient();
+      await client.users.updateUserProfileImage(session.clerkUserId, { file });
+    } catch (clerkError) {
+      console.warn("[profile/image/upload] Failed to sync Clerk avatar —", clerkError);
+    }
 
     return NextResponse.json({
       profileImageUrl: result.secure_url,

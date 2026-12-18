@@ -8,12 +8,11 @@ type IncompleteProfileBannerProps = {
 };
 
 export function IncompleteProfileBanner({ profile, username }: IncompleteProfileBannerProps) {
-  const missingOptional =
-    !profile.profile_description ||
-    !profile.profile_image_url ||
-    profile.activities.length === 0;
+  const incomplete =
+    !profile.profile_completed ||
+    !profile.first_listing_onboarding_completed;
 
-  if (!missingOptional) return null;
+  if (!incomplete) return null;
 
   return (
     <div className={styles.banner}>
