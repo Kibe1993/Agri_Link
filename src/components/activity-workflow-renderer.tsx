@@ -161,9 +161,8 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         onCategoryChange={handleCategoryChange}
         onSubmit={handleSubmit}
         submitting={submitting}
+        beforeSubmit={<ListingFilePicker files={selectedFiles} onChange={setSelectedFiles} />}
       />
-
-      <ListingFilePicker files={selectedFiles} onChange={setSelectedFiles} />
 
       {selectedCategoryId && (
         <ClassificationPreview

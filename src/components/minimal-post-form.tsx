@@ -37,6 +37,7 @@ type MinimalPostFormProps = {
   onCategoryChange: (categoryId: string | null) => void;
   onSubmit: (values: FormValues) => void;
   submitting: boolean;
+  beforeSubmit?: React.ReactNode;
 };
 
 function flattenCategories(nodes: CategoryTreeNode[], depth = 0): { id: string; label: string }[] {
@@ -52,6 +53,7 @@ export function MinimalPostForm({
   onCategoryChange,
   onSubmit,
   submitting,
+  beforeSubmit,
 }: MinimalPostFormProps) {
   const requires = (field: string) => workflow.requiredFields.includes(field);
   const allows = (field: string) =>
@@ -164,6 +166,8 @@ export function MinimalPostForm({
           <input id="locality" className={styles.input} type="text" placeholder="e.g. Nakuru, Kenya" {...register("locality")} />
         </div>
       )}
+
+      {beforeSubmit}
 
       <button type="submit" className={styles.submit} disabled={submitting}>
         {submitting ? "Creating..." : "Create post"}
