@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
+
+import { useClerk } from "@clerk/nextjs";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSettingsSchema, type ProfileSettingsInput } from "@/schemas/unified-profile.schema";
@@ -11,7 +12,8 @@ import { ActivityMultiSelect } from "@/components/activity-multi-select";
 import styles from "./profile-settings.module.css";
 
 export function ProfileSettings({ profile }: { profile: Profile }) {
-  const router = useRouter();
+
+  const { signOut } = useClerk();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitOk, setSubmitOk] = useState(false);
   const [activities, setActivities] = useState<ActivityLabel[]>([]);
@@ -98,7 +100,7 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
       if (!response.ok) {
         throw new Error(data.error ?? "Failed to delete account");
       }
-      router.push("/");
+      await signOut({ redirectUrl: "/" });
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "Account deletion failed");
       setIsDeleting(false);
@@ -129,6 +131,7 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
         <div className={styles.field}>
           <label className={styles.label} htmlFor="full_name">Full name</label>
           <input id="full_name" className={styles.input} type="text" {...register("full_name")} />
+          {errors.full_name && <span className={styles.error}>{errors.full_name.message}</span>}
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="username">Username</label>
@@ -138,18 +141,22 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
         <div className={styles.field}>
           <label className={styles.label} htmlFor="profile_description">About you</label>
           <textarea id="profile_description" className={styles.textarea} rows={4} {...register("profile_description")} />
+          {errors.profile_description && <span className={styles.error}>{errors.profile_description.message}</span>}
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="phone_number">Phone</label>
           <input id="phone_number" className={styles.input} type="tel" {...register("phone_number")} />
+          {errors.phone_number && <span className={styles.error}>{errors.phone_number.message}</span>}
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="email">Email</label>
           <input id="email" className={styles.input} type="email" {...register("email")} />
+          {errors.email && <span className={styles.error}>{errors.email.message}</span>}
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="locality">Locality</label>
           <input id="locality" className={styles.input} type="text" {...register("locality")} />
+          {errors.locality && <span className={styles.error}>{errors.locality.message}</span>}
         </div>
         <ActivityMultiSelect value={activities} onChange={setActivities} optional />
         {submitError && <div className={styles.errorBanner}>{submitError}</div>}

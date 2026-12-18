@@ -1,9 +1,9 @@
-import type { CommercialBracket } from "@/types/unified-profile.types";
+import type { CommercialBracketSummary } from "@/types/unified-profile.types";
 import styles from "./commercial-classification-badge.module.css";
 
 type CommercialClassificationBadgeProps = {
   isCommercial: boolean;
-  bracket?: CommercialBracket | null;
+  bracket?: CommercialBracketSummary | null;
   cost?: number;
   currency?: string;
 };

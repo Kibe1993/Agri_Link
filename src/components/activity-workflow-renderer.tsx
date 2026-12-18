@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Loader2 } from "lucide-react";
-import type { ActivityWorkflow } from "@/types/unified-profile.types";
+import type { ActivityWorkflow, CommercialBracketSummary } from "@/types/unified-profile.types";
 import type { CategoryTreeNode } from "@/types/category.types";
 import { MinimalPostForm, type FormValues } from "@/components/minimal-post-form";
 import { MediaUploader } from "@/components/media-uploader";
@@ -18,7 +18,7 @@ import styles from "./activity-workflow-renderer.module.css";
 
 type ClassificationPreviewData = {
   isCommercial: boolean;
-  bracket: { id: string; name: string; display_name: string } | null;
+  bracket: CommercialBracketSummary | null;
   tokenRate: number;
   currency: string;
   cost: number;
@@ -42,6 +42,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const [mediaUploading, setMediaUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ fileName: string; percent: number; status: "uploading" | "done" | "error" }[]>([]);
+  const [uploadSummary, setUploadSummary] = useState<{ success: number; failed: number } | null>(null);
 
   const handleCategoryChange = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -73,13 +74,16 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
 
       if (selectedFiles.length > 0) {
         setMediaUploading(true);
+        setUploadSummary(null);
         setUploadProgress(selectedFiles.map((f) => ({ fileName: f.file.name, percent: 0, status: "uploading" as const })));
         try {
-          await uploadListingMedia(listingId, selectedFiles, (progress) => {
+          const result = await uploadListingMedia(listingId, selectedFiles, (progress) => {
             setUploadProgress(progress.map((p) => ({ fileName: p.fileName, percent: p.percent, status: p.status })));
           });
+          setUploadSummary(result);
         } catch (uploadError) {
           console.error("[activity-workflow] Media upload failed —", uploadError);
+          setUploadSummary({ success: 0, failed: selectedFiles.length });
         }
         setMediaUploading(false);
       }
@@ -126,10 +130,21 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
             </>
           ) : (
             <>
+              {uploadSummary && uploadSummary.failed > 0 && (
+                <div className={styles.uploadErrorBanner} role="alert">
+                  {uploadSummary.failed === selectedFiles.length
+                    ? `All ${uploadSummary.failed} file(s) failed to upload. You can retry below.`
+                    : `${uploadSummary.failed} of ${selectedFiles.length} file(s) failed to upload. ${uploadSummary.success} succeeded.`}
+                </div>
+              )}
               <p className={styles.successMessage}>
-                {selectedFiles.length > 0
-                  ? "Your files have been uploaded. You can add more media below."
-                  : "Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media."}
+                {uploadSummary && uploadSummary.failed > 0
+                  ? uploadSummary.failed === selectedFiles.length
+                    ? "Your post was created, but no files were uploaded. You can try adding media below."
+                    : "Some files were uploaded. You can add more or retry failed uploads below."
+                  : selectedFiles.length > 0
+                    ? "Your files have been uploaded. You can add more media below."
+                    : "Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media."}
               </p>
               <MediaUploader entityType="listing" entityId={createdListingId} />
               <div className={styles.successActions}>
@@ -161,7 +176,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         onCategoryChange={handleCategoryChange}
         onSubmit={handleSubmit}
         submitting={submitting}
-        beforeSubmit={<ListingFilePicker files={selectedFiles} onChange={setSelectedFiles} />}
+        beforeSubmit={<ListingFilePicker files={selectedFiles} onChange={setSelectedFiles} disabled={submitting || mediaUploading} />}
       />
 
       {selectedCategoryId && (
@@ -177,7 +192,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
           <div className={styles.badgeRow}>
             <CommercialClassificationBadge
               isCommercial={classification.isCommercial}
-              bracket={classification.bracket as never}
+              bracket={classification.bracket}
               cost={classification.cost}
               currency={classification.currency}
             />

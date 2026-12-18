@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/axios-client";
 import { CommercialClassificationBadge } from "@/components/commercial-classification-badge";
-import type { PostingActivity } from "@/types/unified-profile.types";
+import type { PostingActivity, CommercialBracketSummary } from "@/types/unified-profile.types";
 import styles from "./classification-preview.module.css";
 
 type PreviewResponse = {
   isCommercial: boolean;
-  bracket: { id: string; name: string; display_name: string } | null;
+  bracket: CommercialBracketSummary | null;
   tokenRate: number;
   currency: string;
   cost: number;
@@ -80,7 +80,7 @@ export function ClassificationPreview({ activity, categoryId, onClassified }: Cl
     <div className={styles.container}>
       <CommercialClassificationBadge
         isCommercial={data.isCommercial}
-        bracket={data.bracket as never}
+        bracket={data.bracket}
         cost={data.cost}
         currency={data.currency}
       />

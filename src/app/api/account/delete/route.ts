@@ -25,7 +25,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Confirmation required. Send { confirm: \"DELETE\" } to proceed." }, { status: 400 });
   }
 
-  const result = await deleteAccount(session.profile.id, session.clerkUserId);
+  let result;
+  try {
+    result = await deleteAccount(session.profile.id, session.clerkUserId);
+  } catch (error) {
+    console.error("[account-delete] Unexpected error —", error);
+    return NextResponse.json({ error: "Account deletion failed due to an unexpected error." }, { status: 500 });
+  }
 
   if (!result.success) {
     return NextResponse.json({ error: result.error }, { status: 409 });

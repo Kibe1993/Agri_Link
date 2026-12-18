@@ -15,5 +15,6 @@
 .uploadPercent { font-size: var(--text-small); font-weight: 600; color: var(--color-primary); }
 .uploadDoneIcon { width: 18px; height: 18px; color: var(--color-success-text); }
 .uploadErrorText { font-size: var(--text-small); color: var(--color-error); font-weight: 600; }
+.uploadErrorBanner { padding: var(--space-3) var(--space-4); background: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-md); font-size: var(--text-body-sm); max-width: 480px; }
 .spinner { width: 24px; height: 24px; color: var(--color-primary); animation: spin 1s linear infinite; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

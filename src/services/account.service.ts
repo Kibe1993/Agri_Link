@@ -15,10 +15,17 @@ export type DeleteAccountResult = {
 export async function deleteAccount(profileId: string, clerkUserId: string): Promise<DeleteAccountResult> {
   const supabase = await getSupabaseServiceRole();
 
-  const { count: paymentCount } = await supabase
+  const { count: paymentCount, error: paymentError } = await supabase
     .from("payment")
     .select("id", { count: "exact", head: true })
     .eq("profile_id", profileId);
+
+  if (paymentError) {
+    return {
+      success: false,
+      error: `Failed to verify payment records: ${paymentError.message}. Account deletion aborted for safety.`,
+    };
+  }
 
   if (paymentCount && paymentCount > 0) {
     return {
@@ -72,6 +79,11 @@ export async function deleteAccount(profileId: string, clerkUserId: string): Pro
     clerkDeleted = true;
   } catch (error) {
     console.error("[account.service] Clerk user deletion failed —", error);
+    return {
+      success: false,
+      error: "Failed to delete Clerk user account. Your profile data has been removed, but the auth account still exists. Please contact support to complete account deletion.",
+      details: { cloudinaryDeleted, clerkDeleted: false, supabaseDeleted },
+    };
   }
 
   return {

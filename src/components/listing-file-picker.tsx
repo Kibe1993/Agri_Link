@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload, X, FileText, Film, ImageIcon } from "lucide-react";
 import { ALLOWED_MIME_TYPES, SIZE_LIMITS, COUNT_LIMITS } from "@/types/media.types";
 import styles from "./listing-file-picker.module.css";
@@ -14,6 +14,7 @@ export type SelectedFile = {
 type ListingFilePickerProps = {
   files: SelectedFile[];
   onChange: (files: SelectedFile[]) => void;
+  disabled?: boolean;
 };
 
 function classifyFile(file: File): "image" | "video" | "document" | null {
@@ -23,9 +24,21 @@ function classifyFile(file: File): "image" | "video" | "document" | null {
   return null;
 }
 
-export function ListingFilePicker({ files, onChange }: ListingFilePickerProps) {
+export function ListingFilePicker({ files, onChange, disabled = false }: ListingFilePickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const filesRef = useRef(files);
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  useEffect(() => {
+    return () => {
+      for (const f of filesRef.current) {
+        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+      }
+    };
+  }, []);
 
   const imageCount = files.filter((f) => f.mediaType === "image").length;
   const videoCount = files.filter((f) => f.mediaType === "video").length;
@@ -80,9 +93,11 @@ export function ListingFilePicker({ files, onChange }: ListingFilePickerProps) {
         type="button"
         className={styles.dropzone}
         onClick={() => inputRef.current?.click()}
+        disabled={disabled}
+        aria-disabled={disabled}
       >
         <Upload className={styles.uploadIcon} aria-hidden="true" />
-        <span className={styles.dropzoneText}>Click to select files</span>
+        <span className={styles.dropzoneText}>{disabled ? "Upload in progress..." : "Click to select files"}</span>
         <span className={styles.dropzoneHint}>or drag and drop</span>
       </button>
       <input
@@ -91,6 +106,7 @@ export function ListingFilePicker({ files, onChange }: ListingFilePickerProps) {
         multiple
         accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.pdf,.doc,.docx,.xlsx"
         onChange={handleFileSelect}
+        disabled={disabled}
         className={styles.hiddenInput}
       />
 

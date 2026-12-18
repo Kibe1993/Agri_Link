@@ -93,7 +93,10 @@ export function MinimalPostForm({
             id="category_id"
             className={styles.select}
             defaultValue=""
-            onChange={(e) => onCategoryChange(e.target.value || null)}
+            {...register("category_id", {
+              setValueAs: (value) => (value === "" ? null : value),
+              onChange: (event) => onCategoryChange(event.target.value || null),
+            })}
           >
             <option value="">Select a category</option>
             {flatCategories.map((cat) => (

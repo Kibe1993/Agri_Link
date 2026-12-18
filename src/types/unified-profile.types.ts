@@ -40,6 +40,8 @@ export type CommercialBracket = {
   updated_by: string | null;
 };
 
+export type CommercialBracketSummary = Pick<CommercialBracket, "id" | "name" | "display_name">;
+
 export type BracketTokenRate = {
   id: string;
   bracket_id: string;
