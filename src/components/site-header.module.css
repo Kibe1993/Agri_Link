@@ -116,6 +116,30 @@
   height: 20px;
 }
 
+.profileIconLink {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.profileIconLink:hover {
+  background-color: var(--color-sage);
+  text-decoration: none;
+}
+
+.profileAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+}
+
 .menuButton {
   display: inline-flex;
   align-items: center;
@@ -183,6 +207,9 @@
     align-items: center;
   }
   .iconLink {
+    display: inline-flex;
+  }
+  .profileIconLink {
     display: inline-flex;
   }
   .menuButton {

@@ -16,7 +16,7 @@ export async function getProfileOverview(
   const [profileResult, activitiesResult, listingCountsResult] = await Promise.all([
     supabase
       .from("profile")
-      .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, is_active, onboarding_completed, profile_completed, first_listing_onboarding_completed, created_at")
+      .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, phone_number, email, account_type, is_active, onboarding_completed, profile_completed, first_listing_onboarding_completed, created_at")
       .eq("id", profileId)
       .maybeSingle(),
     supabase

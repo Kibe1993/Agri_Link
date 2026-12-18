@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { Menu, Leaf, User, Shield, Plus } from "lucide-react";
 import { useAuth, useUser, UserButton } from "@clerk/nextjs";
@@ -76,10 +77,20 @@ export function SiteHeader() {
                 )}
                 <Link
                   href="/profile"
-                  className={styles.iconLink}
+                  className={styles.profileIconLink}
                   aria-label="Profile"
                 >
-                  <User className={styles.iconLinkIcon} aria-hidden="true" />
+                  {user?.imageUrl ? (
+                    <Image
+                      className={styles.profileAvatar}
+                      src={user.imageUrl}
+                      alt={user.fullName ?? "Profile"}
+                      width={32}
+                      height={32}
+                    />
+                  ) : (
+                    <User className={styles.iconLinkIcon} aria-hidden="true" />
+                  )}
                 </Link>
                 <UserButton />
               </>

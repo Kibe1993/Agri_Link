@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Plus, Coins, Receipt } from "lucide-react";
+import { Plus, Coins, Receipt, User, Phone, Mail, Tag } from "lucide-react";
 import type { ProfileOverview as ProfileOverviewType } from "@/types/unified-profile.types";
 import { IncompleteProfileBanner } from "@/components/profile/incomplete-profile-banner";
 import styles from "./profile-overview.module.css";
@@ -16,13 +16,19 @@ export function ProfileOverview({ profile, username }: ProfileOverviewProps) {
   const subscription = profile.subscriptionStatus;
   const paymentStats = profile.paymentStats;
 
+  const hasContactInfo = profile.phone_number || profile.email || profile.account_type;
+
   return (
     <div className={styles.container}>
       <IncompleteProfileBanner profile={profile} username={username} />
 
       <header className={styles.header}>
-        {profile.profile_image_url && (
+        {profile.profile_image_url ? (
           <Image className={styles.avatar} src={profile.profile_image_url} alt={profile.full_name ?? "Profile"} width={80} height={80} />
+        ) : (
+          <div className={styles.avatarFallback} aria-hidden="true">
+            <User className={styles.avatarFallbackIcon} />
+          </div>
         )}
         <div className={styles.headerInfo}>
           <h1 className={styles.name}>{profile.full_name ?? "Anonymous"}</h1>
@@ -30,6 +36,35 @@ export function ProfileOverview({ profile, username }: ProfileOverviewProps) {
           {profile.profile_description && <p className={styles.description}>{profile.profile_description}</p>}
         </div>
       </header>
+
+      {hasContactInfo && (
+        <section className={styles.contactInfo}>
+          <h2 className={styles.sectionTitle}>Contact information</h2>
+          <dl className={styles.contactList}>
+            {profile.phone_number && (
+              <div className={styles.contactItem}>
+                <Phone className={styles.contactIcon} aria-hidden="true" />
+                <dt>Phone</dt>
+                <dd>{profile.phone_number}</dd>
+              </div>
+            )}
+            {profile.email && (
+              <div className={styles.contactItem}>
+                <Mail className={styles.contactIcon} aria-hidden="true" />
+                <dt>Email</dt>
+                <dd>{profile.email}</dd>
+              </div>
+            )}
+            {profile.account_type && (
+              <div className={styles.contactItem}>
+                <Tag className={styles.contactIcon} aria-hidden="true" />
+                <dt>Account type</dt>
+                <dd>{profile.account_type}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )}
 
       <section className={styles.stats}>
         <div className={styles.statCard}>

@@ -126,6 +126,9 @@ export type ProfileOverview = {
   profile_description: string | null;
   locality: string | null;
   county_id: string | null;
+  phone_number: string | null;
+  email: string | null;
+  account_type: string | null;
   is_active: boolean;
   onboarding_completed: boolean;
   profile_completed: boolean;

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { clerkClient } from "@clerk/nextjs/server";
 import { getSession } from "@/services/auth.service";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { uploadToCloudinary } from "@/lib/cloudinary-upload";
 import { ALLOWED_MIME_TYPES, SIZE_LIMITS } from "@/types/media.types";
 
@@ -30,6 +31,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const folder = `profile_${session.profile?.id ?? "unknown"}`;
     const result = await uploadToCloudinary(file, file.name, folder);
+
+    if (session.profile?.id) {
+      const supabase = await getSupabaseServiceRole();
+      const { error: dbError } = await supabase
+        .from("profile")
+        .update({ profile_image_url: result.secure_url })
+        .eq("id", session.profile.id);
+      if (dbError) {
+        console.error("[profile/image/upload] Failed to save image URL to profile —", dbError);
+      }
+    }
 
     try {
       const client = await clerkClient();
