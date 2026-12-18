@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getListingBySlug, getRecentInCategory } from "@/services/search.service";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import { ProfileSummary } from "@/components/ui/profile-summary";
@@ -27,13 +27,17 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   let phoneNumber: string | null = null;
   if (isLoggedIn && listing.seller) {
-    const supabase = await getSupabaseServiceRole();
-    const { data: sellerProfile } = await supabase
-      .from("profile")
-      .select("phone_number")
-      .eq("id", listing.seller.id)
-      .maybeSingle();
-    phoneNumber = (sellerProfile as { phone_number: string | null } | null)?.phone_number ?? null;
+    try {
+      const supabase = await getSupabaseAuthenticated();
+      const { data: sellerProfile } = await supabase
+        .from("profile")
+        .select("phone_number")
+        .eq("id", listing.seller.id)
+        .maybeSingle();
+      phoneNumber = (sellerProfile as { phone_number: string | null } | null)?.phone_number ?? null;
+    } catch {
+      // Token unavailable — phone stays null
+    }
   }
 
   const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);

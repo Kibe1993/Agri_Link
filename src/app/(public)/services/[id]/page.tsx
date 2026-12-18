@@ -2,14 +2,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, MapPin, Tag } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabasePublic } from "@/lib/supabase/public";
 import { ServiceEnquiryForm } from "@/components/service-enquiry-form";
 import { MediaGallery } from "@/components/media-gallery";
 import styles from "./page.module.css";
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await getSupabaseServiceRole();
+  const supabase = await getSupabasePublic();
 
   const { data: offering } = await supabase
     .from("service_offering")
@@ -62,7 +62,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
 
   const { data: business } = service.provider
     ? await supabase
-        .from("business_profile")
+        .from("business_profile_public")
         .select("verification_status")
         .eq("profile_id", service.provider.id)
         .maybeSingle()

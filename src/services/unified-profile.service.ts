@@ -1,4 +1,4 @@
-import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import type { ProfileOverview, ProfilePublic, ActivityLabel } from "@/types/unified-profile.types";
 import type { Session } from "@/types/auth.types";
@@ -11,7 +11,7 @@ export async function getProfileOverview(
 ): Promise<ProfileOverview> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
 
-  const supabase = isOwner ? await getSupabaseServiceRole() : await getSupabasePublic();
+  const supabase = isOwner ? await getSupabaseAuthenticated() : await getSupabasePublic();
 
   const [profileResult, activitiesResult, listingCountsResult] = await Promise.all([
     supabase

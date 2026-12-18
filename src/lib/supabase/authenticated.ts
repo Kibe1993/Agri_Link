@@ -1,25 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
-import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 
 /**
- * Authenticated SSR Supabase client.
+ * Authenticated SSR Supabase client using Clerk Third-Party Auth.
  *
- * Obtains a Clerk-issued JWT via `auth().getToken({ template: "supabase" })` and
- * injects it as the Supabase Authorization header. Supabase's PostgREST then
- * evaluates `auth.jwt()` to this token, so RLS policies using
- * `auth.jwt() ->> 'sub'` resolve to the Clerk user ID.
+ * Obtains a Clerk-issued JWT and injects it as the Supabase Authorization
+ * header. Supabase's PostgREST then evaluates `auth.jwt()` to this token,
+ * so RLS policies using `auth.jwt() ->> 'sub'` resolve to the Clerk user ID.
  *
- * If the Clerk JWT template is not configured, falls back to the service role
- * client (bypasses RLS) so the app remains functional. A console warning is
- * emitted to prompt configuration. This is safe because all callers are
- * server-side and verify ownership via session checks before querying.
+ * Token resolution order:
+ *   1. `getToken({ template: "supabase" })` — custom JWT template if configured
+ *      in Clerk Dashboard (adds `role: "authenticated"` claim explicitly).
+ *   2. `getToken()` — default Clerk session JWT. Works with Supabase Third-Party
+ *      Auth enabled, which maps the Clerk `sub` to the authenticated role.
+ *
+ * Both tokens have `sub` = Clerk user ID, matching the `clerk_user_id` column
+ * used in RLS policies (migration 15).
  *
  * Use for user-scoped reads/writes (own profile, own listings, favorites,
  * notifications, buyer requests, payment initiation) where RLS requires the
- * `authenticated` role with `current_profile_id()` matching.
+ * `authenticated` role.
  */
 export async function getSupabaseAuthenticated(): Promise<SupabaseClient<Database, "public">> {
   const cookieStore = await cookies();
@@ -30,30 +33,38 @@ export async function getSupabaseAuthenticated(): Promise<SupabaseClient<Databas
   }
 
   const clerkSession = await auth();
+  if (!clerkSession?.userId) {
+    throw new Error("User not authenticated — no Clerk session");
+  }
+
   const templateName = process.env.CLERK_JWT_TEMPLATE_NAME ?? "supabase";
+
   let token: string | null = null;
+
   try {
     token = await clerkSession.getToken({ template: templateName });
   } catch {
-    // JWT template may not be configured yet in Clerk dashboard.
+    // JWT template not configured — try default Clerk session token below.
   }
 
   if (!token) {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (serviceKey) {
-      console.warn(
-        "[supabase] Clerk JWT template not configured — falling back to service role client. " +
-          "Configure the 'supabase' JWT template in Clerk Dashboard to enable RLS enforcement.",
-      );
-      return createServiceClient<Database, "public">(url, serviceKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      }) as SupabaseClient<Database, "public">;
+    try {
+      token = await clerkSession.getToken();
+    } catch {
+      // Default token also unavailable — will throw below.
     }
+  }
+
+  if (!token) {
+    throw new Error(
+      "Failed to obtain Clerk session token for Supabase authentication. " +
+        "Ensure Clerk Third-Party Auth is enabled in Supabase and the user is signed in.",
+    );
   }
 
   return createServerClient<Database>(url, anonKey, {
     global: {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: { Authorization: `Bearer ${token}` },
     },
     cookies: {
       getAll() {

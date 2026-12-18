@@ -2,35 +2,59 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, MapPin, Calendar } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSellerListings } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
 import { SellerContact } from "@/components/seller-contact";
 import type { ListingSummary } from "@/types/search.types";
-import type { Profile } from "@/types/auth.types";
 import styles from "./page.module.css";
+
+type SellerPublic = {
+  id: string;
+  full_name: string | null;
+  profile_image_url: string | null;
+  county_id: string | null;
+  locality: string | null;
+  account_type: string | null;
+  is_active: boolean;
+  created_at: string;
+};
 
 export default async function SellerProfilePage({ params }: { params: Promise<{ profileId: string }> }) {
   const { profileId } = await params;
-  const supabase = await getSupabaseServiceRole();
+  const supabase = await getSupabasePublic();
 
   const { data: seller } = await supabase
-    .from("profile")
-    .select("*")
+    .from("profile_public")
+    .select("id, full_name, profile_image_url, county_id, locality, account_type, is_active, created_at")
     .eq("id", profileId)
-    .eq("is_active", true)
     .maybeSingle();
 
   if (!seller) notFound();
-  const profile = seller as Profile;
+  const profile = seller as SellerPublic;
 
   const session = await auth();
   const isLoggedIn = Boolean(session?.userId);
-  const phoneNumber = isLoggedIn ? profile.phone_number : null;
+
+  let phoneNumber: string | null = null;
+  if (isLoggedIn) {
+    try {
+      const authClient = await getSupabaseAuthenticated();
+      const { data: fullProfile } = await authClient
+        .from("profile")
+        .select("phone_number")
+        .eq("id", profileId)
+        .maybeSingle();
+      phoneNumber = (fullProfile as { phone_number: string | null } | null)?.phone_number ?? null;
+    } catch {
+      // Token unavailable — phone stays null
+    }
+  }
 
   const { data: business } = await supabase
-    .from("business_profile")
-    .select("*")
+    .from("business_profile_public")
+    .select("verification_status")
     .eq("profile_id", profileId)
     .maybeSingle();
 
