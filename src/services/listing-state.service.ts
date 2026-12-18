@@ -65,7 +65,10 @@ export async function transitionListingState(
 
   if (!listing) throw new Error("Listing not found");
 
-  if ((listing as { seller_profile_id: string }).seller_profile_id !== session.profile.id && session.role === null) {
+  const isOwner = (listing as { seller_profile_id: string }).seller_profile_id === session.profile.id;
+  const isAdmin = session.role === "admin";
+
+  if (!isOwner && !isAdmin) {
     throw new AuthorizationError("You do not own this listing", 403);
   }
 

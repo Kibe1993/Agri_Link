@@ -1,5 +1,5 @@
 import type { Session } from "@/types/auth.types";
-import { NotFoundError } from "@/types/auth.types";
+import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import type {
   EntityRef,
   FileMetadata,
@@ -218,6 +218,7 @@ export async function confirmMediaUpload(
 }
 
 export async function deleteMedia(session: Session, mediaId: string): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const supabase = await getSupabaseAuthenticated();
   const { data, error } = await supabase
     .from("entity_media")
@@ -251,6 +252,7 @@ export async function deleteMedia(session: Session, mediaId: string): Promise<vo
     await serviceRole.rpc("promote_next_entity_primary", {
       p_entity_type: row.entity_type,
       p_entity_id: row.entity_id,
+      p_actor_profile_id: session.profile.id,
     });
   }
 
@@ -258,6 +260,7 @@ export async function deleteMedia(session: Session, mediaId: string): Promise<vo
 }
 
 export async function setPrimaryMedia(session: Session, mediaId: string): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const supabase = await getSupabaseAuthenticated();
   const { data, error } = await supabase
     .from("entity_media")
@@ -282,6 +285,7 @@ export async function setPrimaryMedia(session: Session, mediaId: string): Promis
     p_entity_type: row.entity_type,
     p_entity_id: row.entity_id,
     p_media_id: mediaId,
+    p_actor_profile_id: session.profile.id,
   });
 }
 
@@ -290,12 +294,14 @@ export async function reorderMedia(
   entity: EntityRef,
   orderedMediaIds: string[],
 ): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
   await verifyEntityOwnership(session, entity);
   const serviceRole = await getSupabaseServiceRole();
   await serviceRole.rpc("reorder_entity_media", {
     p_entity_type: entity.entityType,
     p_entity_id: entity.entityId,
     p_ordered_ids: orderedMediaIds,
+    p_actor_profile_id: session.profile.id,
   });
 }
 

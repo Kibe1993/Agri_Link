@@ -1186,3 +1186,53 @@ Migration 127 failed at `GRANT EXECUTE` with `SQLSTATE 42P01` (relation does not
 
 **Status: COMPLETE — all 10 migrations live in production.**
 
+---
+
+## Production Remediation — Workstream A: DB Security Hardening (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.1–5.23)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md`
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-A-000 through T-A-010)
+
+### Findings verified (T-A-000)
+
+All 18 audit findings confirmed against actual code:
+- Migration 123: `transition_listing_state_5d` has NO GRANT/REVOKE (defaults to PUBLIC EXECUTE)
+- Migration 128: entity media RPCs granted to `authenticated`, no ownership check, `search_path = public` (missing pg_catalog)
+- `listing-state.service.ts:68`: `session.role === null` — any non-null role bypasses ownership
+- Migrations 19, 20: `fulfil_payment`, `consume_credit_atomic` lack `set search_path`
+- Migrations 56, 52, 61, 62, 66: INSERT/UPDATE policies with `with check (true)` and no `to` clause
+- Migrations 7, 126: public SELECT `using (true)` on `listing_image`, `entity_media`
+- Migrations 8, 7, 18: `on delete cascade` on `payment.profile_id`, `listing_status_history.listing_id`, `callback_event.payment_id`
+- Migrations 115–117, 54, 51: `updated_at` columns without triggers
+- Migration 18: `payment_provider` is unconstrained `text`
+
+### Migrations created (131–138)
+
+| Migration | Finding | Change |
+|-----------|---------|--------|
+| 131 | SEC-001 | Revoke EXECUTE on `transition_listing_state_5d` from PUBLIC/anon/authenticated |
+| 132 | SEC-002 | Recreate entity media RPCs with `p_actor_profile_id` + inline ownership verification + safe `search_path` |
+| 133 | SEC-003–006, H-03 | Restrict backend table RLS to `service_role` (5 tables) |
+| 134 | SEC-009–012 | Media visibility follows parent entity publication state + owner-read policies |
+| 135 | H-04, H-05 | Add `set search_path = public, pg_catalog` to `fulfil_payment` and `consume_credit_atomic` |
+| 136 | H-06, M-10, M-11 | FK on-delete: `payment.profile_id` → RESTRICT, `callback_event.payment_id` → RESTRICT, `listing_status_history.listing_id` → SET NULL |
+| 137 | M-12–M-16 | `updated_at` triggers on 5 tables |
+| 138 | M-17 | `payment_provider_enum` with `'mpesa_daraja'` |
+
+### Service-layer changes
+
+- `src/services/listing-state.service.ts:68` — Changed authorization from `session.role === null` to explicit `isOwner || isAdmin` check (SEC-007)
+- `src/services/media.service.ts` — Added `p_actor_profile_id: session.profile.id` to all 3 entity media RPC calls + null guards (SEC-002)
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 6 pre-existing warnings)
+- `npm run build` ✅ (success)
+
+### Deployment instructions
+
+Migrations 131–138 must be applied to production via `npx supabase db push --remote`. Migration 136 (FK constraint changes) requires AccessExclusive lock — apply during low-traffic. Migration 138 (enum alter) rewrites payment table — sub-second on current volume.
+
