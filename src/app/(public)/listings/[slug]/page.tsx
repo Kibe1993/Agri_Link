@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getListingBySlug, getRecentInCategory } from "@/services/search.service";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import { ProfileSummary } from "@/components/ui/profile-summary";
@@ -27,7 +27,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   let phoneNumber: string | null = null;
   if (isLoggedIn && listing.seller) {
-    const supabase = await getSupabasePublic();
+    const supabase = await getSupabaseServiceRole();
     const { data: sellerProfile } = await supabase
       .from("profile")
       .select("phone_number")

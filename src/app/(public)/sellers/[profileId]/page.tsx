@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { ShieldCheck, MapPin, Calendar } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSellerListings } from "@/services/search.service";
 import { ListingCard } from "@/components/listing-card";
 import { SellerContact } from "@/components/seller-contact";
@@ -12,7 +12,7 @@ import styles from "./page.module.css";
 
 export default async function SellerProfilePage({ params }: { params: Promise<{ profileId: string }> }) {
   const { profileId } = await params;
-  const supabase = await getSupabasePublic();
+  const supabase = await getSupabaseServiceRole();
 
   const { data: seller } = await supabase
     .from("profile")

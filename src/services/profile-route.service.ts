@@ -1,4 +1,5 @@
-import { getSupabasePublic } from "@/lib/supabase/public";
+
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getPublicProfile } from "@/services/unified-profile.service";
 import type { ProfileRouteResult } from "@/types/unified-profile.types";
 import type { Session } from "@/types/auth.types";
@@ -23,7 +24,7 @@ export async function resolveProfileRoute(
 export async function checkUsernameAvailability(
   username: string,
 ): Promise<{ available: boolean; suggestions: string[] }> {
-  const supabase = await getSupabasePublic();
+  const supabase = await getSupabaseServiceRole();
 
   const { data } = await supabase
     .from("profile")

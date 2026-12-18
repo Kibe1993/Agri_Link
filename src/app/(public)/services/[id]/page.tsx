@@ -2,14 +2,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, MapPin, Tag } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { ServiceEnquiryForm } from "@/components/service-enquiry-form";
 import { MediaGallery } from "@/components/media-gallery";
 import styles from "./page.module.css";
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await getSupabasePublic();
+  const supabase = await getSupabaseServiceRole();
 
   const { data: offering } = await supabase
     .from("service_offering")
