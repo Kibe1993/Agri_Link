@@ -102,6 +102,17 @@ export async function fulfillBuyerRequest(session: Session, id: string): Promise
   return updateStatus(session, id, "fulfilled");
 }
 
+export async function extendBuyerRequestExpiry(requestId: string, newExpiresAt: string): Promise<void> {
+  const serviceRole = await getSupabaseServiceRole();
+  const { error } = await serviceRole
+    .from("buyer_request")
+    .update({ status: "active", expires_at: newExpiresAt })
+    .eq("id", requestId);
+  if (error) {
+    throw new Error(`Failed to extend buyer request expiry: ${error.message}`);
+  }
+}
+
 export async function renewBuyerRequest(session: Session, id: string): Promise<BuyerRequest> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const supabase = await getSupabaseAuthenticated();

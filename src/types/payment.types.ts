@@ -32,6 +32,7 @@ export type InitiatePaymentInput = {
   featured_listing_id?: string;
   business_package?: "starter" | "growth" | "premium";
   renewal_listing_id?: string;
+  buyer_request_id?: string;
 };
 
 export type InitiatePaymentResult = {

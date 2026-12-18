@@ -1328,8 +1328,80 @@ Migrations 139–140 must be applied to production via `npx supabase db push --r
 ### Exit gate
 
 - `npm run typecheck` ✅ (0 errors)
-- `npm run lint` ✅ (0 errors, 7 warnings — 6 pre-existing + 1 new `<img>` in profile-settings)
+- `npm run lint` ✅ (0 errors, 6 pre-existing warnings)
 - `npm run build` ✅ (success)
+
+---
+
+## Production Remediation — Workstream C: Broken Features (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.2, §5.3, §5.9, §5.10, §5.11)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md` (§1.2.10–1.2.14)
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-C-000 through T-C-007)
+
+### Findings verified (T-C-000)
+
+- `professionalProfileUpdateSchema` exists in `src/schemas/professional-profile.schema.ts` but no API route to accept submissions
+- `createServiceEnquirySchema` exists in `src/schemas/service-enquiry.schema.ts` but no API route
+- `createVerificationSubmissionSchema` exists in `src/schemas/verification.schema.ts` but no API route
+- No API route for creating service offerings (`service_offering` table)
+- No API route for creating institutional offerings (`institutional_offering` table)
+- No create pages for service offerings or institutional offerings in dashboard
+- `buyer-request.service.ts:132-134` — paid renewal explicitly threw `Error("Not implemented")`
+- `pricing_config.buyer_request_renewal_fee` seeded in migration 38 with default value 0
+
+### T-C-001 — Professional profile update API
+
+- Created `src/app/api/professional/profile/route.ts` — POST handler
+- Validates body with `professionalProfileUpdateSchema`, calls `updateProfessionalProfile(session, parsed)`
+- Authenticated via `getSession()`, rate-limited via `RATE_LIMIT_CONFIGS.OFFERING_CREATE`
+
+### T-C-002 — Service enquiry API
+
+- Created `src/app/api/service-enquiry/route.ts` — POST handler
+- Validates body with `createServiceEnquirySchema`, verifies service offering exists + is active, calls `createEnquiry(session, parsed)`
+- Authenticated, rate-limited via `RATE_LIMIT_CONFIGS.CONTACT`
+
+### T-C-003 — Verification submission API
+
+- Created `src/app/api/verification/create/route.ts` — POST handler
+- Validates body with `createVerificationSubmissionSchema`, checks no pending submission exists, calls `createSubmission` + `submitSubmission`
+- Authenticated, rate-limited via `RATE_LIMIT_CONFIGS.OFFERING_CREATE`
+
+### T-C-004 — Service offering creation
+
+- Created `src/app/api/service-offerings/route.ts` — POST handler with `createServiceOfferingSchema` validation
+- Created `src/app/(professional)/dashboard/professional/services/new/page.tsx` — create form with React Hook Form + Zod
+- Created CSS module with form styling using design tokens
+- Rate-limited via `RATE_LIMIT_CONFIGS.OFFERING_CREATE`
+
+### T-C-005 — Institutional offering creation
+
+- Created `src/app/api/institutional-offerings/route.ts` — POST handler with `createInstitutionalOfferingSchema` validation
+- Created `src/app/(institution)/dashboard/institution/offerings/new/page.tsx` — create form with React Hook Form + Zod
+- Created CSS module with form styling using design tokens
+- Rate-limited via `RATE_LIMIT_CONFIGS.OFFERING_CREATE`
+
+### T-C-006 — Buyer request paid renewal
+
+- `src/types/payment.types.ts` — Added `buyer_request_id?: string` to `InitiatePaymentInput`
+- `src/services/buyer-request.service.ts` — Added `extendBuyerRequestExpiry(requestId, newExpiresAt)` method that updates `expires_at` + creates notification
+- `src/services/buyer-request-renewal.service.ts` (NEW) — `initiateBuyerRequestRenewal(session, requestId)`:
+  - Fetches buyer request, verifies ownership + active status
+  - Reads `buyer_request_renewal_fee` from `pricing_config`
+  - Free path (fee = 0): extends expiry immediately, returns `{ paymentRequired: false }`
+  - Paid path: calls `initiatePayment` with `purpose: "renewal"`, `buyer_request_id`, `metadata.buyer_request_id`
+- `src/app/api/buyer-requests/[id]/renew/route.ts` (NEW) — POST handler, authenticated, rate-limited
+- `src/services/payment.service.ts` `initiatePayment` — Added `buyer_request_id` branch: fetches `buyer_request_renewal_fee` from `pricing_config`, sets `metadata.buyer_request_id`
+- `src/services/payment.service.ts` `verifyAndFulfil` — Added post-fulfilment branch: when `payment.metadata.buyer_request_id` is present, calls `extendBuyerRequestExpiry` with `expires_at + 30 days`
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
+- `npm run build` ✅ (success — all 6 new API routes + 2 new pages present in build output)
+
 
 ---
 

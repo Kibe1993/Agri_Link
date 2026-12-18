@@ -120,6 +120,17 @@ export async function initiatePayment(
     desc = "Listing renewal";
 
     await getListingById(session, input.renewal_listing_id);
+  } else if (input.buyer_request_id) {
+    purpose = "renewal";
+    const pricing = await getPricingConfig();
+    const renewalFee = pricing.get("buyer_request_renewal_fee");
+    if (renewalFee === undefined) {
+      throw new NotFoundError("buyer_request_renewal_fee not configured in pricing_config");
+    }
+    amount = renewalFee;
+    metadata = { buyer_request_id: input.buyer_request_id };
+    accountRef = input.buyer_request_id.slice(0, 12);
+    desc = "Buyer request renewal";
   } else {
     throw new AuthorizationError("Invalid payment request", 422);
   }
@@ -259,6 +270,22 @@ async function verifyAndFulfil(
   const { error: rpcError } = await supabase.rpc("fulfil_payment", { p_payment_id: payment.id });
   if (rpcError) {
     console.error("payment.fulfilment.failed", { paymentId: payment.id, error: rpcError.message });
+  }
+
+  if (payment.payment_purpose === "renewal" && payment.metadata?.buyer_request_id) {
+    const buyerRequestId = payment.metadata.buyer_request_id as string;
+    const newExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: renewalError } = await supabase
+      .from("buyer_request")
+      .update({ status: "active", expires_at: newExpiry })
+      .eq("id", buyerRequestId);
+    if (renewalError) {
+      console.error("payment.fulfilment.buyer_request_renewal_failed", {
+        paymentId: payment.id,
+        buyerRequestId,
+        error: renewalError.message,
+      });
+    }
   }
 }
 
