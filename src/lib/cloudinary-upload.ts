@@ -63,3 +63,25 @@ export async function uploadToCloudinary(
     bytes: result.bytes,
   };
 }
+export async function deleteFromCloudinary(publicId: string): Promise<boolean> {
+  ensureConfigured();
+  try {
+    const result = await cloudinary.uploader.destroy(publicId);
+    return result.result === "ok";
+  } catch (error) {
+    console.error("[cloudinary] Failed to delete asset —", error);
+    return false;
+  }
+}
+
+export async function deleteCloudinaryFolder(folderPrefix: string): Promise<number> {
+  ensureConfigured();
+  try {
+    const result = await cloudinary.api.delete_resources_by_prefix(folderPrefix);
+    const deletedCount = Object.keys(result.deleted ?? {}).length;
+    return deletedCount;
+  } catch (error) {
+    console.error("[cloudinary] Failed to delete folder —", error);
+    return 0;
+  }
+}

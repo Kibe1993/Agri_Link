@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSettingsSchema, type ProfileSettingsInput } from "@/schemas/unified-profile.schema";
@@ -10,6 +11,7 @@ import { ActivityMultiSelect } from "@/components/activity-multi-select";
 import styles from "./profile-settings.module.css";
 
 export function ProfileSettings({ profile }: { profile: Profile }) {
+  const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitOk, setSubmitOk] = useState(false);
   const [activities, setActivities] = useState<ActivityLabel[]>([]);
@@ -17,6 +19,9 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ProfileSettingsInput>({
     resolver: zodResolver(profileSettingsSchema),
@@ -80,6 +85,27 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
     }
   }
 
+  async function handleDeleteAccount() {
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error ?? "Failed to delete account");
+      }
+      router.push("/");
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Account deletion failed");
+      setIsDeleting(false);
+      setDeleteConfirmOpen(false);
+    }
+  }
+
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Settings</h1>
@@ -132,6 +158,46 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
           {isSubmitting ? "Saving..." : "Save changes"}
         </button>
       </form>
+
+      <section className={styles.dangerZone}>
+        <h2 className={styles.dangerTitle}>Danger zone</h2>
+        <p className={styles.dangerText}>
+          Deleting your account permanently removes all your data from Agrilink, including
+          listings, profile information, and uploaded images. This action cannot be undone.
+        </p>
+        {!deleteConfirmOpen ? (
+          <button
+            type="button"
+            className={styles.deleteButton}
+            onClick={() => setDeleteConfirmOpen(true)}
+          >
+            Delete account
+          </button>
+        ) : (
+          <div className={styles.deleteConfirm}>
+            <p className={styles.deleteWarning}>Are you absolutely sure? This cannot be undone.</p>
+            {deleteError && <div className={styles.errorBanner}>{deleteError}</div>}
+            <div className={styles.deleteActions}>
+              <button
+                type="button"
+                className={styles.cancelButton}
+                onClick={() => { setDeleteConfirmOpen(false); setDeleteError(null); }}
+                disabled={isDeleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.confirmDeleteButton}
+                onClick={handleDeleteAccount}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "Deleting..." : "Yes, delete my account"}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

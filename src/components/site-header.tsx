@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useState } from "react";
-import { Menu, Leaf, User, Shield, Plus } from "lucide-react";
-import { useAuth, useUser, UserButton } from "@clerk/nextjs";
+import { Menu, Leaf, Shield, Plus } from "lucide-react";
+import { useAuth, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { MobileNav } from "./mobile-nav";
 import { SearchField } from "./ui/search-field";
 import { Button } from "./ui/button";
+import { ProfileMenu } from "./profile/profile-menu";
 import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
 
@@ -27,9 +27,11 @@ const NAV_LINKS: NavLink[] = [
 
 type SiteHeaderProps = {
   profileImageUrl?: string | null;
+  username?: string | null;
+  fullName?: string | null;
 };
 
-export function SiteHeader({ profileImageUrl }: SiteHeaderProps) {
+export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
@@ -79,32 +81,11 @@ export function SiteHeader({ profileImageUrl }: SiteHeaderProps) {
                     <Shield className={styles.iconLinkIcon} aria-hidden="true" />
                   </Link>
                 )}
-                <Link
-                  href="/profile"
-                  className={styles.profileIconLink}
-                  aria-label="Profile"
-                >
-                  {profileImageUrl ? (
-                    <Image
-                      className={styles.profileAvatar}
-                      src={profileImageUrl}
-                      alt={user?.fullName ?? "Profile"}
-                      width={32}
-                      height={32}
-                    />
-                  ) : user?.imageUrl ? (
-                    <Image
-                      className={styles.profileAvatar}
-                      src={user.imageUrl}
-                      alt={user.fullName ?? "Profile"}
-                      width={32}
-                      height={32}
-                    />
-                  ) : (
-                    <User className={styles.iconLinkIcon} aria-hidden="true" />
-                  )}
-                </Link>
-                <UserButton />
+                <ProfileMenu
+                  profileImageUrl={profileImageUrl ?? user?.imageUrl}
+                  username={username}
+                  fullName={fullName ?? user?.fullName}
+                />
               </>
             ) : (
               <>

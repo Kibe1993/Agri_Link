@@ -1,0 +1,38 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/services/auth.service";
+import { deleteAccount } from "@/services/account.service";
+import { z } from "zod";
+
+const deleteAccountSchema = z.object({
+  confirm: z.literal("DELETE"),
+});
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const session = await getSession();
+  if (!session?.profile) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = deleteAccountSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Confirmation required. Send { confirm: \"DELETE\" } to proceed." }, { status: 400 });
+  }
+
+  const result = await deleteAccount(session.profile.id, session.clerkUserId);
+
+  if (!result.success) {
+    return NextResponse.json({ error: result.error }, { status: 409 });
+  }
+
+  return NextResponse.json({
+    success: true,
+    details: result.details,
+  }, { status: 200 });
+}

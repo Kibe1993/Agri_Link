@@ -2,6 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Session, Profile } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { upsertProfileFromClerk, ensureProfileUsername } from "@/services/profile.service";
 
 export async function getSession(): Promise<Session | null> {
@@ -49,6 +50,21 @@ export async function getSession(): Promise<Session | null> {
       }
     } catch (error) {
       console.error("[auth.service] username auto-generation FAILED —", error);
+    }
+  }
+
+  if (profile && !profile.profile_image_url && clerkUser?.imageUrl) {
+    try {
+      const serviceSupabase = await getSupabaseServiceRole();
+      const { error: updateError } = await serviceSupabase
+        .from("profile")
+        .update({ profile_image_url: clerkUser.imageUrl })
+        .eq("id", profile.id);
+      if (!updateError) {
+        profile = { ...profile, profile_image_url: clerkUser.imageUrl };
+      }
+    } catch (error) {
+      console.error("[auth.service] avatar sync FAILED —", error);
     }
   }
 
