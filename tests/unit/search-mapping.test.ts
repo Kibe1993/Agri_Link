@@ -5,7 +5,7 @@ vi.mock("@/lib/supabase/public", () => ({
 }));
 
 import { getSupabasePublic } from "@/lib/supabase/public";
-import { searchListings, SearchError } from "@/services/search.service";
+import { searchListings } from "@/services/search.service";
 
 type RpcArgs = Record<string, unknown>;
 

@@ -29,7 +29,6 @@ export function getStorageAdapter(): StorageAdapter {
     if (!cloudName) missing.push("CLOUDINARY_CLOUD_NAME");
     if (!apiKey) missing.push("CLOUDINARY_API_KEY");
     if (!apiSecret) missing.push("CLOUDINARY_API_SECRET");
-    if (!uploadPreset) missing.push("CLOUDINARY_UPLOAD_PRESET");
     if (missing.length > 0) {
       throw new StorageConfigError(
         `MEDIA_STORAGE_PROVIDER=cloudinary requires: ${missing.join(", ")}`,
@@ -40,7 +39,7 @@ export function getStorageAdapter(): StorageAdapter {
       cloudName: cloudName!,
       apiKey: apiKey!,
       apiSecret: apiSecret!,
-      uploadPreset: uploadPreset!,
+      uploadPreset: uploadPreset ?? "",
     });
     return cachedAdapter;
   }

@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2 } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { simplifiedOnboardingSchema, type SimplifiedOnboardingInput } from "@/schemas/unified-profile.schema";
 import type { County } from "@/types/auth.types";
 import type { GeoHierarchyNode } from "@/types/geo.types";
@@ -122,46 +122,21 @@ export function SimplifiedOnboardingForm({
       const previewUrl = URL.createObjectURL(file);
       setPhotoPreview(previewUrl);
 
-      const uploadUrlResponse = await fetch("/api/profile/image/upload-url", {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const uploadResponse = await fetch("/api/profile/image/upload", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          mime_type: file.type,
-          size_bytes: file.size,
-        }),
-      });
-
-      if (!uploadUrlResponse.ok) {
-        const errData = await uploadUrlResponse.json().catch(() => ({}));
-        throw new Error(errData.error ?? "Failed to get upload URL");
-      }
-
-      const uploadUrlData = await uploadUrlResponse.json();
-      const { uploadUrl, storagePath } = uploadUrlData;
-
-      const uploadResponse = await fetch(uploadUrl, {
-        method: "PUT",
-        body: file,
+        body: formData,
       });
 
       if (!uploadResponse.ok) {
-        throw new Error("Failed to upload photo");
+        const errData = await uploadResponse.json().catch(() => ({}));
+        throw new Error(errData.error ?? "Failed to upload photo");
       }
 
-      const confirmResponse = await fetch("/api/profile/image/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ storagePath }),
-      });
-
-      if (!confirmResponse.ok) {
-        const errData = await confirmResponse.json().catch(() => ({}));
-        throw new Error(errData.error ?? "Failed to confirm upload");
-      }
-
-      const confirmData = await confirmResponse.json();
-      const finalUrl = confirmData.profileImageUrl ?? confirmData.publicUrl;
+      const uploadData = await uploadResponse.json();
+      const finalUrl = uploadData.profileImageUrl;
       setPhotoUrl(finalUrl);
       setValue("profile_image_url", finalUrl);
     } catch (error) {
@@ -237,19 +212,33 @@ export function SimplifiedOnboardingForm({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photoPreview} alt="Profile preview" className={styles.photoPreview} />
           ) : (
-            <div className={styles.photoPlaceholder}>
-              <Camera size={32} />
-              <span>No photo selected</span>
-            </div>
+            <label className={styles.photoDropzone}>
+              <Upload size={28} aria-hidden="true" />
+              <span className={styles.photoDropzoneText}>
+                {photoUploading ? "Uploading..." : "Click to upload photo"}
+              </span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePhotoChange}
+                disabled={photoUploading}
+                className={styles.fileInput}
+              />
+            </label>
           )}
-          <input
-            id="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handlePhotoChange}
-            disabled={photoUploading}
-            className={styles.fileInput}
-          />
+          {photoPreview && !photoUploading && (
+            <label className={styles.photoChangeLabel}>
+              <Upload size={16} aria-hidden="true" />
+              <span>Change photo</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePhotoChange}
+                disabled={photoUploading}
+                className={styles.fileInput}
+              />
+            </label>
+          )}
           {photoUploading && <span className={styles.optional}><Loader2 size={16} className={styles.spinner} /> Uploading...</span>}
           {photoUrl && !photoUploading && <span className={styles.successText}>Photo uploaded</span>}
         </div>

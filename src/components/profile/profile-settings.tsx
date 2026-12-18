@@ -58,61 +58,20 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
     setImageError(null);
 
     try {
-      const uploadUrlResponse = await fetch("/api/profile/image/upload-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          mime_type: file.type,
-          size_bytes: file.size,
-        }),
-      });
-      if (!uploadUrlResponse.ok) {
-        const data = await uploadUrlResponse.json().catch(() => ({}));
-        throw new Error(data.error ?? "Failed to get upload URL");
-      }
-
-      const uploadParams = await uploadUrlResponse.json() as {
-        uploadUrl: string;
-        storagePath: string;
-        signature: string;
-        timestamp: number;
-        apiKey: string;
-        folder: string;
-        publicId: string;
-        uploadPreset: string;
-      };
-
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", uploadParams.folder);
-      formData.append("public_id", uploadParams.publicId);
-      formData.append("timestamp", String(uploadParams.timestamp));
-      formData.append("upload_preset", uploadParams.uploadPreset);
-      formData.append("signature", uploadParams.signature);
-      formData.append("api_key", uploadParams.apiKey);
 
-      const cloudinaryResponse = await fetch(uploadParams.uploadUrl, {
+      const uploadResponse = await fetch("/api/profile/image/upload", {
         method: "POST",
         body: formData,
       });
-      if (!cloudinaryResponse.ok) {
-        const text = await cloudinaryResponse.text().catch(() => "");
-        throw new Error(`Cloudinary upload failed: ${text.slice(0, 200)}`);
+      if (!uploadResponse.ok) {
+        const data = await uploadResponse.json().catch(() => ({}));
+        throw new Error(data.error ?? "Failed to upload image");
       }
 
-      const confirmResponse = await fetch("/api/profile/image/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ storage_path: uploadParams.storagePath }),
-      });
-      if (!confirmResponse.ok) {
-        const data = await confirmResponse.json().catch(() => ({}));
-        throw new Error(data.error ?? "Failed to confirm upload");
-      }
-
-      const confirmResult = await confirmResponse.json() as { profileImageUrl: string };
-      setProfileImageUrl(confirmResult.profileImageUrl);
+      const result = await uploadResponse.json() as { profileImageUrl: string };
+      setProfileImageUrl(result.profileImageUrl);
     } catch (error) {
       setImageError(error instanceof Error ? error.message : "Image upload failed");
     } finally {
