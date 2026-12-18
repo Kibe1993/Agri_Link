@@ -49,12 +49,12 @@ export async function getProfileOverview(
     const [creditResult, subscriptionResult, paymentResult] = await Promise.all([
       supabase
         .from("listing_credit")
-        .select("balance")
+        .select("credits_remaining")
         .eq("profile_id", profileId)
         .maybeSingle(),
       supabase
         .from("subscription")
-        .select("plan_name, expires_at, status")
+        .select("package, expires_at, status")
         .eq("profile_id", profileId)
         .eq("status", "active")
         .order("expires_at", { ascending: false })
@@ -66,19 +66,19 @@ export async function getProfileOverview(
         .eq("profile_id", profileId),
     ]);
 
-    const credit = creditResult.data as unknown as { balance: number } | null;
-    profile.creditBalance = credit?.balance ?? 0;
+    const credit = creditResult.data as unknown as { credits_remaining: number } | null;
+    profile.creditBalance = credit?.credits_remaining ?? 0;
 
-    const subscription = subscriptionResult.data as unknown as { plan_name: string; expires_at: string; status: string } | null;
+    const subscription = subscriptionResult.data as unknown as { package: string; expires_at: string; status: string } | null;
     profile.subscriptionStatus = subscription
-      ? { plan: subscription.plan_name, expiresAt: subscription.expires_at, isActive: true }
+      ? { plan: subscription.package, expiresAt: subscription.expires_at, isActive: true }
       : { plan: null, expiresAt: null, isActive: false };
 
     const payments = paymentResult.data as unknown as { status: string }[] | null;
     const paymentList = payments ?? [];
     profile.paymentStats = {
       total: paymentList.length,
-      successful: paymentList.filter((p) => p.status === "success" || p.status === "completed").length,
+      successful: paymentList.filter((p) => p.status === "successful").length,
       pending: paymentList.filter((p) => p.status === "pending").length,
       failed: paymentList.filter((p) => p.status === "failed").length,
     };
@@ -90,17 +90,13 @@ export async function getProfileOverview(
 export async function getPublicProfile(username: string): Promise<ProfilePublic> {
   const supabase = await getSupabasePublic();
 
-  const [profileResult, activitiesResult, listingCountResult] = await Promise.all([
+  const [profileResult, listingCountResult] = await Promise.all([
     supabase
       .from("profile")
       .select("id, username, full_name, profile_image_url, profile_description, locality, county_id, is_active, created_at")
       .eq("username", username)
       .eq("is_active", true)
       .maybeSingle(),
-    supabase
-      .from("profile_activity")
-      .select("activity")
-      .eq("profile_id", username),
     supabase
       .from("listing")
       .select("id")
@@ -110,7 +106,12 @@ export async function getPublicProfile(username: string): Promise<ProfilePublic>
   const profile = profileResult.data as unknown as ProfilePublic | null;
   if (!profile) throw new NotFoundError("Profile not found");
 
-  const activities = (activitiesResult.data as unknown as { activity: ActivityLabel }[] | null) ?? [];
+  const { data: activitiesData } = await supabase
+    .from("profile_activity")
+    .select("activity")
+    .eq("profile_id", profile.id);
+
+  const activities = (activitiesData as unknown as { activity: ActivityLabel }[] | null) ?? [];
   profile.activities = activities.map((a) => a.activity);
   profile.publicListingCount = listingCountResult.data?.length ?? 0;
 

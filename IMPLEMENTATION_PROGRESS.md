@@ -1279,3 +1279,37 @@ Migrations 131–138 must be applied to production via `npx supabase db push --r
 
 Migrations 139–140 must be applied to production via `npx supabase db push --remote`. Migration 139 creates 3 B-tree indexes (sub-second on current volume). Migration 140 is a function swap (metadata-only, no locks).
 
+---
+
+## Production Remediation — Workstream F: unified-profile Fixes (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.15)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md` (§1.2.7)
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-F-000 through T-F-003)
+
+### Findings verified (T-F-000)
+
+- `unified-profile.service.ts:102-103` — `.eq("profile_id", username)` passes username string as UUID profile_id (never matches)
+- `unified-profile.service.ts:52` — `.select("balance")` should be `credits_remaining` (migration 8, line 35)
+- `unified-profile.service.ts:57` — `.select("plan_name, ...")` should be `package` (migration 85, line 12)
+- `unified-profile.service.ts:81` — `p.status === "success" || "completed"` should be `"successful"` (migration 8, line 3: `payment_status_enum`)
+
+### Fixes applied
+
+**T-F-001 — getPublicProfile username resolution:**
+- Restructured `getPublicProfile` to fetch profile first, then use `profile.id` (UUID) for `profile_activity` query
+- Listing count query still runs in parallel with profile fetch (no dependency)
+
+**T-F-002 — getProfileOverview field names + payment status:**
+- `listing_credit.select("balance")` → `.select("credits_remaining")`
+- `subscription.select("plan_name, ...")` → `.select("package, ...")`
+- `payment.filter(p.status === "success" || "completed")` → `p.status === "successful"`
+- Updated all corresponding type assertions and property accesses
+
+### Exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 6 pre-existing warnings)
+- `npm run build` ✅ (success)
+
