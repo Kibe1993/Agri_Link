@@ -31,6 +31,11 @@ const nextConfig: NextConfig = {
         hostname: "images.clerk.dev",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      },
     ],
   },
   async headers() {

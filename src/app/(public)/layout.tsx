@@ -1,12 +1,16 @@
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { getSession } from "@/services/auth.service";
 import styles from "./layout.module.css";
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+  const profileImageUrl = session?.profile?.profile_image_url ?? null;
+
   return (
     <div className="app-shell">
-      <SiteHeader />
+      <SiteHeader profileImageUrl={profileImageUrl} />
       <main className={styles.main}>{children}</main>
       <SiteFooter />
       <BottomNav />

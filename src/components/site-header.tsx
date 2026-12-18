@@ -25,7 +25,11 @@ const NAV_LINKS: NavLink[] = [
   { href: routes.HOW_IT_WORKS, label: "How it works" },
 ];
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  profileImageUrl?: string | null;
+};
+
+export function SiteHeader({ profileImageUrl }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
@@ -80,7 +84,15 @@ export function SiteHeader() {
                   className={styles.profileIconLink}
                   aria-label="Profile"
                 >
-                  {user?.imageUrl ? (
+                  {profileImageUrl ? (
+                    <Image
+                      className={styles.profileAvatar}
+                      src={profileImageUrl}
+                      alt={user?.fullName ?? "Profile"}
+                      width={32}
+                      height={32}
+                    />
+                  ) : user?.imageUrl ? (
                     <Image
                       className={styles.profileAvatar}
                       src={user.imageUrl}

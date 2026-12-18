@@ -1,11 +1,15 @@
 import { SiteHeader } from "@/components/site-header";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { getSession } from "@/services/auth.service";
 import styles from "./layout.module.css";
 
-export default function ProfileGroupLayout({ children }: { children: React.ReactNode }) {
+export default async function ProfileGroupLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+  const profileImageUrl = session?.profile?.profile_image_url ?? null;
+
   return (
     <div className={styles.shell}>
-      <SiteHeader />
+      <SiteHeader profileImageUrl={profileImageUrl} />
       <main className={styles.container}>{children}</main>
       <BottomNav />
     </div>
