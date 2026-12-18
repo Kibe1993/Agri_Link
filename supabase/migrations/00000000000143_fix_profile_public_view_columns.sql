@@ -8,7 +8,9 @@
 -- Fix: Recreate the view with the additional columns and re-grant SELECT to anon/authenticated.
 
 -- 1. Recreate profile_public view with all required columns.
-create or replace view public.profile_public as
+--    Must DROP first because CREATE OR REPLACE cannot rename columns (SQLSTATE 42P16).
+drop view if exists public.profile_public cascade;
+create view public.profile_public as
 select
   id,
   username,
@@ -24,11 +26,12 @@ select
 from public.profile
 where is_active = true;
 
--- 2. Re-grant SELECT (grants may be dropped when view is replaced).
+-- 2. Re-grant SELECT (grants are dropped when view is dropped/recreated).
 grant select on public.profile_public to anon, authenticated;
 
 -- 3. Recreate business_profile_public view with verification_status for consistency.
-create or replace view public.business_profile_public as
+drop view if exists public.business_profile_public cascade;
+create view public.business_profile_public as
 select
   bp.id,
   bp.profile_id,
