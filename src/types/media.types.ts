@@ -80,13 +80,13 @@ export type MediaUploadProgress = {
 export const ALLOWED_MIME_TYPES: Record<MediaType, readonly string[]> = {
   image: ["image/jpeg", "image/png", "image/webp"],
   video: ["video/mp4", "video/webm"],
-  document: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  document: ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
 } as const;
 
 export const ALLOWED_EXTENSIONS: Record<MediaType, readonly string[]> = {
   image: [".jpg", ".jpeg", ".png", ".webp"],
   video: [".mp4", ".webm"],
-  document: [".pdf", ".docx", ".xlsx"],
+  document: [".pdf", ".doc", ".docx", ".xlsx"],
 } as const;
 
 export const SIZE_LIMITS: Record<MediaType, number> = {
@@ -96,12 +96,12 @@ export const SIZE_LIMITS: Record<MediaType, number> = {
 } as const;
 
 export const COUNT_LIMITS: Record<MediaType, number> = {
-  image: 10,
-  video: 3,
+  image: 4,
+  video: 1,
   document: 5,
 } as const;
 
-export const COUNT_LIMIT_TOTAL = 15 as const;
+export const COUNT_LIMIT_TOTAL = 10 as const;
 export const VIDEO_MAX_DURATION_SECONDS = 60 as const;
 export const IMAGE_MIN_DIMENSION = 400 as const;
 export const IMAGE_MAX_DIMENSION = 4096 as const;

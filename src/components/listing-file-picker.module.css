@@ -1,0 +1,22 @@
+.container { display: flex; flex-direction: column; gap: var(--space-3); }
+.label { font-size: var(--text-body); font-weight: 600; color: var(--color-text); }
+.hint { font-size: var(--text-small); color: var(--color-text-secondary); margin: 0; }
+.hiddenInput { display: none; }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-6); border: 2px dashed var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.dropzone:hover { border-color: var(--color-primary); background: rgba(23, 77, 53, 0.03); }
+.uploadIcon { width: 28px; height: 28px; color: var(--color-text-secondary); }
+.dropzoneText { font-size: var(--text-body); font-weight: 500; color: var(--color-text); }
+.dropzoneHint { font-size: var(--text-small); color: var(--color-text-secondary); }
+.error { color: var(--color-error); font-size: var(--text-small); }
+.previewGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--space-3); }
+.previewItem { position: relative; display: flex; flex-direction: column; gap: var(--space-1); border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; background: var(--color-surface); }
+.previewImage { width: 100%; height: 80px; object-fit: cover; }
+.previewPlaceholder { display: flex; align-items: center; justify-content: center; height: 80px; background: var(--color-secondary-light, var(--color-sage)); }
+.previewIcon { width: 24px; height: 24px; color: var(--color-text-secondary); }
+.removeButton { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: white; cursor: pointer; }
+.removeButton:hover { background: rgba(0, 0, 0, 0.8); }
+.removeIcon { width: 14px; height: 14px; }
+.fileName { font-size: 11px; color: var(--color-text-secondary); padding: 0 4px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.counts { display: flex; gap: var(--space-4); font-size: var(--text-small); }
+.countOk { color: var(--color-text-secondary); }
+.countMax { color: var(--color-primary); font-weight: 600; }

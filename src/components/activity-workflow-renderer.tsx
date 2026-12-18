@@ -2,11 +2,13 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle, Loader2 } from "lucide-react";
 import type { ActivityWorkflow } from "@/types/unified-profile.types";
 import type { CategoryTreeNode } from "@/types/category.types";
 import { MinimalPostForm, type FormValues } from "@/components/minimal-post-form";
 import { MediaUploader } from "@/components/media-uploader";
+import { ListingFilePicker, type SelectedFile } from "@/components/listing-file-picker";
+import { uploadListingMedia } from "@/lib/listing-media-upload";
 import { Button } from "@/components/ui/button";
 import { ClassificationPreview } from "@/components/classification-preview";
 import { PaymentConfirmation } from "@/components/payment-confirmation";
@@ -37,6 +39,9 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdListingId, setCreatedListingId] = useState<string | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ fileName: string; percent: number; status: "uploading" | "done" | "error" }[]>([]);
 
   const handleCategoryChange = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -64,7 +69,22 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         throw new Error(data.error ?? "Failed to create post");
       }
       const data = (await response.json()) as { listing: { id: string } };
-      setCreatedListingId(data.listing.id);
+      const listingId = data.listing.id;
+
+      if (selectedFiles.length > 0) {
+        setMediaUploading(true);
+        setUploadProgress(selectedFiles.map((f) => ({ fileName: f.file.name, percent: 0, status: "uploading" as const })));
+        try {
+          await uploadListingMedia(listingId, selectedFiles, (progress) => {
+            setUploadProgress(progress.map((p) => ({ fileName: p.fileName, percent: p.percent, status: p.status })));
+          });
+        } catch (uploadError) {
+          console.error("[activity-workflow] Media upload failed —", uploadError);
+        }
+        setMediaUploading(false);
+      }
+
+      setCreatedListingId(listingId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -85,15 +105,40 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         <div className={styles.successScreen}>
           <CheckCircle className={styles.successIcon} aria-hidden="true" />
           <h2 className={styles.successTitle}>Post created successfully!</h2>
-          <p className={styles.successMessage}>
-            Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media.
-          </p>
-          <MediaUploader entityType="listing" entityId={createdListingId} />
-          <div className={styles.successActions}>
-            <Button variant="primary" size="md" onClick={handleFinish}>
-              Finish
-            </Button>
-          </div>
+          {mediaUploading ? (
+            <>
+              <p className={styles.successMessage}>Uploading your media files...</p>
+              <div className={styles.uploadProgressList}>
+                {uploadProgress.map((p, i) => (
+                  <div key={i} className={styles.uploadProgressItem}>
+                    <span className={styles.uploadFileName}>{p.fileName}</span>
+                    {p.status === "done" ? (
+                      <CheckCircle className={styles.uploadDoneIcon} aria-hidden="true" />
+                    ) : p.status === "error" ? (
+                      <span className={styles.uploadErrorText}>Failed</span>
+                    ) : (
+                      <span className={styles.uploadPercent}>{p.percent}%</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <Loader2 className={styles.spinner} aria-hidden="true" />
+            </>
+          ) : (
+            <>
+              <p className={styles.successMessage}>
+                {selectedFiles.length > 0
+                  ? "Your files have been uploaded. You can add more media below."
+                  : "Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media."}
+              </p>
+              <MediaUploader entityType="listing" entityId={createdListingId} />
+              <div className={styles.successActions}>
+                <Button variant="primary" size="md" onClick={handleFinish}>
+                  Finish
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -117,6 +162,8 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         onSubmit={handleSubmit}
         submitting={submitting}
       />
+
+      <ListingFilePicker files={selectedFiles} onChange={setSelectedFiles} />
 
       {selectedCategoryId && (
         <ClassificationPreview
