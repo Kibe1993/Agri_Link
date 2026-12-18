@@ -1515,3 +1515,101 @@ Total routes with `enforceRateLimit`: 34 (25 + 9 new)
 - `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
 - `npm run build` ✅ (success)
 
+---
+
+## Production Remediation — Workstream G: Tests + Docs (COMPLETE)
+
+**Date:** 2026-12-18
+**Spec:** `.codeartsdoer/specs/prod_remediation/spec.md` (§5.13, §5.22, §5.23)
+**Design:** `.codeartsdoer/specs/prod_remediation/design.md` (§2.4.7, §2.5)
+**Tasks:** `.codeartsdoer/specs/prod_remediation/tasks.md` (T-G-000 through T-G-007)
+
+### T-G-000 — Inspection
+
+- 123 test files exist; skip-gated stubs retained per user preference
+- `database.types.ts` was missing `listing_with_derived_status`, `payment_provider_enum`, `p_actor_profile_id` types
+- `PROGRESS.md` last updated 2026-12-14, claimed "All 48 findings resolved" (overstated for the original 48, but pre-dated the production remediation)
+- `ENVIRONMENT_VARIABLES.md` had `DARAJA_IP_ALLOWLIST` (misaligned, fixed in T-E-003) and was missing 25+ env vars
+
+### T-G-001 — Regenerate database.types.ts
+
+- Applied migrations 131–140 to production Supabase (fix migration 138 default handling for `payment_provider_enum`)
+- Regenerated `src/types/database.types.ts` from remote Supabase (`npx supabase gen types typescript --remote`)
+- File grew from 5,173 to 6,036 lines
+- New types present: `listing_with_derived_status` (14 refs), `payment_provider_enum` (5 refs), `p_actor_profile_id` (3 refs), `transition_listing_state_5d` (1 ref)
+- Fixed 10 type errors from stricter nullability in regenerated types:
+  - `listing-state.service.ts`: RPC params changed from `| null` to optional (`?`) — removed `?? null` coalescing
+  - `professional-profile.service.ts`: `verification_status` now `string | null` — added `?? "unverified"` fallback
+  - `supplier.service.ts`: `business_name`, `verification_status`, `created_at` now nullable — added fallbacks
+
+### T-G-002 — DB security integration tests (5 files, skip-gated)
+
+- `tests/integration/rpc-execute-permissions.test.ts` — RPC EXECUTE permissions (anon/authenticated denied, service_role allowed, ownership check, search_path)
+- `tests/integration/rls-backend-tables.test.ts` — RLS on backend tables (saved_search_match_queue, behavioural_event, recommendation, saved_search_match)
+- `tests/integration/rls-media-visibility.test.ts` — Media visibility follows parent publication state
+- `tests/integration/fk-history-protection.test.ts` — FK constraints (RESTRICT on payment/profile, SET NULL on listing_status_history)
+- `tests/integration/triggers-updated-at.test.ts` — updated_at triggers on 5 tables
+- All skip-gated behind `SUPABASE_AVAILABLE` — require local Supabase stack to execute
+
+### T-G-003 — Unit tests (3 files)
+
+- `tests/unit/cloudinary-signed-upload.test.ts` — 4 real tests: HMAC-SHA1 signature generation, different timestamps/folders produce different signatures, API secret not in params string
+- `tests/unit/unified-profile-fields.test.ts` — 5 skip-gated tests: getPublicProfile activity query, getProfileOverview field names, payment status
+- `tests/unit/listing-state-authorization.test.ts` — 4 skip-gated tests: non-admin 403, owner allow, admin allow, null role 401
+
+### T-G-004 — Route + integration tests (4 files, skip-gated)
+
+- `tests/route/professional-profile-route.test.ts` — POST valid/invalid/unauth/forbidden
+- `tests/route/service-enquiry-route.test.ts` — POST valid/nonexistent/private-fields/unauth
+- `tests/route/verification-create-route.test.ts` — POST valid/forbidden/conflict/not-auto-approved/unauth
+- `tests/integration/list-suppliers-no-n-plus-1.test.ts` — query count ≤ 3, response shape, listing_count accuracy
+
+### T-G-005 — Update PROGRESS.md
+
+- Updated `PROGRESS.md` last-updated date to 2026-12-18
+- Removed "All 48 findings resolved" overstatement
+- Added production remediation workstream table (A–G with commits and status)
+
+### T-G-006 — Align ENVIRONMENT_VARIABLES.md with env.ts
+
+- Added 25+ missing env var sections: Resend, Service Worker, NL Search, Recommendation, Behavioural Events, Saved Searches, Discovery Feed, Media/Cloudinary
+- Every var in `env.ts` is now documented in `ENVIRONMENT_VARIABLES.md` with correct name, required/optional, and description
+
+### T-G-007 — Final exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
+- `npm run build` ✅ (success)
+- `npm test` ✅ (399 passed, 859 skipped — 12 new test files, 4 real assertions in cloudinary-signed-upload)
+
+---
+
+## Production Remediation — COMPLETE
+
+**All 7 workstreams (A–G) complete. All 49 tasks done. All 10 migrations (131–140) applied to production.**
+
+| Workstream | Name | Tasks | Migrations | Commit | Status |
+|------------|------|-------|------------|--------|--------|
+| A | DB Security Hardening | 11 | 131–138 | `c658942` | ✅ |
+| D | Performance | 5 | 139–140 | `d60cdaa` | ✅ |
+| F | unified-profile Fixes | 4 | — | `031acbe` | ✅ |
+| B | Media Consistency | 5 | — | `e5df234` | ✅ |
+| C | Broken Features | 8 | — | `6b4716a` | ✅ |
+| E | Config/Ops | 8 | — | `161e229` | ✅ |
+| G | Tests + Docs | 8 | — | (this commit) | ✅ |
+
+### Final exit gate
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 7 pre-existing warnings)
+- `npm run build` ✅ (success)
+- `npm test` ✅ (399 passed, 859 skipped)
+
+### Remaining deployment actions
+
+1. **Apply migration 100** (`fix_audit_rls_policies.sql`) to production if not yet applied — verify via `supabase_migrations.schema_migrations`
+2. **Set `DARAJA_CALLBACK_IP_ALLOWLIST`** in Vercel production env (required for M-Pesa callbacks)
+3. **Rotate Supabase `service_role` key** if previously exposed (runbook: `docs/ops/service-role-rotation.md`)
+4. **Verify Clerk JWT template** `supabase` exists in Clerk Dashboard
+5. **Smoke test production** — sign-in → onboarding → create listing → pay → moderation → search → contact → buyer request → renewal
+

@@ -74,13 +74,13 @@ export async function transitionListingState(
 
   const { data, error } = await supabase.rpc("transition_listing_state_5d", {
     p_listing_id: listingId,
-    p_payment_state: update.paymentState ?? null,
-    p_entitlement_state: update.entitlementState ?? null,
-    p_verification_state: update.verificationState ?? null,
-    p_moderation_state: update.moderationState ?? null,
-    p_publication_state: update.publicationState ?? null,
+    p_payment_state: update.paymentState,
+    p_entitlement_state: update.entitlementState,
+    p_verification_state: update.verificationState,
+    p_moderation_state: update.moderationState,
+    p_publication_state: update.publicationState,
     p_actor: session.profile.id,
-    p_reason: reason ?? null,
+    p_reason: reason,
   });
 
   if (error) throw new Error(`Failed to transition listing state: ${error.message}`);

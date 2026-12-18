@@ -175,7 +175,7 @@ export async function getProfessionalProfile(profileId: string): Promise<Profess
     years_of_experience: null,
     service_coverage_areas: [],
     bio: business.business_description,
-    verification_status: business.verification_status,
+    verification_status: business.verification_status ?? "unverified",
     profile_image_url: profile.profile_image_url,
   };
 }

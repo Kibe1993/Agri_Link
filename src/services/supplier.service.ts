@@ -267,19 +267,19 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
 
   return {
     profile_id: profileId,
-    business_name: business.business_name,
+    business_name: business.business_name ?? "",
     business_description: business.business_description,
     business_logo_url: business.business_logo_url,
     business_phone: null,
     business_email: null,
     business_location: business.business_location,
     business_type: business.business_type,
-    verification_status: business.verification_status,
+    verification_status: business.verification_status ?? "unverified",
     full_name: profile.full_name,
     profile_image_url: profile.profile_image_url,
     locality: profile.locality,
     county_name: countyName,
-    member_since: profile.created_at,
+    member_since: profile.created_at ?? new Date().toISOString(),
     products,
     product_categories: Array.from(categoryMap.values()),
   };

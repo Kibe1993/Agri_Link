@@ -21,6 +21,8 @@ do $$ begin
   end if;
 end $$;
 
+alter table payment alter column payment_provider drop default;
 alter table payment
   alter column payment_provider type payment_provider_enum
   using payment_provider::payment_provider_enum;
+alter table payment alter column payment_provider set default 'mpesa_daraja'::payment_provider_enum;

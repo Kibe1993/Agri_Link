@@ -107,6 +107,72 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "behavioural_event_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bracket_token_rate: {
+        Row: {
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          bracket_id: string
+          created_at: string
+          currency: string
+          id: string
+          is_active: boolean
+          token_rate: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          bracket_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_active?: boolean
+          token_rate?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          activity?: Database["public"]["Enums"]["posting_activity_enum"]
+          bracket_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_active?: boolean
+          token_rate?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bracket_token_rate_bracket_id_fkey"
+            columns: ["bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bracket_token_rate_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bracket_token_rate_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       business_profile: {
@@ -169,6 +235,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_profile_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -246,6 +319,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_request_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -394,6 +474,69 @@ export type Database = {
           },
         ]
       }
+      category_bracket_mapping: {
+        Row: {
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          bracket_id: string
+          category_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity: Database["public"]["Enums"]["posting_activity_enum"]
+          bracket_id: string
+          category_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          activity?: Database["public"]["Enums"]["posting_activity_enum"]
+          bracket_id?: string
+          category_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "category_bracket_mapping_bracket_id_fkey"
+            columns: ["bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "category_bracket_mapping_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "category"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "category_bracket_mapping_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "category_bracket_mapping_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       category_relationship: {
         Row: {
           created_at: string
@@ -449,6 +592,55 @@ export type Database = {
           },
         ]
       }
+      commercial_pricing_bracket: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_name: string
+          id: string
+          is_active: boolean
+          name: Database["public"]["Enums"]["commercial_bracket_enum"]
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_name: string
+          id?: string
+          is_active?: boolean
+          name: Database["public"]["Enums"]["commercial_bracket_enum"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          id?: string
+          is_active?: boolean
+          name?: Database["public"]["Enums"]["commercial_bracket_enum"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commercial_pricing_bracket_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_pricing_bracket_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_event: {
         Row: {
           buyer_profile_id: string | null
@@ -487,10 +679,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "contact_event_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "contact_event_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_event_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
             referencedColumns: ["id"]
           },
         ]
@@ -558,7 +764,78 @@ export type Database = {
             referencedRelation: "listing"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "credit_transaction_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      entity_media: {
+        Row: {
+          created_at: string
+          display_order: number
+          duration_seconds: number | null
+          entity_id: string
+          entity_type: string
+          height: number | null
+          id: string
+          is_primary: boolean
+          media_type: string
+          mime_type: string
+          original_filename: string
+          provider_public_id: string
+          public_url: string
+          size_bytes: number
+          storage_path: string
+          storage_provider: string
+          thumbnail_url: string | null
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order?: number
+          duration_seconds?: number | null
+          entity_id: string
+          entity_type: string
+          height?: number | null
+          id?: string
+          is_primary?: boolean
+          media_type: string
+          mime_type: string
+          original_filename: string
+          provider_public_id: string
+          public_url: string
+          size_bytes: number
+          storage_path: string
+          storage_provider: string
+          thumbnail_url?: string | null
+          width?: number | null
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          duration_seconds?: number | null
+          entity_id?: string
+          entity_type?: string
+          height?: number | null
+          id?: string
+          is_primary?: boolean
+          media_type?: string
+          mime_type?: string
+          original_filename?: string
+          provider_public_id?: string
+          public_url?: string
+          size_bytes?: number
+          storage_path?: string
+          storage_provider?: string
+          thumbnail_url?: string | null
+          width?: number | null
+        }
+        Relationships: []
       }
       favorite: {
         Row: {
@@ -589,10 +866,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "favorite_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "favorite_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorite_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -701,6 +992,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "institutional_enquiry_enquirer_profile_id_fkey"
+            columns: ["enquirer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "institutional_enquiry_institutional_offering_id_fkey"
             columns: ["institutional_offering_id"]
             isOneToOne: false
@@ -746,20 +1044,13 @@ export type Database = {
           repayment_info: string | null
           repayment_term_max_months: number | null
           repayment_term_min_months: number | null
+          search_vector: unknown
           slug: string
           status: Database["public"]["Enums"]["offering_status_enum"]
           terms_and_conditions: string | null
           title: string
           updated_at: string
           views_count: number
-          commercial_bracket_id: string | null
-          commercial_classification: boolean | null
-          entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          last_reclassified_at: string | null
-          payment_state: Database["public"]["Enums"]["payment_state_enum"] | null
-          pricing_snapshot: Json | null
-          publication_state: Database["public"]["Enums"]["publication_state_enum"] | null
-          verification_state: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         ComputedFields: never
         Insert: {
@@ -774,7 +1065,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           eligibility_criteria?: NonNullable<Json>
-          enquiry_method:
+          enquiry_method?:
             | Database["public"]["Enums"]["contact_method_enum"]
             | null
           expires_at?: string | null
@@ -798,20 +1089,13 @@ export type Database = {
           repayment_info?: string | null
           repayment_term_max_months?: number | null
           repayment_term_min_months?: number | null
+          search_vector?: never
           slug: string
           status?: Database["public"]["Enums"]["offering_status_enum"]
           terms_and_conditions?: string | null
           title: string
           updated_at?: string
           views_count?: number
-          commercial_bracket_id?: string | null
-          commercial_classification?: boolean | null
-          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          last_reclassified_at?: string | null
-          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
-          pricing_snapshot?: Json | null
-          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
-          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Update: {
           application_method?: Database["public"]["Enums"]["application_method_enum"]
@@ -849,22 +1133,14 @@ export type Database = {
           repayment_info?: string | null
           repayment_term_max_months?: number | null
           repayment_term_min_months?: number | null
+          search_vector?: never
           slug?: string
           status?: Database["public"]["Enums"]["offering_status_enum"]
           terms_and_conditions?: string | null
           title?: string
           updated_at?: string
           views_count?: number
-          commercial_bracket_id?: string | null
-          commercial_classification?: boolean | null
-          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          last_reclassified_at?: string | null
-          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
-          pricing_snapshot?: Json | null
-          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
-          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
-
         Relationships: [
           {
             foreignKeyName: "institutional_offering_category_id_fkey"
@@ -878,6 +1154,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "institutional_offering_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
           {
@@ -1025,11 +1308,14 @@ export type Database = {
           attributes: NonNullable<Json>
           business_profile_id: string | null
           category_id: string
+          commercial_bracket_id: string | null
+          commercial_classification: boolean
           condition: Database["public"]["Enums"]["listing_condition_enum"]
           contact_preferences: NonNullable<Json>
           created_at: string
           currency: string
           description: string | null
+          entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at: string | null
           expiry_warning_sent: boolean
           geo_entity_id: string | null
@@ -1037,14 +1323,23 @@ export type Database = {
           id: string
           is_featured: boolean
           last_availability_confirmed_at: string | null
+          last_reclassified_at: string | null
           location_id: string | null
+          material_change_hash: string | null
           moderation_status:
             | Database["public"]["Enums"]["moderation_status_enum"]
             | null
           offering_family: Database["public"]["Enums"]["offering_family_enum"]
           organisation_id: string | null
+          payment_state:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
           price: number
           price_unit: string | null
+          pricing_snapshot: Json | null
+          publication_state:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
           published_at: string | null
           quantity_available: number | null
           quantity_unit: string | null
@@ -1056,26 +1351,22 @@ export type Database = {
           status: Database["public"]["Enums"]["listing_status_enum"]
           title: string
           updated_at: string
+          verification_state: Database["public"]["Enums"]["verification_state_enum"]
           views_count: number
-          commercial_bracket_id: string | null
-          commercial_classification: boolean | null
-          entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          last_reclassified_at: string | null
-          payment_state: Database["public"]["Enums"]["payment_state_enum"] | null
-          pricing_snapshot: Json | null
-          publication_state: Database["public"]["Enums"]["publication_state_enum"] | null
-          verification_state: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         ComputedFields: never
         Insert: {
           attributes?: NonNullable<Json>
           business_profile_id?: string | null
           category_id: string
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean
           condition?: Database["public"]["Enums"]["listing_condition_enum"]
           contact_preferences?: NonNullable<Json>
           created_at?: string
           currency?: string
           description?: string | null
+          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at?: string | null
           expiry_warning_sent?: boolean
           geo_entity_id?: string | null
@@ -1083,14 +1374,23 @@ export type Database = {
           id?: string
           is_featured?: boolean
           last_availability_confirmed_at?: string | null
+          last_reclassified_at?: string | null
           location_id?: string | null
+          material_change_hash?: string | null
           moderation_status?:
             | Database["public"]["Enums"]["moderation_status_enum"]
             | null
           offering_family?: Database["public"]["Enums"]["offering_family_enum"]
           organisation_id?: string | null
+          payment_state?:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
           price: number
           price_unit?: string | null
+          pricing_snapshot?: Json | null
+          publication_state?:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
           published_at?: string | null
           quantity_available?: number | null
           quantity_unit?: string | null
@@ -1102,25 +1402,21 @@ export type Database = {
           status?: Database["public"]["Enums"]["listing_status_enum"]
           title: string
           updated_at?: string
+          verification_state?: Database["public"]["Enums"]["verification_state_enum"]
           views_count?: number
-          commercial_bracket_id?: string | null
-          commercial_classification?: boolean | null
-          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          last_reclassified_at?: string | null
-          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
-          pricing_snapshot?: Json | null
-          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
-          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Update: {
           attributes?: NonNullable<Json>
           business_profile_id?: string | null
           category_id?: string
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean
           condition?: Database["public"]["Enums"]["listing_condition_enum"]
           contact_preferences?: NonNullable<Json>
           created_at?: string
           currency?: string
           description?: string | null
+          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at?: string | null
           expiry_warning_sent?: boolean
           geo_entity_id?: string | null
@@ -1128,14 +1424,23 @@ export type Database = {
           id?: string
           is_featured?: boolean
           last_availability_confirmed_at?: string | null
+          last_reclassified_at?: string | null
           location_id?: string | null
+          material_change_hash?: string | null
           moderation_status?:
             | Database["public"]["Enums"]["moderation_status_enum"]
             | null
           offering_family?: Database["public"]["Enums"]["offering_family_enum"]
           organisation_id?: string | null
+          payment_state?:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
           price?: number
           price_unit?: string | null
+          pricing_snapshot?: Json | null
+          publication_state?:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
           published_at?: string | null
           quantity_available?: number | null
           quantity_unit?: string | null
@@ -1147,15 +1452,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["listing_status_enum"]
           title?: string
           updated_at?: string
+          verification_state?: Database["public"]["Enums"]["verification_state_enum"]
           views_count?: number
-          commercial_bracket_id?: string | null
-          commercial_classification?: boolean | null
-          entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          last_reclassified_at?: string | null
-          payment_state?: Database["public"]["Enums"]["payment_state_enum"] | null
-          pricing_snapshot?: Json | null
-          publication_state?: Database["public"]["Enums"]["publication_state_enum"] | null
-          verification_state?: Database["public"]["Enums"]["verification_state_enum"] | null
         }
         Relationships: [
           {
@@ -1166,10 +1464,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "listing_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "listing_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "category"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_commercial_bracket_id_fkey"
+            columns: ["commercial_bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
             referencedColumns: ["id"]
           },
           {
@@ -1198,6 +1510,13 @@ export type Database = {
             columns: ["seller_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1243,6 +1562,13 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "listing_credit_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       listing_image: {
@@ -1285,6 +1611,13 @@ export type Database = {
             referencedRelation: "listing"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "listing_image_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
         ]
       }
       listing_status_history: {
@@ -1293,7 +1626,7 @@ export type Database = {
           created_at: string
           from_status: Database["public"]["Enums"]["listing_status_enum"] | null
           id: string
-          listing_id: string
+          listing_id: string | null
           reason: string | null
           to_status: Database["public"]["Enums"]["listing_status_enum"]
         }
@@ -1305,7 +1638,7 @@ export type Database = {
             | Database["public"]["Enums"]["listing_status_enum"]
             | null
           id?: string
-          listing_id: string
+          listing_id?: string | null
           reason?: string | null
           to_status: Database["public"]["Enums"]["listing_status_enum"]
         }
@@ -1316,7 +1649,7 @@ export type Database = {
             | Database["public"]["Enums"]["listing_status_enum"]
             | null
           id?: string
-          listing_id?: string
+          listing_id?: string | null
           reason?: string | null
           to_status?: Database["public"]["Enums"]["listing_status_enum"]
         }
@@ -1326,6 +1659,13 @@ export type Database = {
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_status_history_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
             referencedColumns: ["id"]
           },
         ]
@@ -1362,10 +1702,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "listing_view_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "listing_view_viewer_profile_id_fkey"
             columns: ["viewer_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_view_viewer_profile_id_fkey"
+            columns: ["viewer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1410,6 +1764,13 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "nl_search_interpretation_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notification: {
@@ -1450,6 +1811,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1537,6 +1905,13 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "organisation_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       organisation_invitation: {
@@ -1592,8 +1967,29 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "organisation_invitation_accepted_by_profile_id_fkey"
+            columns: ["accepted_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "organisation_invitation_invited_by_fkey"
             columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organisation_invitation_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organisation_invitation_invitee_profile_id_fkey"
+            columns: ["invitee_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
             referencedColumns: ["id"]
@@ -1602,7 +1998,7 @@ export type Database = {
             foreignKeyName: "organisation_invitation_invitee_profile_id_fkey"
             columns: ["invitee_profile_id"]
             isOneToOne: false
-            referencedRelation: "profile"
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
           {
@@ -1664,6 +2060,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "organisation_member_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "organisation_member_organisation_id_fkey"
             columns: ["organisation_id"]
             isOneToOne: false
@@ -1675,6 +2078,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organisation_member_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1692,7 +2102,7 @@ export type Database = {
           idempotency_key: string | null
           listing_id: string | null
           metadata: NonNullable<Json>
-          payment_provider: string
+          payment_provider: Database["public"]["Enums"]["payment_provider_enum"]
           payment_purpose: Database["public"]["Enums"]["payment_purpose_enum"]
           phone: string | null
           pricing_snapshot: Json | null
@@ -1716,7 +2126,7 @@ export type Database = {
           idempotency_key?: string | null
           listing_id?: string | null
           metadata?: NonNullable<Json>
-          payment_provider?: string
+          payment_provider?: Database["public"]["Enums"]["payment_provider_enum"]
           payment_purpose: Database["public"]["Enums"]["payment_purpose_enum"]
           phone?: string | null
           pricing_snapshot?: Json | null
@@ -1739,7 +2149,7 @@ export type Database = {
           idempotency_key?: string | null
           listing_id?: string | null
           metadata?: NonNullable<Json>
-          payment_provider?: string
+          payment_provider?: Database["public"]["Enums"]["payment_provider_enum"]
           payment_purpose?: Database["public"]["Enums"]["payment_purpose_enum"]
           phone?: string | null
           pricing_snapshot?: Json | null
@@ -1759,10 +2169,76 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "payment_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "payment_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pending_media_upload: {
+        Row: {
+          created_at: string
+          entity_id: string
+          entity_type: string
+          expires_at: string
+          id: string
+          media_type: string
+          profile_id: string
+          storage_path: string
+          storage_provider: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          expires_at?: string
+          id?: string
+          media_type: string
+          profile_id: string
+          storage_path: string
+          storage_provider: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          profile_id?: string
+          storage_path?: string
+          storage_provider?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_media_upload_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pending_media_upload_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1802,10 +2278,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pending_upload_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pending_upload_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pending_upload_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1842,6 +2332,13 @@ export type Database = {
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_config_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1936,11 +2433,19 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pricing_rule_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       profile: {
         Row: {
-          account_type: Database["public"]["Enums"]["account_type_enum"]
+          account_preferences: NonNullable<Json>
+          account_type: Database["public"]["Enums"]["account_type_enum"] | null
           clerk_user_id: string
           county_id: string | null
           created_at: string
@@ -1954,15 +2459,15 @@ export type Database = {
           onboarding_completed: boolean
           organisation_id: string | null
           phone_number: string | null
+          profile_description: string | null
           profile_image_url: string | null
           updated_at: string
           username: string | null
-          profile_description: string | null
-          account_preferences: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
-          account_type?: Database["public"]["Enums"]["account_type_enum"]
+          account_preferences?: NonNullable<Json>
+          account_type?: Database["public"]["Enums"]["account_type_enum"] | null
           clerk_user_id: string
           county_id?: string | null
           created_at?: string
@@ -1976,14 +2481,14 @@ export type Database = {
           onboarding_completed?: boolean
           organisation_id?: string | null
           phone_number?: string | null
+          profile_description?: string | null
           profile_image_url?: string | null
           updated_at?: string
           username?: string | null
-          profile_description?: string | null
-          account_preferences?: NonNullable<Json>
         }
         Update: {
-          account_type?: Database["public"]["Enums"]["account_type_enum"]
+          account_preferences?: NonNullable<Json>
+          account_type?: Database["public"]["Enums"]["account_type_enum"] | null
           clerk_user_id?: string
           county_id?: string | null
           created_at?: string
@@ -1997,11 +2502,10 @@ export type Database = {
           onboarding_completed?: boolean
           organisation_id?: string | null
           phone_number?: string | null
+          profile_description?: string | null
           profile_image_url?: string | null
           updated_at?: string
           username?: string | null
-          profile_description?: string | null
-          account_preferences?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -2023,6 +2527,43 @@ export type Database = {
             columns: ["organisation_id"]
             isOneToOne: false
             referencedRelation: "organisation"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_activity: {
+        Row: {
+          activity: Database["public"]["Enums"]["activity_label_enum"]
+          created_at: string
+          id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity: Database["public"]["Enums"]["activity_label_enum"]
+          created_at?: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          activity?: Database["public"]["Enums"]["activity_label_enum"]
+          created_at?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_activity_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_activity_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2096,10 +2637,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "recommendation_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "recommendation_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recommendation_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
             referencedColumns: ["id"]
           },
         ]
@@ -2136,10 +2691,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "recommendation_feedback_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "recommendation_feedback_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recommendation_feedback_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
             referencedColumns: ["id"]
           },
         ]
@@ -2222,6 +2791,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "report_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "report_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
@@ -2229,10 +2805,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "report_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "report_reporter_profile_id_fkey"
             columns: ["reporter_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_reporter_profile_id_fkey"
+            columns: ["reporter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2283,6 +2873,13 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "saved_search_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       saved_search_match: {
@@ -2326,6 +2923,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "saved_search_match_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "saved_search_match_saved_search_id_fkey"
             columns: ["saved_search_id"]
             isOneToOne: false
@@ -2360,6 +2964,64 @@ export type Database = {
             columns: ["listing_id"]
             isOneToOne: true
             referencedRelation: "listing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_search_match_queue_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_seller: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          seller_profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          seller_profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          seller_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_seller_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_seller_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_seller_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_seller_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2414,6 +3076,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "service_enquiry_enquirer_profile_id_fkey"
+            columns: ["enquirer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "service_enquiry_service_offering_id_fkey"
             columns: ["service_offering_id"]
             isOneToOne: false
@@ -2444,6 +3113,7 @@ export type Database = {
           provider_profile_id: string | null
           published_at: string | null
           reference: string
+          search_vector: unknown
           slug: string
           status: Database["public"]["Enums"]["offering_status_enum"]
           title: string
@@ -2472,6 +3142,7 @@ export type Database = {
           provider_profile_id?: string | null
           published_at?: string | null
           reference: string
+          search_vector?: never
           slug: string
           status?: Database["public"]["Enums"]["offering_status_enum"]
           title: string
@@ -2499,6 +3170,7 @@ export type Database = {
           provider_profile_id?: string | null
           published_at?: string | null
           reference?: string
+          search_vector?: never
           slug?: string
           status?: Database["public"]["Enums"]["offering_status_enum"]
           title?: string
@@ -2532,6 +3204,13 @@ export type Database = {
             columns: ["provider_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_offering_provider_profile_id_fkey"
+            columns: ["provider_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2723,6 +3402,13 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "subscription_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       support_ticket: {
@@ -2769,10 +3455,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "support_ticket_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "support_ticket_requester_profile_id_fkey"
             columns: ["requester_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_ticket_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
@@ -2842,6 +3542,13 @@ export type Database = {
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_capability_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       verification_review: {
@@ -2897,6 +3604,13 @@ export type Database = {
             columns: ["reviewer_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_review_reviewer_profile_id_fkey"
+            columns: ["reviewer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
           {
@@ -2984,320 +3698,62 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "verification_submission_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "verification_submission_submitted_by_profile_id_fkey"
             columns: ["submitted_by_profile_id"]
             isOneToOne: false
             referencedRelation: "profile"
             referencedColumns: ["id"]
           },
-        ]
-      }
-      profile_activity: {
-        Row: {
-          id: string
-          profile_id: string
-          activity: Database["public"]["Enums"]["activity_label_enum"]
-          created_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          profile_id: string
-          activity: Database["public"]["Enums"]["activity_label_enum"]
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          profile_id?: string
-          activity?: Database["public"]["Enums"]["activity_label_enum"]
-          created_at?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "profile_activity_profile_id_fkey"
-            columns: ["profile_id"]
+            foreignKeyName: "verification_submission_submitted_by_profile_id_fkey"
+            columns: ["submitted_by_profile_id"]
             isOneToOne: false
-            referencedRelation: "profile"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      commercial_pricing_bracket: {
-        Row: {
-          id: string
-          name: Database["public"]["Enums"]["commercial_bracket_enum"]
-          display_name: string
-          description: string | null
-          is_active: boolean
-          created_at: string
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          name: Database["public"]["Enums"]["commercial_bracket_enum"]
-          display_name: string
-          description?: string | null
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          id?: string
-          name?: Database["public"]["Enums"]["commercial_bracket_enum"]
-          display_name?: string
-          description?: string | null
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
-      bracket_token_rate: {
-        Row: {
-          id: string
-          bracket_id: string
-          activity: Database["public"]["Enums"]["posting_activity_enum"]
-          token_rate: number
-          currency: string
-          is_active: boolean
-          created_at: string
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          bracket_id: string
-          activity: Database["public"]["Enums"]["posting_activity_enum"]
-          token_rate: number
-          currency?: string
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          id?: string
-          bracket_id?: string
-          activity?: Database["public"]["Enums"]["posting_activity_enum"]
-          token_rate?: number
-          currency?: string
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bracket_token_rate_bracket_id_fkey"
-            columns: ["bracket_id"]
-            isOneToOne: false
-            referencedRelation: "commercial_pricing_bracket"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      category_bracket_mapping: {
-        Row: {
-          id: string
-          category_id: string
-          bracket_id: string
-          activity: Database["public"]["Enums"]["posting_activity_enum"]
-          is_active: boolean
-          created_at: string
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          category_id: string
-          bracket_id: string
-          activity: Database["public"]["Enums"]["posting_activity_enum"]
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          id?: string
-          category_id?: string
-          bracket_id?: string
-          activity?: Database["public"]["Enums"]["posting_activity_enum"]
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "category_bracket_mapping_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "category"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "category_bracket_mapping_bracket_id_fkey"
-            columns: ["bracket_id"]
-            isOneToOne: false
-            referencedRelation: "commercial_pricing_bracket"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      saved_seller: {
-        Row: {
-          id: string
-          profile_id: string
-          seller_profile_id: string
-          created_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          profile_id: string
-          seller_profile_id: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          profile_id?: string
-          seller_profile_id?: string
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "saved_seller_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saved_seller_seller_profile_id_fkey"
-            columns: ["seller_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profile"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      entity_media: {
-        Row: {
-          id: string
-          entity_type: string
-          entity_id: string
-          media_type: string
-          mime_type: string
-          storage_provider: string
-          storage_path: string
-          provider_public_id: string
-          public_url: string
-          thumbnail_url: string | null
-          display_order: number
-          is_primary: boolean
-          original_filename: string
-          size_bytes: number
-          duration_seconds: number | null
-          width: number | null
-          height: number | null
-          created_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          entity_type: string
-          entity_id: string
-          media_type: string
-          mime_type: string
-          storage_provider: string
-          storage_path: string
-          provider_public_id: string
-          public_url: string
-          thumbnail_url?: string | null
-          display_order?: number
-          is_primary?: boolean
-          original_filename: string
-          size_bytes: number
-          duration_seconds?: number | null
-          width?: number | null
-          height?: number | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          entity_type?: string
-          entity_id?: string
-          media_type?: string
-          mime_type?: string
-          storage_provider?: string
-          storage_path?: string
-          provider_public_id?: string
-          public_url?: string
-          thumbnail_url?: string | null
-          display_order?: number
-          is_primary?: boolean
-          original_filename?: string
-          size_bytes?: number
-          duration_seconds?: number | null
-          width?: number | null
-          height?: number | null
-          created_at?: string
-        }
-        Relationships: []
-      }
-      pending_media_upload: {
-        Row: {
-          id: string
-          entity_type: string
-          entity_id: string
-          profile_id: string
-          storage_path: string
-          media_type: string
-          storage_provider: string
-          expires_at: string
-          created_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          entity_type: string
-          entity_id: string
-          profile_id: string
-          storage_path: string
-          media_type: string
-          storage_provider: string
-          expires_at?: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          entity_type?: string
-          entity_id?: string
-          profile_id?: string
-          storage_path?: string
-          media_type?: string
-          storage_provider?: string
-          expires_at?: string
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pending_media_upload_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "profile"
+            referencedRelation: "profile_public"
             referencedColumns: ["id"]
           },
         ]
       }
     }
     Views: {
+      business_profile_public: {
+        Row: {
+          business_description: string | null
+          business_location: string | null
+          business_logo_url: string | null
+          business_name: string | null
+          business_type: string | null
+          created_at: string | null
+          id: string | null
+          profile_id: string | null
+          verification_status:
+            | Database["public"]["Enums"]["verification_status_enum"]
+            | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "business_profile_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_profile_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       geography_columns: {
         Row: {
           coord_dimension: number | null
@@ -3342,53 +3798,297 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_with_derived_status: {
+        Row: {
+          attributes: Json | null
+          business_profile_id: string | null
+          category_id: string | null
+          commercial_bracket_id: string | null
+          commercial_classification: boolean | null
+          condition:
+            | Database["public"]["Enums"]["listing_condition_enum"]
+            | null
+          contact_preferences: Json | null
+          created_at: string | null
+          currency: string | null
+          derived_status:
+            | Database["public"]["Enums"]["listing_status_enum"]
+            | null
+          description: string | null
+          entitlement_state:
+            | Database["public"]["Enums"]["entitlement_state_enum"]
+            | null
+          expires_at: string | null
+          expiry_warning_sent: boolean | null
+          geo_entity_id: string | null
+          geo_point: unknown
+          id: string | null
+          is_featured: boolean | null
+          last_availability_confirmed_at: string | null
+          last_reclassified_at: string | null
+          location_id: string | null
+          material_change_hash: string | null
+          moderation_status:
+            | Database["public"]["Enums"]["moderation_status_enum"]
+            | null
+          offering_family:
+            | Database["public"]["Enums"]["offering_family_enum"]
+            | null
+          organisation_id: string | null
+          payment_state:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
+          price: number | null
+          price_unit: string | null
+          pricing_snapshot: Json | null
+          publication_state:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
+          published_at: string | null
+          quantity_available: number | null
+          quantity_unit: string | null
+          reference: string | null
+          search_vector: unknown
+          seller_profile_id: string | null
+          slug: string | null
+          sold_at: string | null
+          status: Database["public"]["Enums"]["listing_status_enum"] | null
+          title: string | null
+          updated_at: string | null
+          verification_state:
+            | Database["public"]["Enums"]["verification_state_enum"]
+            | null
+          views_count: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          attributes?: Json | null
+          business_profile_id?: string | null
+          category_id?: string | null
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean | null
+          condition?:
+            | Database["public"]["Enums"]["listing_condition_enum"]
+            | null
+          contact_preferences?: Json | null
+          created_at?: string | null
+          currency?: string | null
+          derived_status?: never
+          description?: string | null
+          entitlement_state?:
+            | Database["public"]["Enums"]["entitlement_state_enum"]
+            | null
+          expires_at?: string | null
+          expiry_warning_sent?: boolean | null
+          geo_entity_id?: string | null
+          geo_point?: unknown
+          id?: string | null
+          is_featured?: boolean | null
+          last_availability_confirmed_at?: string | null
+          last_reclassified_at?: string | null
+          location_id?: string | null
+          material_change_hash?: string | null
+          moderation_status?:
+            | Database["public"]["Enums"]["moderation_status_enum"]
+            | null
+          offering_family?:
+            | Database["public"]["Enums"]["offering_family_enum"]
+            | null
+          organisation_id?: string | null
+          payment_state?:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
+          price?: number | null
+          price_unit?: string | null
+          pricing_snapshot?: Json | null
+          publication_state?:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
+          published_at?: string | null
+          quantity_available?: number | null
+          quantity_unit?: string | null
+          reference?: string | null
+          search_vector?: unknown
+          seller_profile_id?: string | null
+          slug?: string | null
+          sold_at?: string | null
+          status?: Database["public"]["Enums"]["listing_status_enum"] | null
+          title?: string | null
+          updated_at?: string | null
+          verification_state?:
+            | Database["public"]["Enums"]["verification_state_enum"]
+            | null
+          views_count?: number | null
+        }
+        Update: {
+          attributes?: Json | null
+          business_profile_id?: string | null
+          category_id?: string | null
+          commercial_bracket_id?: string | null
+          commercial_classification?: boolean | null
+          condition?:
+            | Database["public"]["Enums"]["listing_condition_enum"]
+            | null
+          contact_preferences?: Json | null
+          created_at?: string | null
+          currency?: string | null
+          derived_status?: never
+          description?: string | null
+          entitlement_state?:
+            | Database["public"]["Enums"]["entitlement_state_enum"]
+            | null
+          expires_at?: string | null
+          expiry_warning_sent?: boolean | null
+          geo_entity_id?: string | null
+          geo_point?: unknown
+          id?: string | null
+          is_featured?: boolean | null
+          last_availability_confirmed_at?: string | null
+          last_reclassified_at?: string | null
+          location_id?: string | null
+          material_change_hash?: string | null
+          moderation_status?:
+            | Database["public"]["Enums"]["moderation_status_enum"]
+            | null
+          offering_family?:
+            | Database["public"]["Enums"]["offering_family_enum"]
+            | null
+          organisation_id?: string | null
+          payment_state?:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
+          price?: number | null
+          price_unit?: string | null
+          pricing_snapshot?: Json | null
+          publication_state?:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
+          published_at?: string | null
+          quantity_available?: number | null
+          quantity_unit?: string | null
+          reference?: string | null
+          search_vector?: unknown
+          seller_profile_id?: string | null
+          slug?: string | null
+          sold_at?: string | null
+          status?: Database["public"]["Enums"]["listing_status_enum"] | null
+          title?: string | null
+          updated_at?: string | null
+          verification_state?:
+            | Database["public"]["Enums"]["verification_state_enum"]
+            | null
+          views_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profile_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "category"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_commercial_bracket_id_fkey"
+            columns: ["commercial_bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_geo_entity_id_fkey"
+            columns: ["geo_entity_id"]
+            isOneToOne: false
+            referencedRelation: "geographical_entity"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "county"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_seller_profile_id_fkey"
+            columns: ["seller_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_public: {
         Row: {
-          id: string
-          full_name: string | null
-          profile_image_url: string | null
+          account_type: Database["public"]["Enums"]["account_type_enum"] | null
           county_id: string | null
+          created_at: string | null
+          full_name: string | null
+          id: string | null
+          is_active: boolean | null
           locality: string | null
-          account_type: "individual" | "business" | "service_provider"
-          is_active: boolean
-          created_at: string
+          profile_image_url: string | null
         }
         ComputedFields: never
-        Relationships: []
-      }
-      business_profile_public: {
-        Row: {
-          id: string
-          profile_id: string
-          business_name: string
-          business_description: string | null
-          business_logo_url: string | null
-          business_location: string | null
-          business_type: string | null
-          verification_status: "pending" | "verified" | "rejected"
-          created_at: string
+        Insert: {
+          account_type?: Database["public"]["Enums"]["account_type_enum"] | null
+          county_id?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          locality?: string | null
+          profile_image_url?: string | null
         }
-        ComputedFields: never
-        Relationships: []
+        Update: {
+          account_type?: Database["public"]["Enums"]["account_type_enum"] | null
+          county_id?: string | null
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          locality?: string | null
+          profile_image_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_county_id_fkey"
+            columns: ["county_id"]
+            isOneToOne: false
+            referencedRelation: "county"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
-      promote_entity_primary: {
-        Args: { p_entity_type: string; p_entity_id: string; p_media_id: string }
-        Returns: undefined
-      }
-      promote_next_entity_primary: {
-        Args: { p_entity_type: string; p_entity_id: string }
-        Returns: undefined
-      }
-      reorder_entity_media: {
-        Args: { p_entity_type: string; p_entity_id: string; p_ordered_ids: string[] }
-        Returns: undefined
-      }
-      cleanup_expired_pending_media_uploads: {
-        Args: Record<string, never>
-        Returns: number
-      }
       _postgis_deprecate: {
         Args: { newname: string; oldname: string; version: string }
         Returns: undefined
@@ -3534,6 +4234,10 @@ export type Database = {
           p_window_minutes: number
         }
         Returns: Json
+      }
+      cleanup_expired_pending_media_uploads: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       cleanup_expired_pending_uploads: {
         Args: Record<PropertyKey, never>
@@ -3710,6 +4414,7 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       longtransactionsenabled: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3808,6 +4513,23 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      promote_entity_primary: {
+        Args: {
+          p_actor_profile_id: string
+          p_entity_id: string
+          p_entity_type: string
+          p_media_id: string
+        }
+        Returns: undefined
+      }
+      promote_next_entity_primary: {
+        Args: {
+          p_actor_profile_id: string
+          p_entity_id: string
+          p_entity_type: string
+        }
+        Returns: undefined
+      }
       promote_next_primary: {
         Args: { p_listing_id: string }
         Returns: undefined
@@ -3832,6 +4554,15 @@ export type Database = {
           p_subcategory_id?: string
         }
         Returns: Json
+      }
+      reorder_entity_media: {
+        Args: {
+          p_actor_profile_id: string
+          p_entity_id: string
+          p_entity_type: string
+          p_ordered_ids: string[]
+        }
+        Returns: undefined
       }
       resolve_price: {
         Args: {
@@ -3883,6 +4614,28 @@ export type Database = {
               p_category_id?: string
               p_condition?: string
               p_county?: string
+              p_locality?: string
+              p_max_price?: number
+              p_min_price?: number
+              p_origin?: unknown
+              p_page?: number
+              p_page_size?: number
+              p_preferences?: Json
+              p_query?: string
+              p_radius_km?: number
+              p_seller_type?: string
+              p_sort?: string
+              p_subcategory_id?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_attributes?: Json
+              p_category_id?: string
+              p_condition?: string
+              p_county?: string
+              p_listing_type?: string
               p_locality?: string
               p_max_price?: number
               p_min_price?: number
@@ -4503,6 +5256,74 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["offering_status_enum"]
       }
+      transition_listing_state_5d: {
+        Args: {
+          p_actor?: string
+          p_entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"]
+          p_listing_id: string
+          p_moderation_state?: string
+          p_payment_state?: Database["public"]["Enums"]["payment_state_enum"]
+          p_publication_state?: Database["public"]["Enums"]["publication_state_enum"]
+          p_reason?: string
+          p_verification_state?: Database["public"]["Enums"]["verification_state_enum"]
+        }
+        Returns: {
+          attributes: NonNullable<Json>
+          business_profile_id: string | null
+          category_id: string
+          commercial_bracket_id: string | null
+          commercial_classification: boolean
+          condition: Database["public"]["Enums"]["listing_condition_enum"]
+          contact_preferences: NonNullable<Json>
+          created_at: string
+          currency: string
+          description: string | null
+          entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"]
+          expires_at: string | null
+          expiry_warning_sent: boolean
+          geo_entity_id: string | null
+          geo_point: unknown
+          id: string
+          is_featured: boolean
+          last_availability_confirmed_at: string | null
+          last_reclassified_at: string | null
+          location_id: string | null
+          material_change_hash: string | null
+          moderation_status:
+            | Database["public"]["Enums"]["moderation_status_enum"]
+            | null
+          offering_family: Database["public"]["Enums"]["offering_family_enum"]
+          organisation_id: string | null
+          payment_state:
+            | Database["public"]["Enums"]["payment_state_enum"]
+            | null
+          price: number
+          price_unit: string | null
+          pricing_snapshot: Json | null
+          publication_state:
+            | Database["public"]["Enums"]["publication_state_enum"]
+            | null
+          published_at: string | null
+          quantity_available: number | null
+          quantity_unit: string | null
+          reference: string
+          search_vector: unknown
+          seller_profile_id: string
+          slug: string
+          sold_at: string | null
+          status: Database["public"]["Enums"]["listing_status_enum"]
+          title: string
+          updated_at: string
+          verification_state: Database["public"]["Enums"]["verification_state_enum"]
+          views_count: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "listing"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       transition_listing_status: {
         Args: {
           p_actor: string
@@ -4532,22 +5353,18 @@ export type Database = {
         }
         Returns: string
       }
-      transition_listing_state_5d: {
-        Args: {
-          p_listing_id: string
-          p_payment_state: Database["public"]["Enums"]["payment_state_enum"] | null
-          p_entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"] | null
-          p_verification_state: Database["public"]["Enums"]["verification_state_enum"] | null
-          p_moderation_state: string | null
-          p_publication_state: Database["public"]["Enums"]["publication_state_enum"] | null
-          p_actor: string
-          p_reason: string | null
-        }
-        Returns: unknown
-      }
     }
     Enums: {
       account_type_enum: "individual" | "business" | "service_provider"
+      activity_label_enum:
+        | "farmer_livestock_keeper"
+        | "produce_trader"
+        | "input_supplier"
+        | "equipment_dealer"
+        | "service_provider"
+        | "cooperative_sacco"
+        | "agricultural_institution"
+        | "other"
       alert_frequency_enum: "instant" | "daily" | "weekly" | "disabled"
       application_method_enum: "external_redirect" | "contact_enquiry"
       attribute_data_type_enum: "text" | "number" | "select" | "boolean"
@@ -4577,12 +5394,22 @@ export type Database = {
         | "institution_representative"
         | "organisation_administrator"
       category_relationship_type_enum: "directional" | "bidirectional"
+      commercial_bracket_enum:
+        | "farmer_producer"
+        | "supplier_dealer"
+        | "service_provider"
+        | "institution_financial"
       contact_method_enum: "telephone" | "whatsapp"
       credit_transaction_type_enum:
         | "purchase"
         | "consumption"
         | "refund"
         | "administrative_adjustment"
+      entitlement_state_enum:
+        | "not_applicable"
+        | "eligible"
+        | "consumed"
+        | "exhausted"
       fulfilment_status_enum: "pending" | "fulfilled" | "failed"
       geo_entity_type_enum:
         | "country"
@@ -4662,12 +5489,20 @@ export type Database = {
         | "cooperative"
         | "development_organisation"
         | "programme"
+      payment_provider_enum: "mpesa_daraja"
       payment_purpose_enum:
         | "listing_fee"
         | "credit_bundle"
         | "featured_upgrade"
         | "business_subscription"
         | "renewal"
+      payment_state_enum:
+        | "unpaid"
+        | "pending"
+        | "paid"
+        | "failed"
+        | "refunded"
+        | "reversed"
       payment_status_enum:
         | "initiated"
         | "pending"
@@ -4675,12 +5510,27 @@ export type Database = {
         | "failed"
         | "cancelled"
         | "reversed"
+      posting_activity_enum:
+        | "sell_produce"
+        | "sell_livestock"
+        | "advertise_inputs"
+        | "advertise_equipment"
+        | "offer_service"
+        | "publish_institutional_offering"
+        | "start_discussion"
+        | "other"
       pricing_action_enum:
         | "listing_fee"
         | "featured_upgrade"
         | "renewal"
         | "subscription"
         | "advertising_fee"
+      publication_state_enum:
+        | "draft"
+        | "unpublished"
+        | "published"
+        | "paused"
+        | "expired"
       recommendation_feedback_type_enum: "dismissed" | "not_relevant" | "useful"
       recommendation_source_enum:
         | "search_result"
@@ -4734,6 +5584,11 @@ export type Database = {
         | "approved"
         | "rejected"
         | "corrections_requested"
+      verification_state_enum:
+        | "unverified"
+        | "pending"
+        | "verified"
+        | "rejected"
       verification_status_enum:
         | "pending"
         | "verified"
@@ -4751,52 +5606,6 @@ export type Database = {
         | "resubmitted"
         | "expired"
       verification_type_enum: "business" | "professional" | "institution"
-      activity_label_enum:
-        | "farmer_livestock_keeper"
-        | "produce_trader"
-        | "input_supplier"
-        | "equipment_dealer"
-        | "service_provider"
-        | "cooperative_sacco"
-        | "agricultural_institution"
-        | "other"
-      commercial_bracket_enum:
-        | "farmer_producer"
-        | "supplier_dealer"
-        | "service_provider"
-        | "institution_financial"
-      posting_activity_enum:
-        | "sell_produce"
-        | "sell_livestock"
-        | "advertise_inputs"
-        | "advertise_equipment"
-        | "offer_service"
-        | "publish_institutional_offering"
-        | "start_discussion"
-        | "other"
-      payment_state_enum:
-        | "unpaid"
-        | "pending"
-        | "paid"
-        | "failed"
-        | "refunded"
-        | "reversed"
-      entitlement_state_enum:
-        | "not_applicable"
-        | "eligible"
-        | "consumed"
-        | "exhausted"
-      verification_state_enum:
-        | "unverified"
-        | "pending"
-        | "verified"
-        | "rejected"
-      publication_state_enum:
-        | "draft"
-        | "unpublished"
-        | "published"
-        | "paused"
-        | "expired"
     }
     CompositeTypes: {
       geometry_dump: {
@@ -4936,6 +5745,16 @@ export const Constants = {
   public: {
     Enums: {
       account_type_enum: ["individual", "business", "service_provider"],
+      activity_label_enum: [
+        "farmer_livestock_keeper",
+        "produce_trader",
+        "input_supplier",
+        "equipment_dealer",
+        "service_provider",
+        "cooperative_sacco",
+        "agricultural_institution",
+        "other",
+      ],
       alert_frequency_enum: ["instant", "daily", "weekly", "disabled"],
       application_method_enum: ["external_redirect", "contact_enquiry"],
       attribute_data_type_enum: ["text", "number", "select", "boolean"],
@@ -4968,12 +5787,24 @@ export const Constants = {
         "organisation_administrator",
       ],
       category_relationship_type_enum: ["directional", "bidirectional"],
+      commercial_bracket_enum: [
+        "farmer_producer",
+        "supplier_dealer",
+        "service_provider",
+        "institution_financial",
+      ],
       contact_method_enum: ["telephone", "whatsapp"],
       credit_transaction_type_enum: [
         "purchase",
         "consumption",
         "refund",
         "administrative_adjustment",
+      ],
+      entitlement_state_enum: [
+        "not_applicable",
+        "eligible",
+        "consumed",
+        "exhausted",
       ],
       fulfilment_status_enum: ["pending", "fulfilled", "failed"],
       geo_entity_type_enum: [
@@ -5063,12 +5894,21 @@ export const Constants = {
         "development_organisation",
         "programme",
       ],
+      payment_provider_enum: ["mpesa_daraja"],
       payment_purpose_enum: [
         "listing_fee",
         "credit_bundle",
         "featured_upgrade",
         "business_subscription",
         "renewal",
+      ],
+      payment_state_enum: [
+        "unpaid",
+        "pending",
+        "paid",
+        "failed",
+        "refunded",
+        "reversed",
       ],
       payment_status_enum: [
         "initiated",
@@ -5078,12 +5918,29 @@ export const Constants = {
         "cancelled",
         "reversed",
       ],
+      posting_activity_enum: [
+        "sell_produce",
+        "sell_livestock",
+        "advertise_inputs",
+        "advertise_equipment",
+        "offer_service",
+        "publish_institutional_offering",
+        "start_discussion",
+        "other",
+      ],
       pricing_action_enum: [
         "listing_fee",
         "featured_upgrade",
         "renewal",
         "subscription",
         "advertising_fee",
+      ],
+      publication_state_enum: [
+        "draft",
+        "unpublished",
+        "published",
+        "paused",
+        "expired",
       ],
       recommendation_feedback_type_enum: [
         "dismissed",
@@ -5148,6 +6005,12 @@ export const Constants = {
         "approved",
         "rejected",
         "corrections_requested",
+      ],
+      verification_state_enum: [
+        "unverified",
+        "pending",
+        "verified",
+        "rejected",
       ],
       verification_status_enum: [
         "pending",

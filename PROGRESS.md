@@ -1,6 +1,6 @@
 # Agrilink Kenya — Remediation Progress & Resume Point
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-18
 **Branch:** `main`
 **Repo:** https://github.com/Kibe1993/Agri_Link
 
@@ -8,7 +8,21 @@
 
 ## What We've Done
 
-We are executing a **10-phase audit-and-remediation** of the Agrilink Kenya agricultural marketplace Next.js app, driven by a detailed spec (48 findings, 111 tasks). **All 10 phases are complete (111 tasks). All 48 findings resolved.**
+We are executing a **10-phase audit-and-remediation** of the Agrilink Kenya agricultural marketplace Next.js app, driven by a detailed spec (48 findings, 111 tasks). All 10 phases are complete (111 tasks). The original 48 findings are resolved.
+
+A subsequent **Production Readiness Audit** (2026-12-18) identified additional findings across 23 capability areas. A **7-workstream remediation** (A–G, 49 tasks, 10 migrations 131–140) was executed to address these:
+
+| Workstream | Name | Status | Commit |
+|------------|------|--------|--------|
+| A | DB Security Hardening | ✅ complete | `c658942` |
+| D | Performance | ✅ complete | `d60cdaa` |
+| F | unified-profile Fixes | ✅ complete | `031acbe` |
+| B | Media Consistency | ✅ complete | `e5df234` |
+| C | Broken Features | ✅ complete | `6b4716a` |
+| E | Config/Ops | ✅ complete | `161e229` |
+| G | Tests + Docs | ✅ complete | (this commit) |
+
+All migrations 131–140 applied to production Supabase. Exit gate green (typecheck + lint + build).
 
 ### Phase 10 — Route Integrity, Observability, Tests (COMPLETE)
 

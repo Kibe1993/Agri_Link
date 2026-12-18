@@ -50,6 +50,68 @@ This document lists all environment variables required by the Agrilink applicati
 |---|---|---|---|---|
 | `NEXT_PUBLIC_SENTRY_DSN` | Yes | No | Sentry DSN for client-side error reporting. From Sentry dashboard → Project Settings → Client Keys. |
 
+## Email (Resend)
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `RESEND_API_KEY` | No | No | Resend API key for email notifications. If unset, email channel is disabled (in-app notifications still work). |
+
+## Service Worker
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `NEXT_PUBLIC_SW_CACHE_VERSION` | Yes | No | Service worker cache version string. Defaults to `dev`. Change on each deploy to invalidate cached assets. |
+
+## Natural Language Search
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `NL_SEARCH_CONFIDENCE_THRESHOLD` | No | No | Minimum confidence score (0–1) for NL search interpretation. Defaults to `0.5`. |
+| `NL_SEARCH_MAX_PHRASE_LENGTH` | No | No | Maximum phrase length for NL search input. Defaults to `500`. |
+
+## Recommendation Engine
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `RECOMMENDATION_CANDIDATE_LIMIT` | No | No | Maximum candidate listings fetched for recommendation scoring. Defaults to `200`. Max `500`. |
+
+## Behavioural Events
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `BEHAVIOURAL_EVENT_RETENTION_DAYS` | No | No | Days to retain behavioural events before purge. Defaults to `180`. |
+| `BEHAVIOURAL_DECAY_HALF_LIFE_DAYS` | No | No | Half-life for inferred event weight decay. Defaults to `30`. |
+
+## Saved Searches
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `SAVED_SEARCH_MAX_PER_BUYER` | No | No | Maximum saved searches per buyer. Defaults to `50`. |
+
+## Discovery Feed
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `DISCOVERY_FEED_FRESHNESS_DAYS` | No | No | Days threshold for feed listing freshness. Defaults to `30`. |
+
+## Media Storage (Cloudinary)
+
+| Variable | Public | Required | Description |
+|---|---|---|---|
+| `MEDIA_STORAGE_PROVIDER` | No | No | Storage provider: `cloudinary` or `r2`. Defaults to `cloudinary`. |
+| `CLOUDINARY_CLOUD_NAME` | No | No | Cloudinary cloud name. Required if provider is `cloudinary`. |
+| `CLOUDINARY_API_KEY` | No | No | Cloudinary API key. Required if provider is `cloudinary`. |
+| `CLOUDINARY_API_SECRET` | No | No | Cloudinary API secret. **Server-only.** Required if provider is `cloudinary`. |
+| `CLOUDINARY_UPLOAD_PRESET` | No | No | Cloudinary unsigned upload preset name. Required if provider is `cloudinary`. |
+| `MEDIA_MAX_IMAGE_MB` | No | No | Max image size in MB. Defaults to `5`. |
+| `MEDIA_MAX_VIDEO_MB` | No | No | Max video size in MB. Defaults to `50`. |
+| `MEDIA_MAX_DOC_MB` | No | No | Max document size in MB. Defaults to `10`. |
+| `MEDIA_MAX_IMAGES` | No | No | Max images per entity. Defaults to `10`. |
+| `MEDIA_MAX_VIDEOS` | No | No | Max videos per entity. Defaults to `3`. |
+| `MEDIA_MAX_DOCS` | No | No | Max documents per entity. Defaults to `5`. |
+| `MEDIA_MAX_TOTAL` | No | No | Max total media per entity. Defaults to `15`. |
+| `MEDIA_VIDEO_MAX_DURATION_SECONDS` | No | No | Max video duration in seconds. Defaults to `60`. |
+
 ## Security Notes
 
 1. **Never commit `.env` files to git.** The `.gitignore` excludes all `.env*` patterns.
