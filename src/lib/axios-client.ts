@@ -53,10 +53,15 @@ function createAxiosClient(): AxiosInstance {
       }
 
       const status = error.response?.status ?? 0;
-      const payload = error.response?.data;
-      const code = payload?.code ?? error.code ?? "unknown_error";
-      const message = payload?.message ?? error.message ?? "Request failed";
-      return Promise.reject(new ApiError(status, code, message, payload?.details));
+      const payload = error.response?.data as Record<string, unknown> | undefined;
+      const nestedError = typeof payload?.error === "object" && payload?.error !== null
+        ? (payload.error as Record<string, unknown>)
+        : undefined;
+      const errorString = typeof payload?.error === "string" ? payload.error : undefined;
+      const code = (nestedError?.code as string) ?? (payload?.code as string) ?? error.code ?? "unknown_error";
+      const message = (nestedError?.message as string) ?? errorString ?? (payload?.message as string) ?? error.message ?? "Request failed";
+      const details = nestedError?.details ?? payload?.details ?? payload?.reasons;
+      return Promise.reject(new ApiError(status, code, message, details));
     },
   );
 

@@ -56,6 +56,7 @@ export async function classifyListing(
 export async function persistClassification(
   listingId: string,
   classification: ClassificationResult,
+  activity?: PostingActivity,
 ): Promise<void> {
   const supabase = await getSupabaseServiceRole();
   const { error } = await supabase
@@ -63,6 +64,7 @@ export async function persistClassification(
     .update({
       commercial_classification: classification.isCommercial,
       commercial_bracket_id: classification.bracket?.id ?? null,
+      posting_activity: activity ?? null,
       last_reclassified_at: new Date().toISOString(),
     })
     .eq("id", listingId);

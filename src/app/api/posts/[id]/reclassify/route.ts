@@ -72,7 +72,7 @@ export async function POST(
       );
     }
 
-    await persistClassification(listing.id, classification);
+    await persistClassification(listing.id, classification, parsed.data.activity);
 
     let newCost: { tokenRate: number; currency: string } | null = null;
     let rechargeRequired = false;

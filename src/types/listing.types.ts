@@ -1,3 +1,5 @@
+import type { PostingActivity } from "./unified-profile.types";
+
 export type ListingStatus =
   | "draft"
   | "awaiting_payment"
@@ -49,6 +51,7 @@ export type Listing = {
   updated_at: string;
   commercial_classification: boolean | null;
   commercial_bracket_id: string | null;
+  posting_activity: PostingActivity | null;
   payment_state: string | null;
   entitlement_state: string | null;
   verification_state: string | null;

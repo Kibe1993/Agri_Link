@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       contact_preferences: rest.contact_preferences,
     });
 
-    await persistClassification(listing.id, classification);
+    await persistClassification(listing.id, classification, activity);
 
     let pricingPreview: { tokenRate: number; currency: string; bracket: unknown } | null = null;
     let paymentRequired = false;

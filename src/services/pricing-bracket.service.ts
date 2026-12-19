@@ -26,19 +26,24 @@ import { calculateFee } from "@/services/payment.service";
 export async function getListingFee(listing: {
   commercial_bracket_id: string | null;
   commercial_classification: boolean | null;
+  posting_activity: PostingActivity | null;
 }): Promise<number> {
   if (!listing.commercial_bracket_id) {
     return calculateFee("listing_fee");
   }
 
   const supabase = await getSupabasePublic();
-  const { data } = await supabase
+  let query = supabase
     .from("bracket_token_rate")
     .select("token_rate")
     .eq("bracket_id", listing.commercial_bracket_id)
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
+    .eq("is_active", true);
+
+  if (listing.posting_activity) {
+    query = query.eq("activity", listing.posting_activity);
+  }
+
+  const { data } = await query.limit(1).maybeSingle();
 
   const rate = data as { token_rate: number } | null;
   if (rate) return Number(rate.token_rate);

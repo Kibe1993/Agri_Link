@@ -1460,6 +1460,7 @@ export type Database = {
           payment_state:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
+          posting_activity: Database["public"]["Enums"]["posting_activity_enum"] | null
           price: number
           price_unit: string | null
           pricing_snapshot: Json | null
@@ -1515,6 +1516,7 @@ export type Database = {
           payment_state?:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
+          posting_activity?: Database["public"]["Enums"]["posting_activity_enum"] | null
           price: number
           price_unit?: string | null
           pricing_snapshot?: Json | null
@@ -1566,6 +1568,7 @@ export type Database = {
           payment_state?:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
+          posting_activity?: Database["public"]["Enums"]["posting_activity_enum"] | null
           price?: number
           price_unit?: string | null
           pricing_snapshot?: Json | null
@@ -4008,7 +4011,8 @@ export type Database = {
           payment_state:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
-          price: number | null
+          posting_activity: Database["public"]["Enums"]["posting_activity_enum"] | null
+          price: number
           price_unit: string | null
           pricing_snapshot: Json | null
           publication_state:
@@ -5481,6 +5485,7 @@ export type Database = {
           payment_state:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
+          posting_activity: Database["public"]["Enums"]["posting_activity_enum"] | null
           price: number
           price_unit: string | null
           pricing_snapshot: Json | null
