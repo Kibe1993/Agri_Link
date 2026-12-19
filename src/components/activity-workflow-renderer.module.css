@@ -22,4 +22,9 @@
 .progressTrack { width: 100%; height: 6px; background: var(--color-border); border-radius: var(--radius-sm); overflow: hidden; }
 .progressFill { height: 100%; background: var(--color-primary); border-radius: var(--radius-sm); transition: width 0.2s ease; }
 .progressFillError { background: var(--color-error); }
-.progressFillDone { background: var(--color-success-text); }
+.progressFillDone { background: var(--color-success-text); }.publishInfo { max-width: 480px; text-align: center; }
+.publishInfoText { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin: 0; }
+.paymentPendingBanner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); background: var(--color-warning-bg, #FEF3C7); border: 1px solid var(--color-warning-border, #F59E0B); border-radius: var(--radius-md); max-width: 480px; text-align: left; }
+.paymentIcon { width: 24px; height: 24px; color: var(--color-warning-text, #92400E); flex-shrink: 0; }
+.paymentMessage { font-size: var(--text-body-sm); color: var(--color-warning-text, #92400E); margin: 0; font-weight: 600; }
+.actionIcon { width: 16px; height: 16px; }

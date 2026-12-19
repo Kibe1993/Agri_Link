@@ -56,6 +56,13 @@ function resourceTypeFromPath(storagePath: string): "image" | "video" | "raw" {
   return EXT_TO_RESOURCE_TYPE[ext] ?? "image";
 }
 
+function stripExtension(path: string): string {
+  const dot = path.lastIndexOf(".");
+  const slash = path.lastIndexOf("/");
+  if (dot > slash && dot >= 0) return path.slice(0, dot);
+  return path;
+}
+
 function extractErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "object" && error !== null) {
@@ -93,8 +100,8 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
     const ext = extFromFilename(file.filename) || "bin";
     const uuid = randomUUID();
     const folder = `${entity.entityType}/${entity.entityId}`;
-    const publicId = `${uuid}.${ext}`;
-    const storagePath = `${folder}/${publicId}`;
+    const publicId = uuid;
+    const storagePath = `${folder}/${uuid}.${ext}`;
     const resourceType = RESOURCE_TYPE_MAP[file.mediaType];
 
     const timestamp = Math.floor(Date.now() / 1000);
@@ -139,7 +146,8 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
         secure: true,
       });
 
-      const result = await cloudinary.api.resource(storagePath, {
+      const cloudinaryPublicId = stripExtension(storagePath);
+      const result = await cloudinary.api.resource(cloudinaryPublicId, {
         resource_type: resourceType,
       });
 
@@ -178,15 +186,16 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
 
   async deleteAsset(storagePath: string): Promise<void> {
     const resourceType = resourceTypeFromPath(storagePath);
+    const cloudinaryPublicId = stripExtension(storagePath);
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = cloudinary.utils.api_sign_request(
-      { public_id: storagePath, timestamp },
+      { public_id: cloudinaryPublicId, timestamp },
       this.config.apiSecret,
     );
 
     const url = `https://api.cloudinary.com/v1_1/${this.config.cloudName}/${resourceType}/destroy`;
     const body = new URLSearchParams({
-      public_id: storagePath,
+      public_id: cloudinaryPublicId,
       timestamp: String(timestamp),
       signature,
       api_key: this.config.apiKey,
@@ -206,8 +215,7 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
 
   getPublicUrl(storagePath: string): string {
     const resourceType = resourceTypeFromPath(storagePath);
-    const ext = extFromFilename(storagePath);
-    return `https://res.cloudinary.com/${this.config.cloudName}/${resourceType}/upload/${storagePath}${ext ? "" : ""}`;
+    return `https://res.cloudinary.com/${this.config.cloudName}/${resourceType}/upload/${storagePath}`;
   }
 
   getThumbnailUrl(storagePath: string, options: ThumbnailOptions): string {

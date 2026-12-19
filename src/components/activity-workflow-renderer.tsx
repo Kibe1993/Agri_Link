@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, Loader2 } from "lucide-react";
+import { CheckCircle, Loader2, AlertCircle, ExternalLink } from "lucide-react";
 import type { ActivityWorkflow, CommercialBracketSummary } from "@/types/unified-profile.types";
 import type { CategoryTreeNode } from "@/types/category.types";
 import { MinimalPostForm, type FormValues } from "@/components/minimal-post-form";
@@ -43,6 +43,13 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [mediaUploading, setMediaUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ fileName: string; percent: number; status: "uploading" | "done" | "error" }[]>([]);
   const [uploadSummary, setUploadSummary] = useState<{ success: number; failed: number } | null>(null);
+  const [paymentRequired, setPaymentRequired] = useState(false);
+  const [creditsAvailable, setCreditsAvailable] = useState(0);
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState(false);
+  const [paymentPending, setPaymentPending] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   const handleCategoryChange = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -84,9 +91,20 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         console.error("[create-post] API returned error", { status: response.status, data });
         throw new Error(data.error ?? "Failed to create post");
       }
-      const data = (await response.json()) as { listing: { id: string }; paymentRequired: boolean };
+      const data = (await response.json()) as {
+        listing: { id: string };
+        paymentRequired: boolean;
+        paymentOptions?: { creditsAvailable: number; subscriptionActive: boolean };
+      };
       const listingId = data.listing.id;
-      console.info("[create-post] Post created", { listingId, paymentRequired: data.paymentRequired });
+      console.info("[create-post] Post created", {
+        listingId,
+        paymentRequired: data.paymentRequired,
+        creditsAvailable: data.paymentOptions?.creditsAvailable,
+      });
+
+      setPaymentRequired(data.paymentRequired);
+      setCreditsAvailable(data.paymentOptions?.creditsAvailable ?? 0);
 
       let uploadHadFailures = false;
       if (selectedFiles.length > 0) {
@@ -107,17 +125,6 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         setMediaUploading(false);
       }
 
-      if (!data.paymentRequired && !uploadHadFailures) {
-        console.info("[activity-workflow] Auto-publishing listing", { listingId, reason: "no payment required and media upload OK" });
-        await fetch(`/api/listings/${listingId}/publish`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
-        }).catch((err) => console.error("[activity-workflow] Auto-publish failed —", err));
-      } else if (uploadHadFailures) {
-        console.warn("[activity-workflow] Skipping auto-publish because media upload failed", { listingId });
-      }
-
       setCreatedListingId(listingId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -128,6 +135,52 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
 
   const showProgressiveInfo =
     workflow.verificationRequirements.length > 0 || workflow.allowsOrganisation;
+
+  const handlePublish = useCallback(async () => {
+    if (!createdListingId) return;
+    setPublishing(true);
+    setPublishError(null);
+    setPaymentPending(false);
+    setPaymentMessage(null);
+    try {
+      const useCredit = paymentRequired && creditsAvailable > 0;
+      console.info("[publish] Publishing listing", {
+        listingId: createdListingId,
+        paymentRequired,
+        creditsAvailable,
+        useCredit,
+      });
+      const response = await fetch(`/api/listings/${createdListingId}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ useCredit }),
+      });
+      const data = (await response.json()) as {
+        status: string;
+        message?: string;
+        paymentId?: string;
+        fee?: number;
+        customerMessage?: string;
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(data.error ?? data.message ?? "Failed to publish listing");
+      }
+      if (data.status === "active") {
+        console.info("[publish] Listing published successfully", { listingId: createdListingId });
+        setPublished(true);
+      } else if (data.status === "pending") {
+        console.info("[publish] Payment initiated", { listingId: createdListingId, paymentId: data.paymentId });
+        setPaymentPending(true);
+        setPaymentMessage(data.customerMessage ?? "Check your phone for the M-Pesa payment prompt.");
+      }
+    } catch (err) {
+      console.error("[publish] Failed —", err);
+      setPublishError(err instanceof Error ? err.message : "Failed to publish listing");
+    } finally {
+      setPublishing(false);
+    }
+  }, [createdListingId, paymentRequired, creditsAvailable]);
 
   const handleFinish = useCallback(() => {
     router.push("/profile");
@@ -167,21 +220,94 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
                     : `${uploadSummary.failed} of ${selectedFiles.length} file(s) failed to upload. ${uploadSummary.success} succeeded.`}
                 </div>
               )}
-              <p className={styles.successMessage}>
-                {uploadSummary && uploadSummary.failed > 0
-                  ? uploadSummary.failed === selectedFiles.length
-                    ? "Your post was created, but no files were uploaded. You can try adding media below."
-                    : "Some files were uploaded. You can add more or retry failed uploads below."
-                  : selectedFiles.length > 0
-                    ? "Your files have been uploaded. You can add more media below."
-                    : "Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media."}
-              </p>
-              <MediaUploader entityType="listing" entityId={createdListingId} />
-              <div className={styles.successActions}>
-                <Button variant="primary" size="md" onClick={handleFinish}>
-                  Finish
-                </Button>
-              </div>
+
+              {published ? (
+                <>
+                  <p className={styles.successMessage}>
+                    Your listing is now live and visible to buyers in the marketplace.
+                  </p>
+                  <div className={styles.successActions}>
+                    <Button
+                      as="link"
+                      href={`/listings/${createdListingId}`}
+                      variant="primary"
+                      size="md"
+                    >
+                      <ExternalLink className={styles.actionIcon} aria-hidden="true" />
+                      View Listing
+                    </Button>
+                    <Button variant="secondary" size="md" onClick={handleFinish}>
+                      Finish
+                    </Button>
+                  </div>
+                </>
+              ) : paymentPending ? (
+                <>
+                  <div className={styles.paymentPendingBanner} role="status">
+                    <AlertCircle className={styles.paymentIcon} aria-hidden="true" />
+                    <p className={styles.paymentMessage}>
+                      {paymentMessage ?? "Check your phone for the M-Pesa payment prompt."}
+                    </p>
+                  </div>
+                  <p className={styles.successMessage}>
+                    Once payment is confirmed, your listing will be published automatically.
+                  </p>
+                  <div className={styles.successActions}>
+                    <Button variant="secondary" size="md" onClick={handleFinish}>
+                      Finish
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className={styles.successMessage}>
+                    {uploadSummary && uploadSummary.failed > 0
+                      ? uploadSummary.failed === selectedFiles.length
+                        ? "Your post was created, but no files were uploaded. You can try adding media below."
+                        : "Some files were uploaded. You can add more or retry failed uploads below."
+                      : selectedFiles.length > 0
+                        ? "Your files have been uploaded. You can add more media below."
+                        : "Add photos, videos, or documents to make your listing stand out. Buyers are more likely to contact sellers with media."}
+                  </p>
+                  <MediaUploader entityType="listing" entityId={createdListingId} />
+
+                  {publishError && (
+                    <div className={styles.uploadErrorBanner} role="alert">
+                      {publishError}
+                    </div>
+                  )}
+
+                  <div className={styles.publishInfo}>
+                    {!paymentRequired ? (
+                      <p className={styles.freeNote}>This is a community post — no payment required to publish.</p>
+                    ) : creditsAvailable > 0 ? (
+                      <p className={styles.publishInfoText}>
+                        You have <strong>{creditsAvailable}</strong> credit{creditsAvailable === 1 ? "" : "s"} available.
+                        Publishing will use one credit.
+                      </p>
+                    ) : (
+                      <p className={styles.publishInfoText}>
+                        This listing requires a fee. You will receive an M-Pesa prompt to complete payment.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.successActions}>
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onClick={handlePublish}
+                      loading={publishing}
+                      disabled={publishing}
+                    >
+                      {publishing ? "Publishing..." : "Publish Listing"}
+                    </Button>
+                    <Button variant="secondary" size="md" onClick={handleFinish}>
+                      Save as Draft
+                    </Button>
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>

@@ -34,17 +34,32 @@ function classifyMediaType(mimeType: string): MediaType | null {
   return null;
 }
 
+type UploadParams = {
+  uploadUrl: string;
+  storagePath: string;
+  signature?: string;
+  timestamp?: number;
+  apiKey?: string;
+  folder?: string;
+  publicId?: string;
+};
+
 function uploadFile(
-  uploadUrl: string,
+  params: UploadParams,
   file: File,
   onProgress: (percent: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", uploadUrl);
+    xhr.open("POST", params.uploadUrl);
 
     const formData = new FormData();
     formData.append("file", file);
+    if (params.folder) formData.append("folder", params.folder);
+    if (params.publicId) formData.append("public_id", params.publicId);
+    if (params.apiKey) formData.append("api_key", params.apiKey);
+    if (params.timestamp !== undefined) formData.append("timestamp", String(params.timestamp));
+    if (params.signature) formData.append("signature", params.signature);
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
@@ -143,14 +158,11 @@ export function MediaUploader({
           return;
         }
 
-        const urlData = (await urlResponse.json()) as {
-          uploadUrl: string;
-          storagePath: string;
-        };
+        const urlData = (await urlResponse.json()) as UploadParams;
 
         updateUpload(uploadId, { state: "uploading", progress: 0, storagePath: urlData.storagePath });
 
-        await uploadFile(urlData.uploadUrl, file, (percent) => {
+        await uploadFile(urlData, file, (percent) => {
           updateUpload(uploadId, { progress: percent });
         });
 
