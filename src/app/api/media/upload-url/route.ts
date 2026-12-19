@@ -34,6 +34,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
+    console.info("[media-upload-url] Request", {
+      userId: session.clerkUserId,
+      entityType: parsed.data.entity.entity_type,
+      entityId: parsed.data.entity.entity_id,
+      filename: parsed.data.file.filename,
+      mediaType: parsed.data.file.media_type,
+      sizeBytes: parsed.data.file.size_bytes,
+    });
     const result = await requestMediaUploadUrl(
       session,
       { entityType: parsed.data.entity.entity_type, entityId: parsed.data.entity.entity_id },
@@ -47,8 +55,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         height: parsed.data.file.height,
       },
     );
+    console.info("[media-upload-url] Issued", {
+      storagePath: result.storagePath,
+      uploadMethod: result.uploadMethod,
+    });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    console.error("[media-upload-url] Failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     const status = getErrorStatusCode(error);
     const message = safeErrorMessage(error, "Failed to create upload URL");
     return NextResponse.json({ error: message }, { status });

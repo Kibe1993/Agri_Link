@@ -79,6 +79,7 @@ export function ProfilePosts({ posts, username }: ProfilePostsProps) {
                 status={post.status}
                 slug={post.slug}
                 listingTitle={post.title}
+                refreshAfterDelete
               />
             </li>
           ))}

@@ -87,7 +87,7 @@ export async function initiatePayment(
   if (input.listing_id) {
     purpose = "listing_fee";
     listingId = input.listing_id;
-    amount = await calculateFee("listing_fee");
+    amount = input.feeAmount ?? await calculateFee("listing_fee");
     accountRef = input.listing_id.slice(0, 12);
     desc = "Listing fee";
 

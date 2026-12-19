@@ -34,13 +34,28 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
+    console.info("[media-confirm] Request", {
+      userId: session.clerkUserId,
+      entityType: parsed.data.entity.entity_type,
+      entityId: parsed.data.entity.entity_id,
+      storagePath: parsed.data.storage_path,
+    });
     const asset = await confirmMediaUpload(
       session,
       { entityType: parsed.data.entity.entity_type, entityId: parsed.data.entity.entity_id },
       parsed.data.storage_path,
     );
+    console.info("[media-confirm] Verified", {
+      storagePath: parsed.data.storage_path,
+      assetId: asset.id,
+      mimeType: asset.mimeType,
+    });
     return NextResponse.json({ asset }, { status: 201 });
   } catch (error) {
+    console.error("[media-confirm] Failed", {
+      storagePath: parsed.data.storage_path,
+      error: error instanceof Error ? error.message : String(error),
+    });
     const status = getErrorStatusCode(error);
     const message = safeErrorMessage(error, "Failed to confirm upload");
     return NextResponse.json({ error: message }, { status });

@@ -2,7 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/services/auth.service";
 import { getListingById, evaluatePublicationConditions } from "@/services/listing.service";
-import { initiatePayment, calculateFee } from "@/services/payment.service";
+import { initiatePayment } from "@/services/payment.service";
+import { getListingFee } from "@/services/pricing-bracket.service";
 import { getCredits } from "@/services/credit.service";
 import { getActiveSubscription } from "@/services/subscription.service";
 import { authorisePublication } from "@/services/publication-authorisation.service";
@@ -85,7 +86,7 @@ export async function POST(
       });
     }
 
-    if (listing.commercial_classification === false) {
+    if (listing.commercial_classification !== true) {
       await authorisePublication(session, id, "free_entitlement");
 
       console.info("publication.path.consolidated", {
@@ -160,8 +161,25 @@ export async function POST(
       });
     }
 
-    const fee = await calculateFee("listing_fee");
-    const result = await initiatePayment(session, { listing_id: id });
+    const fee = await getListingFee(listing);
+
+    if (fee === 0) {
+      await authorisePublication(session, id, "free_entitlement");
+
+      console.info("publication.path.consolidated", {
+        listing_id: id,
+        legacy_path: "commercial_zero_fee_free_publish",
+        method: "free_entitlement",
+        fee,
+      });
+
+      return NextResponse.json({
+        status: "active",
+        message: "Commercial listing published. Fee is zero — no payment required.",
+      });
+    }
+
+    const result = await initiatePayment(session, { listing_id: id, feeAmount: fee });
 
     return NextResponse.json({
       status: "pending",
@@ -170,6 +188,11 @@ export async function POST(
       customerMessage: result.customerMessage,
     });
   } catch (error) {
+    console.error("publication.publish.failed", {
+      listing_id: id,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     const status = getErrorStatusCode(error);
     const message = safeErrorMessage(error, "Failed to publish listing");
     return NextResponse.json({ error: message }, { status });

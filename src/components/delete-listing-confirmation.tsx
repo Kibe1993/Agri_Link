@@ -51,7 +51,7 @@ export function DeleteListingConfirmation({
     setDeleting(true);
     setError(null);
     try {
-      await apiClient.delete(`/api/listings/${listingId}`);
+      await apiClient.delete(`/listings/${listingId}`);
       await onConfirm();
     } catch (err) {
       const message =

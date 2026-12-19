@@ -10,6 +10,7 @@ import type {
 import { MediaValidationError, MediaProviderError } from "@/types/media.types";
 import { getStorageAdapter } from "@/lib/storage/storage-adapter.factory";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { verifyEntityOwnership } from "./media-ownership.service";
 import { verifyMimeType } from "./media-mime.service";
@@ -102,6 +103,7 @@ export async function requestMediaUploadUrl(
     profile_id: session.profile!.id,
     storage_path: response.storagePath,
     media_type: file.mediaType,
+    mime_type: file.mimeType,
     storage_provider: adapter.providerId,
   });
 
@@ -144,15 +146,20 @@ export async function confirmMediaUpload(
 
   const pendingRow = pending as {
     media_type: string;
+    mime_type: string;
     storage_provider: string;
   };
 
   const adapter = getStorageAdapter();
+
+  const confirm = await adapter.confirmUpload(storagePath);
+
   const mimeResult = await verifyMimeType(
     adapter,
     storagePath,
     pendingRow.media_type as MediaType,
-    "application/octet-stream",
+    pendingRow.mime_type,
+    confirm,
   );
 
   if (!mimeResult.verified) {
@@ -160,7 +167,6 @@ export async function confirmMediaUpload(
     throw new MediaValidationError(mimeResult.reason ?? "MIME verification failed");
   }
 
-  const confirm = await adapter.confirmUpload(storagePath);
   const publicUrl = adapter.getPublicUrl(storagePath);
   const thumbnailUrl = confirm.width && confirm.height
     ? adapter.getThumbnailUrl(storagePath, { width: 400, height: 400 })
@@ -307,6 +313,19 @@ export async function reorderMedia(
 
 export async function getEntityMedia(entity: EntityRef): Promise<MediaAsset[]> {
   const supabase = await getSupabaseAuthenticated();
+  const { data, error } = await supabase
+    .from("entity_media")
+    .select("*")
+    .eq("entity_type", entity.entityType)
+    .eq("entity_id", entity.entityId)
+    .order("display_order", { ascending: true });
+
+  if (error) throw new MediaProviderError("Failed to fetch media");
+  return (data as EntityMediaRow[]).map(rowToAsset);
+}
+
+export async function getEntityMediaPublic(entity: EntityRef): Promise<MediaAsset[]> {
+  const supabase = await getSupabasePublic();
   const { data, error } = await supabase
     .from("entity_media")
     .select("*")

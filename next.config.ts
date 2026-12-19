@@ -72,7 +72,7 @@ const nextConfig: NextConfig = {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data:",
-          "connect-src 'self' https://*.supabase.co https://api.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://*.clerk-telemetry.com https://*.protect.clerk.com:* https://*.sentry.io https://images.unsplash.com",
+          "connect-src 'self' https://*.supabase.co https://api.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://*.clerk-telemetry.com https://*.protect.clerk.com:* https://*.sentry.io https://images.unsplash.com https://api.cloudinary.com https://res.cloudinary.com",
           "frame-src 'self' https://*.clerk.accounts.dev https://challenges.cloudflare.com https://*.protect.clerk.com",
           "worker-src 'self' blob:",
           "object-src 'none'",

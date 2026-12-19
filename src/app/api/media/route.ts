@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { getEntityMedia } from "@/services/media.service";
+import { getEntityMedia, getEntityMediaPublic } from "@/services/media.service";
 import { entityRefSchema } from "@/schemas/media.schema";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 import type { EntityType } from "@/types/media.types";
@@ -24,12 +24,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  const entityRef = {
+    entityType: parsed.data.entity_type as EntityType,
+    entityId: parsed.data.entity_id,
+  };
+
   try {
-    const media = await getEntityMedia({
-      entityType: parsed.data.entity_type as EntityType,
-      entityId: parsed.data.entity_id,
-    });
-    return NextResponse.json({ media }, { status: 200 });
+    try {
+      const media = await getEntityMedia(entityRef);
+      return NextResponse.json({ media }, { status: 200 });
+    } catch {
+      const media = await getEntityMediaPublic(entityRef);
+      return NextResponse.json({ media }, { status: 200 });
+    }
   } catch (error) {
     const status = getErrorStatusCode(error);
     const message = safeErrorMessage(error, "Failed to fetch media");

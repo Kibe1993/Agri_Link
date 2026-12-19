@@ -12,6 +12,7 @@ type ListingOwnerActionsProps = {
   status: string;
   slug: string;
   listingTitle: string;
+  refreshAfterDelete?: boolean;
 };
 
 const EDIT_DISABLED_STATUSES = new Set(["sold", "expired", "suspended"]);
@@ -21,6 +22,7 @@ export function ListingOwnerActions({
   status,
   slug,
   listingTitle,
+  refreshAfterDelete = false,
 }: ListingOwnerActionsProps) {
   const router = useRouter();
   const [showDelete, setShowDelete] = useState(false);
@@ -52,7 +54,11 @@ export function ListingOwnerActions({
           listingTitle={listingTitle}
           onConfirm={async () => {
             setShowDelete(false);
-            router.push("/profile");
+            if (refreshAfterDelete) {
+              router.refresh();
+            } else {
+              router.push("/profile");
+            }
           }}
           onCancel={() => setShowDelete(false)}
         />

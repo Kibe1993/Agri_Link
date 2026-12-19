@@ -34,6 +34,7 @@ export type InitiatePaymentInput = {
   business_package?: "starter" | "growth" | "premium";
   renewal_listing_id?: string;
   buyer_request_id?: string;
+  feeAmount?: number;
 };
 
 export type CreditPackage = {

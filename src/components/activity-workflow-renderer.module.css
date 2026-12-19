@@ -17,4 +17,9 @@
 .uploadErrorText { font-size: var(--text-small); color: var(--color-error); font-weight: 600; }
 .uploadErrorBanner { padding: var(--space-3) var(--space-4); background: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-md); font-size: var(--text-body-sm); max-width: 480px; }
 .spinner { width: 24px; height: 24px; color: var(--color-primary); animation: spin 1s linear infinite; }
-@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }.formUploadProgress { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.formUploadHeader { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-body-sm); font-weight: 600; color: var(--color-primary-deep); }
+.progressTrack { width: 100%; height: 6px; background: var(--color-border); border-radius: var(--radius-sm); overflow: hidden; }
+.progressFill { height: 100%; background: var(--color-primary); border-radius: var(--radius-sm); transition: width 0.2s ease; }
+.progressFillError { background: var(--color-error); }
+.progressFillDone { background: var(--color-success-text); }

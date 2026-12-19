@@ -18,6 +18,7 @@ export default async function ProfilePostsPage({
     .from("listing")
     .select("id, title, slug, price, currency, status, publication_state, payment_state, entitlement_state, verification_state, moderation_status, commercial_classification, commercial_bracket_id, created_at")
     .eq("seller_profile_id", session.profile!.id)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
   return <ProfilePosts posts={posts ?? []} username={username} />;

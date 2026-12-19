@@ -13,6 +13,38 @@ import { createBracketSchema, setBracketTokenRateSchema } from "@/schemas/unifie
 import type { CreateBracketInput, SetBracketTokenRateInput } from "@/schemas/unified-profile.schema";
 import type { CommercialBracket, CommercialBracketName, BracketTokenRate, PostingActivity } from "@/types/unified-profile.types";
 import type { Session } from "@/types/auth.types";
+import { calculateFee } from "@/services/payment.service";
+
+/**
+ * Resolves the listing publication fee using bracket_token_rate as the
+ * primary source of truth. Falls back to pricing_config.listing_fee_standard
+ * only when the listing has no commercial_bracket_id (unmapped or community).
+ *
+ * This mirrors the authorise_publication RPC (migration 161) which queries
+ * bracket_token_rate by bracket_id with limit 1.
+ */
+export async function getListingFee(listing: {
+  commercial_bracket_id: string | null;
+  commercial_classification: boolean | null;
+}): Promise<number> {
+  if (!listing.commercial_bracket_id) {
+    return calculateFee("listing_fee");
+  }
+
+  const supabase = await getSupabasePublic();
+  const { data } = await supabase
+    .from("bracket_token_rate")
+    .select("token_rate")
+    .eq("bracket_id", listing.commercial_bracket_id)
+    .eq("is_active", true)
+    .limit(1)
+    .maybeSingle();
+
+  const rate = data as { token_rate: number } | null;
+  if (rate) return Number(rate.token_rate);
+
+  return calculateFee("listing_fee");
+}
 
 export async function getTokenRate(
   bracketId: string,

@@ -7,6 +7,38 @@ type UploadProgress = {
   status: "uploading" | "done" | "error";
 };
 
+const EXT_TO_MIME: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+  svg: "image/svg+xml",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  avi: "video/x-msvideo",
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+function inferMimeType(file: File): string {
+  if (file.type && file.type !== "application/octet-stream") {
+    return file.type;
+  }
+  const dot = file.name.lastIndexOf(".");
+  if (dot >= 0) {
+    const ext = file.name.slice(dot + 1).toLowerCase();
+    const inferred = EXT_TO_MIME[ext];
+    if (inferred) return inferred;
+  }
+  return file.type || "application/octet-stream";
+}
+
 export async function uploadListingMedia(
   listingId: string,
   files: SelectedFile[],
@@ -68,6 +100,15 @@ async function requestUploadUrl(
   listingId: string,
   selected: SelectedFile,
 ): Promise<UploadUrlResult> {
+  const mimeType = inferMimeType(selected.file);
+  console.info("[cloudinary-upload] Requesting upload URL", {
+    listingId,
+    fileName: selected.file.name,
+    fileType: selected.file.type,
+    inferredMimeType: mimeType,
+    fileSize: selected.file.size,
+    mediaType: selected.mediaType,
+  });
   const response = await fetch("/api/media/upload-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -75,7 +116,7 @@ async function requestUploadUrl(
       entity: { entity_type: "listing", entity_id: listingId },
       file: {
         filename: selected.file.name,
-        mime_type: selected.file.type,
+        mime_type: mimeType,
         size_bytes: selected.file.size,
         media_type: selected.mediaType,
       },
@@ -83,9 +124,21 @@ async function requestUploadUrl(
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
+    console.error("[cloudinary-upload] Failed to get upload URL", { status: response.status, data });
     throw new Error(data.error ?? "Failed to get upload URL");
   }
-  return (await response.json()) as UploadUrlResult;
+  const result = (await response.json()) as UploadUrlResult;
+  console.info("[cloudinary-upload] Got upload URL", {
+    uploadUrl: result.uploadUrl,
+    storagePath: result.storagePath,
+    hasSignature: !!result.signature,
+    hasApiKey: !!result.apiKey,
+    timestamp: result.timestamp,
+    folder: result.folder,
+    publicId: result.publicId,
+    uploadPreset: result.uploadPreset,
+  });
+  return result;
 }
 
 async function uploadToProvider(
@@ -103,19 +156,41 @@ async function uploadToProvider(
     });
     xhr.addEventListener("load", () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`Upload failed with status ${xhr.status}`));
+      else {
+        const body = xhr.responseText?.slice(0, 300) ?? "";
+        reject(new Error(`Upload failed with status ${xhr.status}: ${body}`));
+      }
     });
-    xhr.addEventListener("error", () => reject(new Error("Upload failed")));
+    xhr.addEventListener("error", () => {
+      const status = xhr.status;
+      const body = xhr.responseText?.slice(0, 300) ?? "";
+      reject(new Error(`Upload network error (status=${status}, url=${uploadUrl}): ${body}`));
+    });
     xhr.addEventListener("abort", () => reject(new Error("Upload aborted")));
 
     const formData = new FormData();
     formData.append("file", file);
     if (params.folder) formData.append("folder", params.folder);
     if (params.publicId) formData.append("public_id", params.publicId);
+    if (params.uploadPreset) formData.append("upload_preset", params.uploadPreset);
 
     if (params.apiKey) formData.append("api_key", params.apiKey);
     if (params.timestamp !== undefined) formData.append("timestamp", String(params.timestamp));
     if (params.signature) formData.append("signature", params.signature);
+
+    console.info("[cloudinary-upload] Sending to Cloudinary", {
+      uploadUrl,
+      fileName: file.name,
+      fileSize: file.size,
+      fileType: file.type,
+      folder: params.folder,
+      publicId: params.publicId,
+      hasSignature: !!params.signature,
+      hasApiKey: !!params.apiKey,
+      timestamp: params.timestamp,
+      uploadPreset: params.uploadPreset,
+      formDataFields: [...formData.keys()].filter((k) => k !== "file"),
+    });
 
     xhr.open("POST", uploadUrl);
     xhr.send(formData);
@@ -128,6 +203,7 @@ async function confirmUpload(
   storagePath: string,
   providerPublicId: string,
 ): Promise<void> {
+  const mimeType = inferMimeType(selected.file);
   const response = await fetch("/api/media/confirm", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -135,7 +211,7 @@ async function confirmUpload(
       entity: { entity_type: "listing", entity_id: listingId },
       file: {
         filename: selected.file.name,
-        mime_type: selected.file.type,
+        mime_type: mimeType,
         size_bytes: selected.file.size,
         media_type: selected.mediaType,
       },

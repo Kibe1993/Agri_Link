@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiClient } from "@/lib/axios-client";
 import type { Listing, ListingCondition } from "@/types/listing.types";
+import { ListingMediaManager } from "@/components/listing-media-manager";
 import styles from "./listing-edit-form.module.css";
 
 const editFormSchema = z.object({
@@ -56,7 +57,7 @@ export function ListingEditForm({ listing }: ListingEditFormProps) {
   const onSubmit = async (values: EditFormValues) => {
     setSubmitError(null);
     try {
-      await apiClient.patch(`/api/listings/${listing.id}`, values);
+      await apiClient.patch(`/listings/${listing.id}`, values);
       router.push(`/listings/${listing.slug}`);
       router.refresh();
     } catch (err) {
@@ -148,6 +149,8 @@ export function ListingEditForm({ listing }: ListingEditFormProps) {
           ))}
         </select>
       </div>
+
+      <ListingMediaManager listingId={listing.id} />
 
       <div className={styles.actions}>
         <button

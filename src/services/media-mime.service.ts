@@ -1,4 +1,5 @@
 import type { StorageAdapter } from "@/lib/storage/storage-adapter.types";
+import type { ConfirmResult } from "@/types/media.types";
 import { ALLOWED_MIME_TYPES, ALLOWED_EXTENSIONS } from "@/types/media.types";
 import type { MediaType } from "@/types/media.types";
 
@@ -16,16 +17,18 @@ function extFromPath(storagePath: string): string {
 /**
  * Cross-checks the provider-reported content type against the declared MIME
  * and the file extension. Rejects disguised executables.
- * Pure function — no DB, no side effects beyond the adapter call.
+ * Pure function — no DB, no side effects. The caller must obtain the
+ * ConfirmResult from adapter.confirmUpload() once and pass it in, so that
+ * the provider metadata is fetched only once per confirmation.
  */
 export async function verifyMimeType(
   adapter: StorageAdapter,
   storagePath: string,
   declaredMediaType: MediaType,
   declaredMimeType: string,
+  confirmResult: ConfirmResult,
 ): Promise<MimeVerificationResult> {
-  const confirm = await adapter.confirmUpload(storagePath);
-  const reportedContentType = confirm.contentType.toLowerCase();
+  const reportedContentType = confirmResult.contentType.toLowerCase();
   const ext = extFromPath(storagePath);
 
   const allowedMimes = ALLOWED_MIME_TYPES[declaredMediaType];

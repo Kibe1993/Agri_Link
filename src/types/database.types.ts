@@ -2330,6 +2330,7 @@ export type Database = {
           expires_at: string
           id: string
           media_type: string
+          mime_type: string
           profile_id: string
           storage_path: string
           storage_provider: string
@@ -2342,6 +2343,7 @@ export type Database = {
           expires_at?: string
           id?: string
           media_type: string
+          mime_type?: string
           profile_id: string
           storage_path: string
           storage_provider: string
@@ -2353,6 +2355,7 @@ export type Database = {
           expires_at?: string
           id?: string
           media_type?: string
+          mime_type?: string
           profile_id?: string
           storage_path?: string
           storage_provider?: string
