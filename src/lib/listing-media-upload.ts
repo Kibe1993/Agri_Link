@@ -112,7 +112,7 @@ async function uploadToProvider(
     formData.append("file", file);
     if (params.folder) formData.append("folder", params.folder);
     if (params.publicId) formData.append("public_id", params.publicId);
-    if (params.uploadPreset) formData.append("upload_preset", params.uploadPreset);
+
     if (params.apiKey) formData.append("api_key", params.apiKey);
     if (params.timestamp !== undefined) formData.append("timestamp", String(params.timestamp));
     if (params.signature) formData.append("signature", params.signature);

@@ -51,7 +51,7 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
     const timestamp = Math.floor(Date.now() / 1000);
 
     const signature = createHmac("sha1", this.config.apiSecret)
-      .update(`folder=${folder}&public_id=${publicId}&timestamp=${timestamp}&upload_preset=${this.config.uploadPreset}`)
+      .update(`folder=${folder}&public_id=${publicId}&timestamp=${timestamp}`)
       .digest("hex");
 
     const uploadUrl = `https://api.cloudinary.com/v1_1/${this.config.cloudName}/${resourceType}/upload`;
@@ -70,7 +70,6 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
       apiKey: this.config.apiKey,
       folder,
       publicId,
-      uploadPreset: this.config.uploadPreset,
     };
   }
 

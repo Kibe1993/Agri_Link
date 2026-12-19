@@ -97,12 +97,16 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
               )}
               {item.mediaType === "video" && (
                 <div className={styles.thumbVideo}>
-                  <img
-                    src={item.thumbnailUrl ?? ""}
-                    alt={item.originalFilename}
-                    loading="lazy"
-                    className={styles.thumbImage}
-                  />
+                  {item.thumbnailUrl ? (
+                    <img
+                      src={item.thumbnailUrl}
+                      alt={item.originalFilename}
+                      loading="lazy"
+                      className={styles.thumbImage}
+                    />
+                  ) : (
+                    <div className={styles.thumbImage} aria-hidden="true" />
+                  )}
                   <Play className={styles.thumbPlay} aria-hidden="true" />
                 </div>
               )}

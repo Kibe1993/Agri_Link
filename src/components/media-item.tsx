@@ -44,12 +44,16 @@ export function MediaItem({
         )}
         {asset.mediaType === "video" && (
           <>
-            <img
-              src={asset.thumbnailUrl ?? ""}
-              alt={asset.originalFilename}
-              loading="lazy"
-              className={styles.thumbImage}
-            />
+            {asset.thumbnailUrl ? (
+              <img
+                src={asset.thumbnailUrl}
+                alt={asset.originalFilename}
+                loading="lazy"
+                className={styles.thumbImage}
+              />
+            ) : (
+              <div className={styles.thumbImage} aria-hidden="true" />
+            )}
             <Play className={styles.videoOverlay} aria-hidden="true" />
           </>
         )}

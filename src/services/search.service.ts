@@ -205,7 +205,7 @@ export async function searchListings(params: SearchParams): Promise<SearchResult
   });
 
   if (error || !data) {
-    if (params.listingType && error && typeof error === "object" && "code" in error && error.code === "PGRST202") {
+    if (params.listingType && error && typeof error === "object" && "code" in error && (error.code === "PGRST202" || error.code === "PGRST203")) {
       const { data: fallbackData, error: fallbackError } = await supabase.rpc("search_listings", {
         p_query: params.q ?? undefined,
         p_category_id: params.category ?? undefined,
