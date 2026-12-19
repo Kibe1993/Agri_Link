@@ -5,6 +5,15 @@
   padding: var(--space-8) var(--container-pad);
 }
 
+.pendingBanner {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-warning-bg, #fef3c7);
+  color: var(--color-warning-text, #92400e);
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-sm);
+  margin-bottom: var(--space-4);
+}
+
 .backLink {
   display: inline-flex;
   align-items: center;

@@ -69,7 +69,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error ?? "Failed to create post");
       }
-      const data = (await response.json()) as { listing: { id: string } };
+      const data = (await response.json()) as { listing: { id: string }; paymentRequired: boolean };
       const listingId = data.listing.id;
 
       if (selectedFiles.length > 0) {
@@ -86,6 +86,14 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
           setUploadSummary({ success: 0, failed: selectedFiles.length });
         }
         setMediaUploading(false);
+      }
+
+      if (!data.paymentRequired) {
+        await fetch(`/api/listings/${listingId}/publish`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        }).catch((err) => console.error("[activity-workflow] Auto-publish failed —", err));
       }
 
       setCreatedListingId(listingId);

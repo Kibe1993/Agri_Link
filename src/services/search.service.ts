@@ -1,4 +1,5 @@
 import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import type { ListingSummary, PaginationMeta, SearchResult, SortOption, ListingDetail } from "@/types/search.types";
 import type { Database, Json } from "@/types/database.types";
 
@@ -318,6 +319,18 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
     .eq("status", "active")
     .eq("moderation_status", "approved")
     .or(visibleExpiresAtFilter())
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as ListingDetail;
+}
+
+export async function getListingBySlugForOwner(slug: string): Promise<ListingDetail | null> {
+  const supabase = await getSupabaseAuthenticated();
+  const { data, error } = await supabase
+    .from("listing")
+    .select(`${listingDetailSelect}, status, moderation_status`)
+    .eq("slug", slug)
     .maybeSingle();
 
   if (error || !data) return null;

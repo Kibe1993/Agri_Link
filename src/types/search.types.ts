@@ -58,4 +58,6 @@ export type ListingDetail = {
   location: { id: string; name: string } | null;
   geo_entity: { id: string; name: string } | null;
   listing_image: Array<{ id: string; image_url: string | null; is_primary: boolean; display_order: number }>;
+  status?: string;
+  moderation_status?: string;
 };

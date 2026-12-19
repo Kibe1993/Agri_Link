@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
-import { getListingBySlug, getRecentInCategory } from "@/services/search.service";
+import { getListingBySlug, getListingBySlugForOwner, getRecentInCategory } from "@/services/search.service";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import { ProfileSummary } from "@/components/ui/profile-summary";
 import { SellerContact } from "@/components/seller-contact";
@@ -18,12 +18,21 @@ export const headers = () => ({
 
 export default async function ListingDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const listing = await getListingBySlug(slug);
-
-  if (!listing) notFound();
-
   const session = await auth();
   const isLoggedIn = Boolean(session?.userId);
+
+  let listing = await getListingBySlug(slug);
+  let isOwnerPreview = false;
+
+  if (!listing && isLoggedIn) {
+    const ownListing = await getListingBySlugForOwner(slug).catch(() => null);
+    if (ownListing && ownListing.status !== "active") {
+      listing = ownListing;
+      isOwnerPreview = true;
+    }
+  }
+
+  if (!listing) notFound();
 
   let phoneNumber: string | null = null;
   if (isLoggedIn && listing.seller) {
@@ -44,6 +53,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className={styles.page}>
+      {isOwnerPreview && (
+        <div className={styles.pendingBanner} role="alert">
+          This listing is {listing.status === "draft" ? "a draft" : "pending review"} and is only visible to you. It will be visible to everyone once approved by an admin.
+        </div>
+      )}
       <Link href="/marketplace" className={styles.backLink}>
         <ArrowLeft className={styles.backIcon} />
         Back to marketplace
