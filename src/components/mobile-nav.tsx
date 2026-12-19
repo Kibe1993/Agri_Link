@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useAuth } from "@clerk/nextjs";
 import { routes } from "@/lib/routes";
 import styles from "./mobile-nav.module.css";
 
@@ -15,6 +16,8 @@ type MobileNavProps = {
 };
 
 export function MobileNav({ open, onClose, links }: MobileNavProps) {
+  const { isSignedIn } = useAuth();
+
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -55,27 +58,41 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/sign-in"
-            className={styles.drawerLink}
-            onClick={onClose}
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/sign-up"
-            className={styles.drawerLink}
-            onClick={onClose}
-          >
-            Create account
-          </Link>
-          <Link
-            href={routes.SELLER_SELL}
-            className={styles.drawerSellLink}
-            onClick={onClose}
-          >
-            Sell your products
-          </Link>
+          {isSignedIn ? (
+            <Link
+              href="/profile"
+              className={styles.drawerLink}
+              onClick={onClose}
+            >
+              Profile
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/sign-in"
+                className={styles.drawerLink}
+                onClick={onClose}
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/sign-up"
+                className={styles.drawerLink}
+                onClick={onClose}
+              >
+                Create account
+              </Link>
+            </>
+          )}
+          {isSignedIn && (
+            <Link
+              href={routes.CREATE}
+              className={styles.drawerSellLink}
+              onClick={onClose}
+            >
+              Sell your products
+            </Link>
+          )}
         </nav>
       </div>
       <button

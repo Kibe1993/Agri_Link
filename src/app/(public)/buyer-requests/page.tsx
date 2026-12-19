@@ -32,7 +32,7 @@ export default async function BuyerRequestsPage() {
           </p>
         </div>
         {session?.profile ? (
-          <Link href="/dashboard/buyer/requests" className={styles.cta}>
+          <Link href="/profile" className={styles.cta}>
             Post a request
           </Link>
         ) : (

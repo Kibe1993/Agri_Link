@@ -36,6 +36,7 @@ import {
   PlusCircle,
   Coins,
   MoreHorizontal,
+  Link2,
   type LucideIcon,
 } from "lucide-react";
 import { Tabs } from "@/components/ui/tabs";
@@ -74,6 +75,7 @@ const iconMap: Record<string, LucideIcon> = {
   Bookmark,
   PlusCircle,
   Coins,
+  Link2,
 };
 
 export type NavItem = {

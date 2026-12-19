@@ -1,7 +1,7 @@
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
-import { stkPush, queryStkPush } from "@/lib/daraja-client";
+import { stkPush, queryStkPush, requestReversal } from "@/lib/daraja-client";
 import { parseDarajaCallback } from "@/schemas/callback.schema";
 import type { ParsedDarajaCallback, DarajaQueryResponse } from "@/types/daraja.types";
 import type { Payment, PaymentPurpose, PricingConfig, InitiatePaymentInput, InitiatePaymentResult, CreditBundle, CallbackEvent } from "@/types/payment.types";
@@ -9,6 +9,9 @@ import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import { getListingById } from "@/services/listing.service";
+import { getCreditPackageById } from "@/services/credit-package.service";
+import { getEnv } from "@/lib/env";
+import { logInfo, logError } from "@/lib/logger";
 import { createHash, randomUUID } from "crypto";
 
 type PaymentInsert = Database["public"]["Tables"]["payment"]["Insert"];
@@ -36,6 +39,12 @@ export async function getCreditBundles(): Promise<CreditBundle[]> {
   });
 }
 
+// calculateFee returns the payment initiation amount. For listing_fee, the
+// authoritative source is bracket_token_rate.token_rate (via the listing's
+// bracket × activity); pricing_config.listing_fee_standard is the fallback.
+// The authorise_publication RPC (migration 161) reads the same source at
+// publication time and captures an immutable pricing_snapshot. For non-publication
+// purposes (featured_upgrade, renewal, credit_bundle), pricing_config is the source.
 export async function calculateFee(
   purpose: PaymentPurpose,
   context?: { bundleId?: string; package?: string },
@@ -92,6 +101,14 @@ export async function initiatePayment(
       .in("status", ["initiated", "pending", "successful"])
       .maybeSingle();
     if (existing) throw new AuthorizationError("Payment already in progress or completed", 409);
+  } else if (input.credit_package_id) {
+    purpose = "credit_bundle";
+    const pkg = await getCreditPackageById(input.credit_package_id);
+    if (!pkg) throw new NotFoundError("Credit package not found or inactive");
+    amount = pkg.price;
+    metadata = { credit_package_id: input.credit_package_id };
+    accountRef = session.profile.id.slice(0, 12);
+    desc = `Credit package — ${pkg.display_name}`;
   } else if (input.credit_bundle_id) {
     purpose = "credit_bundle";
     amount = await calculateFee("credit_bundle", { bundleId: input.credit_bundle_id });
@@ -407,7 +424,7 @@ export async function getPendingPaymentsOlderThan(minutes: number): Promise<Paym
   const { data } = await supabase
     .from("payment")
     .select("*")
-    .eq("status", "pending")
+    .in("status", ["pending", "initiated"])
     .lt("updated_at", cutoff);
   return (data as Payment[] | null) ?? [];
 }
@@ -421,6 +438,100 @@ export async function getSellerPayments(session: Session): Promise<Payment[]> {
     .eq("profile_id", session.profile.id)
     .order("created_at", { ascending: false });
   return (data as Payment[] | null) ?? [];
+}
+
+export async function refundPayment(
+  paymentId: string,
+  reason: string,
+  actorProfileId: string,
+): Promise<{ reversed: boolean; mpesaReversalAttempted: boolean }> {
+  const supabase = await getSupabaseServiceRole();
+
+  const { data: paymentRow, error: fetchError } = await supabase
+    .from("payment")
+    .select("*")
+    .eq("id", paymentId)
+    .maybeSingle();
+
+  if (fetchError || !paymentRow) throw new NotFoundError("Payment not found");
+  const payment = paymentRow as Payment;
+
+  if (payment.status !== "successful") {
+    throw new AuthorizationError(`Cannot refund payment in status: ${payment.status}`, 422);
+  }
+
+  if (payment.fulfilment_status !== "fulfilled") {
+    throw new AuthorizationError("Payment not yet fulfilled", 422);
+  }
+
+  let mpesaReversalAttempted = false;
+
+  const env = getEnv();
+  if (env.DARAJA_SECURITY_CREDENTIAL && env.DARAJA_INITIATOR_NAME && payment.provider_receipt_number) {
+    mpesaReversalAttempted = true;
+    try {
+      await requestReversal(
+        payment.provider_receipt_number,
+        Number(payment.amount),
+        reason,
+        env.DARAJA_SECURITY_CREDENTIAL,
+        env.DARAJA_INITIATOR_NAME,
+      );
+    } catch (err) {
+      logError("payment.refund.mpesa_failed", {
+        payment_id: paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw new Error(`M-Pesa reversal failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  const { error: updateError } = await supabase
+    .from("payment")
+    .update({
+      status: "reversed",
+      fulfilment_status: "failed",
+    })
+    .eq("id", paymentId);
+
+  if (updateError) throw new Error(`Failed to mark payment reversed: ${updateError.message}`);
+
+  if (payment.payment_purpose === "credit_bundle") {
+    const { data: creditRow } = await supabase
+      .from("listing_credit")
+      .select("id, credits_remaining")
+      .eq("payment_id", paymentId)
+      .maybeSingle();
+
+    if (creditRow) {
+      const credit = creditRow as { id: string; credits_remaining: number };
+      const { error: creditError } = await supabase
+        .from("listing_credit")
+        .update({ credits_remaining: 0 })
+        .eq("id", credit.id);
+
+      if (creditError) {
+        logError("payment.refund.credit_zero_failed", { payment_id: paymentId, credit_id: credit.id });
+      } else {
+        await supabase
+          .from("credit_transaction")
+          .insert({
+            credit_id: credit.id,
+            transaction_type: "refund",
+            amount: -credit.credits_remaining,
+          });
+      }
+    }
+  }
+
+  logInfo("payment.refund.completed", {
+    payment_id: paymentId,
+    actor: actorProfileId,
+    reason,
+    mpesa_reversal: mpesaReversalAttempted,
+  });
+
+  return { reversed: true, mpesaReversalAttempted };
 }
 
 export type { CallbackEvent };

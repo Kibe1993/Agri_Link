@@ -3,6 +3,7 @@ import { ListPlus } from "lucide-react";
 import { getAdminListings } from "@/services/admin.service";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { renderStatusLabel } from "@/lib/admin/render-status-label";
 import styles from "./page.module.css";
 
 export default async function AdminListingsPage() {
@@ -40,10 +41,10 @@ export default async function AdminListingsPage() {
                   <td>{listing.seller_name ?? "—"}</td>
                   <td>KES {listing.price.toLocaleString()}</td>
                   <td>
-                    <span className={styles.badge}>{listing.status.replace(/_/g, " ")}</span>
+                    <span className={styles.badge}>{renderStatusLabel(listing.status)}</span>
                   </td>
                   <td>
-                    <span className={styles.badge}>{listing.moderation_status.replace(/_/g, " ")}</span>
+                    <span className={styles.badge}>{renderStatusLabel(listing.moderation_status)}</span>
                   </td>
                   <td>{new Date(listing.created_at).toLocaleDateString()}</td>
                 </tr>

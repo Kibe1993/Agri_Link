@@ -9,7 +9,7 @@ export async function POST(
 ) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!hasPermission(session, "admin:institutional:read")) {
+  if (!hasPermission(session, "admin:institutional:manage")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

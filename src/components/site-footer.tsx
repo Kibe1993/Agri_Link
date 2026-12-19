@@ -15,8 +15,8 @@ const FOOTER_SECTIONS = [
   {
     title: "For sellers",
     links: [
-      { href: "/dashboard/sell", label: "List a product" },
-      { href: "/dashboard/seller", label: "Seller dashboard" },
+      { href: "/create", label: "List a product" },
+      { href: "/profile", label: "My profile" },
       { href: "/pricing", label: "Pricing" },
       { href: "/how-it-works", label: "How it works" },
     ],
@@ -25,7 +25,7 @@ const FOOTER_SECTIONS = [
     title: "For buyers",
     links: [
       { href: "/buyer-requests", label: "Post a buyer request" },
-      { href: "/dashboard/buyer", label: "Buyer dashboard" },
+      { href: "/profile", label: "My profile" },
       { href: "/safety", label: "Safety guidelines" },
     ],
   },

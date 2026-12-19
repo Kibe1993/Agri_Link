@@ -29,10 +29,24 @@ export type Payment = {
 export type InitiatePaymentInput = {
   listing_id?: string;
   credit_bundle_id?: string;
+  credit_package_id?: string;
   featured_listing_id?: string;
   business_package?: "starter" | "growth" | "premium";
   renewal_listing_id?: string;
   buyer_request_id?: string;
+};
+
+export type CreditPackage = {
+  id: string;
+  bracket_id: string;
+  credits: number;
+  price: number;
+  currency: string;
+  display_name: string;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
 };
 
 export type InitiatePaymentResult = {

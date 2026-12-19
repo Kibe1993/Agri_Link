@@ -47,7 +47,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           <div className={styles.emptyState}>
             <h3 className={styles.emptyTitle}>No listings in this category yet</h3>
             <p className={styles.emptyText}>Be the first to advertise here.</p>
-            <Link href="/dashboard/sell" className={styles.cta}>Create a listing</Link>
+            <Link href="/create" className={styles.cta}>Create a listing</Link>
           </div>
         ) : (
           <div className={styles.grid}>

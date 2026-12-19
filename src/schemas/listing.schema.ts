@@ -67,6 +67,37 @@ export const updateListingSchema = z.object({
 
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 
+const FULL_EDIT_FIELDS = new Set([
+  "title",
+  "description",
+  "price",
+  "price_unit",
+  "quantity_available",
+  "quantity_unit",
+  "condition",
+  "category_id",
+  "location_id",
+  "attributes",
+  "contact_preferences",
+]);
+
+const LIMITED_EDIT_FIELDS = new Set([
+  "description",
+  "price",
+  "quantity_available",
+  "quantity_unit",
+  "contact_preferences",
+]);
+
+const FULL_EDIT_STATUSES = new Set(["draft", "corrections_requested"]);
+const LIMITED_EDIT_STATUSES = new Set(["active", "paused"]);
+
+export function getAllowedEditFields(status: string): Set<string> | null {
+  if (FULL_EDIT_STATUSES.has(status)) return FULL_EDIT_FIELDS;
+  if (LIMITED_EDIT_STATUSES.has(status)) return LIMITED_EDIT_FIELDS;
+  return null;
+}
+
 export function validateAttributesAgainstCategory(
   attributes: Record<string, unknown>,
   categoryAttributes: CategoryAttribute[],

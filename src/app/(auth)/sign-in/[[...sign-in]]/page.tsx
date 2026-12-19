@@ -3,9 +3,10 @@ import { routes } from "@/lib/routes";
 import styles from "./page.module.css";
 
 const ALLOWED_REDIRECT_PREFIXES = [
-  "/dashboard",
   "/admin",
   "/onboarding",
+  "/create",
+  "/profile",
   "/listings",
   "/sellers",
   "/buyer-requests",
@@ -13,7 +14,7 @@ const ALLOWED_REDIRECT_PREFIXES = [
 ];
 
 function validateRedirectUrl(raw: string | undefined): string {
-  const defaultRedirect = routes.SELLER_DASHBOARD;
+  const defaultRedirect = routes.HOME;
   if (!raw) return defaultRedirect;
 
   try {

@@ -50,8 +50,7 @@ export async function getProfileOverview(
       supabase
         .from("listing_credit")
         .select("credits_remaining")
-        .eq("profile_id", profileId)
-        .maybeSingle(),
+        .eq("profile_id", profileId),
       supabase
         .from("subscription")
         .select("package, expires_at, status")
@@ -66,8 +65,8 @@ export async function getProfileOverview(
         .eq("profile_id", profileId),
     ]);
 
-    const credit = creditResult.data as unknown as { credits_remaining: number } | null;
-    profile.creditBalance = credit?.credits_remaining ?? 0;
+    const creditRows = creditResult.data as unknown as { credits_remaining: number }[] | null;
+    profile.creditBalance = (creditRows ?? []).reduce((sum, c) => sum + c.credits_remaining, 0);
 
     const subscription = subscriptionResult.data as unknown as { package: string; expires_at: string; status: string } | null;
     profile.subscriptionStatus = subscription

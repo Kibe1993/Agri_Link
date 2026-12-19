@@ -6,6 +6,7 @@ import { getAdminUserDetail } from "@/services/admin.service";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
 import { RoleSelector } from "@/components/admin/role-selector";
 import { PageHeader } from "@/components/ui/page-header";
+import { renderStatusLabel } from "@/lib/admin/render-status-label";
 
 import styles from "./page.module.css";
 
@@ -94,8 +95,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                       <tr key={listing.id}>
                         <td>{listing.title}</td>
                         <td>KES {Number(listing.price).toLocaleString()}</td>
-                        <td>{listing.status}</td>
-                        <td>{listing.moderation_status}</td>
+                        <td>{renderStatusLabel(listing.status)}</td>
+                        <td>{renderStatusLabel(listing.moderation_status)}</td>
                         <td>{new Date(listing.created_at).toLocaleDateString()}</td>
                       </tr>
                     ))}

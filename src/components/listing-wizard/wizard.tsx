@@ -143,7 +143,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
         setListingId(data.listing.id);
         const params = new URLSearchParams(searchParams.toString());
         params.set("draft", data.listing.id);
-        router.replace(`/dashboard/sell?${params.toString()}`, { scroll: false });
+        router.replace(`/create?${params.toString()}`, { scroll: false });
       } else {
         const res = await fetch(`/api/listings/${listingId}`, {
           method: "PATCH",
@@ -221,7 +221,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
 
       if (data.status === "pending_review") {
         setPaymentStatus("pending_review");
-        router.push("/dashboard/seller");
+        router.push("/profile");
         return;
       }
 
@@ -235,7 +235,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
           const status = pollData.payment?.status;
           if (status === "successful") {
             setPaymentStatus("pending_review");
-            router.push("/dashboard/seller");
+            router.push("/profile");
             return;
           }
           if (status === "failed" || status === "cancelled") {

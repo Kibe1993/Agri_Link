@@ -1,10 +1,10 @@
-import { getSession } from "@/services/auth.service";
 import { redirect } from "next/navigation";
+import { getSession } from "@/services/auth.service";
 
 export default async function ProfileRedirectPage() {
   const session = await getSession();
-  if (!session?.clerkUserId) redirect("/sign-in");
-  if (!session?.profile?.profile_completed) redirect("/onboarding");
-  if (!session.profile.username) redirect(`/profile/${session.profile.id}/settings`);
+  if (!session?.profile?.username) {
+    redirect("/sign-in");
+  }
   redirect(`/profile/${session.profile.username}`);
 }

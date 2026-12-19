@@ -93,7 +93,7 @@ export default async function ExplorePage() {
           title="No listings available yet"
           message="Be the first to list your agricultural products, services, or financial offerings on Agrilink."
           action={
-            <Button as="link" href={routes.SELLER_SELL} variant="primary" size="md">
+            <Button as="link" href={routes.CREATE} variant="primary" size="md">
               Start selling
             </Button>
           }

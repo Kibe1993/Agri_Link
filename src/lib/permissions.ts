@@ -11,6 +11,7 @@ export type Permission =
   | "admin:users:manage"
   | "admin:listings:read"
   | "admin:payments:read"
+  | "admin:payments:manage"
   | "admin:pricing:read"
   | "admin:pricing:update"
   | "admin:pricing:bracket:manage"
@@ -25,7 +26,11 @@ export type Permission =
   | "admin:organisations:read"
   | "admin:organisations:manage"
   | "admin:services:read"
-  | "admin:institutional:read";
+  | "admin:services:manage"
+  | "admin:institutional:read"
+  | "admin:institutional:manage"
+  | "admin:credits:manage"
+  | "admin:credits:bypass";
 
 const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "moderation:queue:read",
@@ -35,6 +40,7 @@ const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "admin:users:manage",
   "admin:listings:read",
   "admin:payments:read",
+  "admin:payments:manage",
   "admin:pricing:read",
   "admin:pricing:update",
   "admin:pricing:bracket:manage",
@@ -49,7 +55,11 @@ const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "admin:organisations:read",
   "admin:organisations:manage",
   "admin:services:read",
+  "admin:services:manage",
   "admin:institutional:read",
+  "admin:institutional:manage",
+  "admin:credits:manage",
+  "admin:credits:bypass",
 ]);
 
 const ADMIN_PERMISSIONS: ReadonlySet<Permission> = SUPER_ADMIN_PERMISSIONS;

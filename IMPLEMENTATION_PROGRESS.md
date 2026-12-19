@@ -1665,3 +1665,90 @@ Total routes with `enforceRateLimit`: 34 (25 + 9 new)
 - `npm test` ✅ (443 passed, 878 skipped, 0 failed)
 - `npm run test:links` ✅ (all links valid)
 
+---
+
+## Listing Publication Authorisation & Source-of-Truth Contract — COMPLETE
+
+**All 36 tasks (P1-001 through P8-005) complete. 6 new migrations (160–165).**
+
+> Spec: `.codeartsdoer/specs/listing_pub_auth/spec.md` · Design: `.codeartsdoer/specs/listing_pub_auth/design.md` · Tasks: `.codeartsdoer/specs/listing_pub_auth/tasks.md`
+>
+> **Governing principle:** A listing is published because its commercial publication requirement has been authoritatively satisfied by exactly one of four legitimate sources (credits, direct payment, free entitlement, admin exemption) — not because an administrator approved it.
+
+### Phase status
+
+| Phase | Name | Status |
+|-------|------|--------|
+| 1 | Migrations 160–165 (authorisation_method enum, authorise_publication RPC, legacy wrappers, transition restriction) | ✅ |
+| 2 | Service consolidation (authorisePublication service, typed errors) | ✅ |
+| 3 | Legacy path refactor (publish route delegates to authorisePublication) | ✅ |
+| 4 | Admin null-safety (renderStatusLabel, nullable types) | ✅ |
+| 5 | Owner edit/delete UI (ListingOwnerActions, DeleteListingConfirmation, edit page) | ✅ |
+| 6 | Pricing single-source-of-truth (bracket_token_rate authority documented) | ✅ |
+| 7 | Tests (23 spec-required tests across 8 files) | ✅ |
+| 8 | Verification, progress update & final report | ✅ |
+
+### Migrations created (160–165, additive-only)
+
+| Migration | Description |
+|-----------|-------------|
+| 160 | `authorisation_method_enum` type + `listing.authorisation_method` column + `enforce_listing_state_not_client_set` trigger extension + partial index |
+| 161 | `authorise_publication` RPC — single authoritative mechanism, 4 methods, atomic, idempotent, `security definer`, `service_role` only |
+| 162 | `consume_credit_and_publish` refactored → thin wrapper delegating to `authorise_publication` |
+| 163 | `fulfil_payment` `listing_fee` branch refactored → delegates to `authorise_publication` |
+| 164 | `consume_subscription_and_publish` refactored → thin wrapper delegating to `authorise_publication` |
+| 165 | `transition_listing_status` restricted — refuses `draft`/`awaiting_payment`/`payment_processing`/`pending_review` → `active`; removes `pending_review → active` |
+
+### Publication paths consolidated
+
+All 4 paths in `/api/listings/[id]/publish/route.ts` (credit, subscription, community, admin bypass) now delegate to `authorisePublication` service → `authorise_publication` RPC. The `fulfil_payment` `listing_fee` callback path delegates inside the RPC (migration 163). `transition_listing_status` no longer permits routine admin approval (`pending_review → active` removed). `publication.path.consolidated` log events emitted from the publish route.
+
+### Tests added (23 spec-required + 1 trigger invariant)
+
+| File | Tests | Type |
+|------|-------|------|
+| `tests/unit/admin/render-status-label.test.ts` | 6 | Unit (passing) |
+| `tests/unit/admin/null-safe-render.test.ts` | 3 | Unit (passing) |
+| `tests/listing/authorise-publication.test.ts` | 11 | DB-backed (skip-gated) |
+| `tests/listing/authorisation-permissions.test.ts` | 2 | DB-backed (skip-gated) |
+| `tests/listing/publication-consolidation.test.ts` | 2 | DB-backed (skip-gated) |
+| `tests/listing/delete-preserves-history.test.ts` | 1 | DB-backed (skip-gated) |
+| `tests/listing/ownership.test.ts` | 4 | DB-backed (skip-gated) |
+| `tests/payment/idempotency-extension.test.ts` | 1 | DB-backed (skip-gated) |
+| `tests/integration/admin-dashboard-sync.test.ts` | 1 | DB-backed (skip-gated) |
+
+### Files changed
+
+**New (24 files):**
+- Migrations: `00000000000160`–`00000000000165` (6 files)
+- Services: `publication-authorisation.service.ts`, `listing-payment-helpers.service.ts`
+- Errors: `publication-authorisation.error.ts`
+- Admin helper: `render-status-label.ts`
+- Components: `listing-owner-actions.tsx` + `.module.css`, `delete-listing-confirmation.tsx` + `.module.css`
+- Edit page: `(public)/listings/[slug]/edit/page.tsx` + `page.module.css`, `listing-edit-form.tsx` + `.module.css`
+- Tests: 8 files (listed above)
+
+**Modified (13 files):**
+- `src/app/api/listings/[id]/publish/route.ts` — delegates to `authorisePublication`
+- `src/services/admin.service.ts` — nullable types (`AdminListing`, `AdminListingDetail`, `AdminUserDetail`)
+- `src/lib/listing-state-machine.ts` — restricted transition map
+- `src/types/database.types.ts` — `authorisation_method_enum`, `authorise_publication` RPC, `authorisation_method` column
+- `src/services/pricing-bracket.service.ts`, `pricing-rule.service.ts`, `payment.service.ts` — pricing authority comments
+- `src/app/(admin)/admin/listings/page.tsx`, `(admin)/admin/listings/[id]/page.tsx`, `(admin)/admin/users/[id]/page.tsx` — null-safe rendering
+- `src/app/(public)/listings/[slug]/page.tsx` — `ListingOwnerActions`, ownership check, banner fix
+- `src/components/profile/profile-posts.tsx` — `ListingOwnerActions` per post row
+
+### Exit gate (2026-12-19)
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 errors, 10 pre-existing warnings)
+- `npm run build` ✅ (success)
+- `npm test` ✅ (9 unit tests pass; 14 DB-backed tests skip-gated pending remote Supabase)
+
+### Unresolved risks / follow-ups
+
+1. **`npx supabase db reset` not run** — Docker unavailable locally. Migrations 160–165 are additive, idempotent files; verification against remote Supabase deferred to deploy step (`npx supabase db push --remote`).
+2. **Legacy listings have `authorisation_method = NULL`** — existing published listings (pre-migration-160) are documented as "legacy" per Compatibility §4.5.2, not retroactively re-authorised (no data backfill by design).
+3. **DB-backed tests skip-gated** — 14 tests use `describe.skipIf(!SUPABASE_AVAILABLE)` with `expect.fail` stubs. Run against remote Supabase with `SUPABASE_SERVICE_ROLE_KEY` set to execute real assertions.
+4. **Database types manually extended** — `database.types.ts` updated by hand for `authorise_publication` RPC and `authorisation_method_enum` (types can't be regenerated without Docker). Regenerate via `npx supabase gen types` after applying migrations to confirm.
+

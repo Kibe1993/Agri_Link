@@ -3,7 +3,8 @@ import { getSession } from "@/services/auth.service";
 import { classifyListing } from "@/services/commercial-classification.service";
 import { getTokenRate } from "@/services/pricing-bracket.service";
 import { getCredits } from "@/services/credit.service";
-import { checkAndConsumeSubscription } from "@/services/subscription.service";
+import { getActiveSubscription } from "@/services/subscription.service";
+import { calculateFee } from "@/services/payment.service";
 import { classificationPreviewSchema } from "@/schemas/commercial-classification.schema";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
@@ -38,11 +39,14 @@ export async function POST(request: NextRequest) {
       const rate = await getTokenRate(classification.bracket.id, activity);
       tokenRate = rate.tokenRate;
       currency = rate.currency;
-      cost = rate.tokenRate;
+      cost = await calculateFee("listing_fee");
     }
 
     const credits = await getCredits(session);
-    const subscriptionActive = await checkAndConsumeSubscription(session).catch(() => false);
+    const activeSubscription = session.profile
+      ? await getActiveSubscription(session.profile.id).catch(() => null)
+      : null;
+    const subscriptionActive = activeSubscription !== null;
 
     return NextResponse.json({
       isCommercial: classification.isCommercial,

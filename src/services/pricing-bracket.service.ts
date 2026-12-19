@@ -1,3 +1,10 @@
+// Pricing authority: bracket_token_rate is the single source of truth for
+// listing publication cost (KES token_rate + integer credit_cost per bracket × activity).
+// pricing_config keys are explicit fallbacks only. pricing_rule is for non-publication
+// actions (subscriptions, featured upgrades, renewals) and must not be used for
+// listing publication fee. The authorise_publication RPC (migration 161) reads
+// bracket_token_rate at publication time and captures an immutable pricing_snapshot.
+
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { writeAuditLog } from "@/services/audit.service";

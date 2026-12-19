@@ -28,6 +28,17 @@ export async function getCredits(session: Session): Promise<CreditSummary> {
   };
 }
 
+export async function getCreditBalance(session: Session): Promise<number> {
+  if (!session.profile) return 0;
+  const supabase = await getSupabaseAuthenticated();
+  const { data } = await supabase
+    .from("listing_credit")
+    .select("credits_remaining")
+    .eq("profile_id", session.profile.id);
+  const rows = (data as { credits_remaining: number }[] | null) ?? [];
+  return rows.reduce((sum, r) => sum + r.credits_remaining, 0);
+}
+
 export async function consumeCredit(session: Session, listingId: string): Promise<void> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const supabase = await getSupabaseServiceRole();
@@ -45,18 +56,57 @@ export async function consumeCredit(session: Session, listingId: string): Promis
   }
 }
 
-export async function useCreditForListing(session: Session, listingId: string): Promise<void> {
-  await consumeCredit(session, listingId);
-
+export async function publishWithCredit(session: Session, listingId: string): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
   const supabase = await getSupabaseServiceRole();
-  const { error: rpcError } = await supabase.rpc("transition_listing_status", {
+
+  const { error } = await supabase.rpc("consume_credit_and_publish", {
     p_listing_id: listingId,
-    p_new_status: "pending_review",
+    p_profile_id: session.profile.id,
     p_actor: session.clerkUserId,
-    p_reason: "Credit consumed for listing publication",
+    p_admin_bypass: false,
   });
 
-  if (rpcError) throw new Error(`Failed to transition listing status: ${rpcError.message}`);
+  if (error) {
+    if (error.message.includes("No credits available")) {
+      throw new AuthorizationError("No credits available. Purchase credits first.", 402);
+    }
+    if (error.message.includes("Insufficient credits")) {
+      throw new AuthorizationError("Insufficient credits for publication.", 402);
+    }
+    if (error.message.includes("Cannot publish listing in status")) {
+      throw new AuthorizationError(error.message, 422);
+    }
+    throw new Error(`Failed to publish with credit: ${error.message}`);
+  }
+}
+
+export async function publishWithAdminBypass(
+  session: Session,
+  listingId: string,
+  reason: string,
+): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  const supabase = await getSupabaseServiceRole();
+
+  const { error } = await supabase.rpc("consume_credit_and_publish", {
+    p_listing_id: listingId,
+    p_profile_id: session.profile.id,
+    p_actor: session.clerkUserId,
+    p_admin_bypass: true,
+    p_bypass_reason: reason,
+  });
+
+  if (error) {
+    if (error.message.includes("Cannot publish listing in status")) {
+      throw new AuthorizationError(error.message, 422);
+    }
+    throw new Error(`Failed to publish with admin bypass: ${error.message}`);
+  }
+}
+
+export async function useCreditForListing(session: Session, listingId: string): Promise<void> {
+  await publishWithCredit(session, listingId);
 }
 
 export async function getCreditTransactions(session: Session): Promise<CreditTransaction[]> {

@@ -22,6 +22,7 @@ const navItems: NavItem[] = [
   { href: "/admin/tickets", label: "Support tickets", icon: "LifeBuoy" },
   { href: "/admin/payments", label: "Payments", icon: "CreditCard" },
   { href: "/admin/subscriptions", label: "Subscriptions & credits", icon: "Package" },
+  { href: "/admin/credit-packages", label: "Credit packages", icon: "Package" },
   { href: "/admin/pricing", label: "Pricing", icon: "Tags" },
   { href: "/admin/pricing-brackets", label: "Pricing brackets", icon: "Tags" },
   { href: "/admin/category-mappings", label: "Category mappings", icon: "Link2" },

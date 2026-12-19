@@ -5,6 +5,7 @@ import { ArrowLeft, Flag, CreditCard, ScrollText, History, Lock } from "lucide-r
 import { getAdminListingDetail } from "@/services/admin.service";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
 import { PageHeader } from "@/components/ui/page-header";
+import { renderStatusLabel } from "@/lib/admin/render-status-label";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +54,7 @@ export default async function AdminListingDetailPage({ params }: { params: Promi
                 <dt>Status</dt>
                 <dd>
                   <span className={`${styles.statusBadge} ${styles.statusDefault}`}>
-                    {listing.status.replace(/_/g, " ")}
+                    {renderStatusLabel(listing.status)}
                   </span>
                 </dd>
               </div>
@@ -71,7 +72,7 @@ export default async function AdminListingDetailPage({ params }: { params: Promi
                             : styles.statusDefault
                     }`}
                   >
-                    {listing.moderation_status.replace(/_/g, " ")}
+                    {renderStatusLabel(listing.moderation_status)}
                   </span>
                 </dd>
               </div>
@@ -238,15 +239,7 @@ export default async function AdminListingDetailPage({ params }: { params: Promi
             <h3 className={styles.actionTitle}>Moderation actions</h3>
             <div className={styles.actionGroup}>
               <AdminActionButton
-                label="Approve"
-                apiPath={`/api/admin/moderation/${id}/decision`}
-                method="POST"
-                body={{ decision: "approve" }}
-                variant="primary"
-                confirmMessage="Approve this listing?"
-                disabled={!isPending}
-              />
-              <AdminActionButton
+
                 label="Request corrections"
                 apiPath={`/api/admin/moderation/${id}/decision`}
                 method="POST"

@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -7,9 +7,17 @@ import { getGeoHierarchy } from "@/services/geo.service";
 import { SimplifiedOnboardingForm } from "@/components/simplified-onboarding-form";
 import styles from "./page.module.css";
 
+const ADMIN_ROLES = new Set(["super_admin", "admin", "moderator", "support"]);
+
 export default async function OnboardingPage() {
   const session = await auth();
   if (!session?.userId) redirect("/sign-in");
+
+  const clerkUser = await currentUser();
+  const role = (clerkUser?.publicMetadata?.role as string | undefined) ?? null;
+  if (role && ADMIN_ROLES.has(role)) {
+    redirect("/admin");
+  }
 
   const profile = await getProfileByClerkId(session.userId);
   if (profile?.profile_completed) {

@@ -238,7 +238,7 @@ export default async function HomePage() {
               Browse marketplace
               <ArrowRight className={styles.inlineIcon} aria-hidden="true" />
             </Link>
-            <Link href={routes.SELLER_SELL} className={styles.heroBtnSecondary}>
+            <Link href={routes.CREATE} className={styles.heroBtnSecondary}>
               Post a listing
             </Link>
           </div>
@@ -385,7 +385,7 @@ export default async function HomePage() {
             action={
               <Button
                 as="link"
-                href={routes.SELLER_SELL}
+                href={routes.CREATE}
                 variant="primary"
                 size="md"
               >
@@ -515,7 +515,7 @@ export default async function HomePage() {
             and grow your market.
           </p>
           <div className={styles.ctaActions}>
-            <Link href={routes.SELLER_SELL} className={styles.ctaPrimary}>
+            <Link href={routes.CREATE} className={styles.ctaPrimary}>
               Start selling
               <ArrowRight className={styles.ctaIcon} aria-hidden="true" />
             </Link>

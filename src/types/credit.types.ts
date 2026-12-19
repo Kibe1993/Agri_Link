@@ -11,7 +11,7 @@ export type CreditTransaction = {
   id: string;
   credit_id: string;
   listing_id: string | null;
-  transaction_type: "purchase" | "consumption" | "refund";
+  transaction_type: "purchase" | "consumption" | "refund" | "administrative_adjustment";
   amount: number;
   created_at: string;
 };

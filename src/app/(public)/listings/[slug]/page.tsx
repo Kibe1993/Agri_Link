@@ -4,17 +4,17 @@ import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getListingBySlug, getListingBySlugForOwner, getRecentInCategory } from "@/services/search.service";
+import { getSession } from "@/services/auth.service";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import { ProfileSummary } from "@/components/ui/profile-summary";
 import { SellerContact } from "@/components/seller-contact";
 import { ReportListingModal } from "@/components/report-listing-modal";
 import { MediaGallery } from "@/components/media-gallery";
+import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
 
-export const headers = () => ({
-  "Cache-Control": "private, no-store",
-});
+export const dynamic = "force-dynamic";
 
 export default async function ListingDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -49,13 +49,16 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     }
   }
 
+  const fullSession = isLoggedIn ? await getSession().catch(() => null) : null;
+  const isOwner = isOwnerPreview || (fullSession?.profile?.id != null && fullSession.profile.id === listing.seller?.id);
+
   const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);
 
   return (
     <div className={styles.page}>
       {isOwnerPreview && (
         <div className={styles.pendingBanner} role="alert">
-          This listing is {listing.status === "draft" ? "a draft" : "pending review"} and is only visible to you. It will be visible to everyone once approved by an admin.
+          This listing is {listing.status === "draft" ? "a draft" : "pending review"} and is only visible to you. Publish it to make it visible.
         </div>
       )}
       <Link href="/marketplace" className={styles.backLink}>
@@ -158,6 +161,15 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
           {isLoggedIn && (
             <ReportListingModal listingId={listing.id} />
+          )}
+
+          {isOwner && (
+            <ListingOwnerActions
+              listingId={listing.id}
+              status={listing.status ?? "draft"}
+              slug={slug}
+              listingTitle={listing.title}
+            />
           )}
         </aside>
       </div>

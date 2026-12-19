@@ -2,7 +2,7 @@ import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createDraftSchema, updateListingSchema, validateAttributesAgainstCategory } from "@/schemas/listing.schema";
+import { createDraftSchema, updateListingSchema, validateAttributesAgainstCategory, getAllowedEditFields } from "@/schemas/listing.schema";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
 import type { Listing, ListingImage, ListingStatusHistory } from "@/types/listing.types";
 
@@ -13,6 +13,8 @@ import { getCategoryWithAttributes } from "@/services/category.service";
 import { canTransition, InvalidTransitionError } from "@/lib/listing-state-machine";
 import { classifyListing, persistClassification, detectMaterialChange } from "@/services/commercial-classification.service";
 import { transitionListingState } from "@/services/listing-state.service";
+import { getStorageAdapter } from "@/lib/storage/storage-adapter.factory";
+import { logInfo, logError } from "@/lib/logger";
 import type { PostingActivity } from "@/types/unified-profile.types";
 
 type ListingInsert = Database["public"]["Tables"]["listing"]["Insert"];
@@ -122,6 +124,25 @@ export async function updateListing(session: Session, listingId: string, input: 
     throw new AuthorizationError("You do not own this listing", 403);
   }
 
+  const allowedFields = getAllowedEditFields(listing.status);
+  if (allowedFields === null) {
+    throw new AuthorizationError(
+      `Cannot edit listing in "${listing.status}" status`,
+      422,
+    );
+  }
+
+  const attemptedFields = Object.keys(parsed).filter(
+    (key) => parsed[key as keyof typeof parsed] !== undefined,
+  );
+  const disallowed = attemptedFields.filter((field) => !allowedFields.has(field));
+  if (disallowed.length > 0) {
+    throw new AuthorizationError(
+      `Cannot edit ${disallowed.join(", ")} in "${listing.status}" status`,
+      422,
+    );
+  }
+
   if (parsed.attributes && parsed.category_id) {
     const categoryWithAttrs = await getCategoryWithAttributes(parsed.category_id);
     const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
@@ -140,9 +161,7 @@ export async function updateListing(session: Session, listingId: string, input: 
     ...parsed,
     attributes: parsed.attributes as unknown as ListingUpdate["attributes"],
   };
-  if (parsed.status && parsed.status !== "draft") {
-    throw new AuthorizationError("Cannot set status from browser", 422);
-  }
+
 
   const { data, error } = await supabase
     .from("listing")
@@ -218,8 +237,54 @@ export async function deleteListing(session: Session, listingId: string): Promis
     throw new AuthorizationError("You do not own this listing", 403);
   }
 
-  const { error } = await supabase.from("listing").delete().eq("id", listingId);
+  // Media cleanup: fetch all entity_media, delete Cloudinary binaries, then delete rows
+  const { data: mediaRows } = await supabase
+    .from("entity_media")
+    .select("id, storage_path")
+    .eq("entity_type", "listing")
+    .eq("entity_id", listingId);
+
+  if (mediaRows && mediaRows.length > 0) {
+    const adapter = getStorageAdapter();
+    for (const row of mediaRows as Array<{ id: string; storage_path: string }>) {
+      try {
+        await adapter.deleteAsset(row.storage_path);
+      } catch (err) {
+        logError("listing.delete.media_binary_failed", {
+          listing_id: listingId,
+          storage_path: row.storage_path,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    const { error: mediaDeleteError } = await supabase
+      .from("entity_media")
+      .delete()
+      .eq("entity_type", "listing")
+      .eq("entity_id", listingId);
+
+    if (mediaDeleteError) {
+      logError("listing.delete.media_rows_failed", {
+        listing_id: listingId,
+        error: mediaDeleteError.message,
+      });
+    }
+  }
+
+  // Soft-delete: set deleted_at instead of hard delete
+  const { error } = await supabase
+    .from("listing")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", listingId);
+
   if (error) throw new Error(`Failed to delete listing: ${error.message}`);
+
+  logInfo("listing.delete.completed", {
+    listing_id: listingId,
+    profile_id: session.profile.id,
+    media_count: mediaRows?.length ?? 0,
+  });
 }
 
 export async function recordStatusChange(
@@ -248,6 +313,7 @@ export async function getSellerListings(session: Session): Promise<Listing[]> {
     .from("listing")
     .select("*")
     .eq("seller_profile_id", session.profile.id)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
   return (data as Listing[] | null) ?? [];
 }

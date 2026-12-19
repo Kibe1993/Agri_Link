@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -6,9 +6,17 @@ import { getProfileByClerkId } from "@/services/profile.service";
 import { ListingContextOnboardingForm } from "@/components/listing-context-onboarding-form";
 import styles from "./page.module.css";
 
+const ADMIN_ROLES = new Set(["super_admin", "admin", "moderator", "support"]);
+
 export default async function ListingContextOnboardingPage() {
   const session = await auth();
   if (!session?.userId) redirect("/sign-in");
+
+  const clerkUser = await currentUser();
+  const role = (clerkUser?.publicMetadata?.role as string | undefined) ?? null;
+  if (role && ADMIN_ROLES.has(role)) {
+    redirect("/create");
+  }
 
   const profile = await getProfileByClerkId(session.userId);
   if (!profile?.profile_completed) redirect("/onboarding");

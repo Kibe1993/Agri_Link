@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ListingStatusBadges } from "@/components/profile/listing-status-badges";
+import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import styles from "./profile-posts.module.css";
 
 type Post = {
@@ -72,6 +73,12 @@ export function ProfilePosts({ posts, username }: ProfilePostsProps) {
                 moderationStatus={post.moderation_status}
                 publicationState={post.publication_state}
                 isCommercial={post.commercial_classification}
+              />
+              <ListingOwnerActions
+                listingId={post.id}
+                status={post.status}
+                slug={post.slug}
+                listingTitle={post.title}
               />
             </li>
           ))}

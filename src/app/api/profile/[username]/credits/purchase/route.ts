@@ -6,7 +6,7 @@ import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 const purchaseSchema = z.object({
-  credit_bundle_id: z.string().uuid(),
+  credit_package_id: z.string().uuid(),
 });
 
 export async function POST(
@@ -36,7 +36,7 @@ export async function POST(
   }
 
   try {
-    const result = await initiatePayment(session, { credit_bundle_id: parsed.data.credit_bundle_id });
+    const result = await initiatePayment(session, { credit_package_id: parsed.data.credit_package_id });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     const status = getErrorStatusCode(error, 500);

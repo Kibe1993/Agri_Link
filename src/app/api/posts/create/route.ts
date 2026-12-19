@@ -5,9 +5,10 @@ import { classifyListing, persistClassification } from "@/services/commercial-cl
 
 import { getTokenRate } from "@/services/pricing-bracket.service";
 import { getCredits } from "@/services/credit.service";
-import { checkAndConsumeSubscription } from "@/services/subscription.service";
+import { getActiveSubscription } from "@/services/subscription.service";
 import { createPostSchema } from "@/schemas/create-post.schema";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
+import { hasPermission } from "@/lib/permissions";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
 export async function POST(request: NextRequest) {
@@ -20,6 +21,22 @@ export async function POST(request: NextRequest) {
 
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const isAdmin = hasPermission(session, "admin:credits:bypass");
+
+  if (session.profile && !isAdmin && !session.profile.profile_completed) {
+    return NextResponse.json(
+      { error: "Profile completion is required before creating listings", code: "ONBOARDING_PROFILE_INCOMPLETE" },
+      { status: 403 },
+    );
+  }
+
+  if (session.profile && !isAdmin && !session.profile.first_listing_onboarding_completed) {
+    return NextResponse.json(
+      { error: "Marketplace participation onboarding is required before creating listings", code: "ONBOARDING_LISTING_INCOMPLETE" },
+      { status: 403 },
+    );
+  }
 
   let body: unknown;
   try {
@@ -46,10 +63,10 @@ export async function POST(request: NextRequest) {
       price_unit: rest.price_unit ?? undefined,
       quantity_available: rest.quantity_available ?? undefined,
       quantity_unit: rest.quantity_unit ?? undefined,
-      condition: rest.condition ?? "new",
+      condition: rest.condition,
       location_id: rest.location_id ?? undefined,
-      attributes: {},
-      contact_preferences: { telephone: true, whatsapp: true },
+      attributes: rest.attributes ?? {},
+      contact_preferences: rest.contact_preferences,
     });
 
     await persistClassification(listing.id, classification);
@@ -64,7 +81,8 @@ export async function POST(request: NextRequest) {
     }
 
     const credits = await getCredits(session);
-    const subscriptionActive = await checkAndConsumeSubscription(session).catch(() => false);
+    const activeSubscription = session.profile ? await getActiveSubscription(session.profile.id).catch(() => null) : null;
+    const subscriptionActive = activeSubscription !== null;
 
     return NextResponse.json({
       listing,

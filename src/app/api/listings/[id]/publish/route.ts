@@ -1,10 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/services/auth.service";
-import { getListingById, transitionStatus, evaluatePublicationConditions } from "@/services/listing.service";
+import { getListingById, evaluatePublicationConditions } from "@/services/listing.service";
 import { initiatePayment, calculateFee } from "@/services/payment.service";
-import { useCreditForListing, getCredits } from "@/services/credit.service";
-import { checkAndConsumeSubscription } from "@/services/subscription.service";
+import { getCredits } from "@/services/credit.service";
+import { getActiveSubscription } from "@/services/subscription.service";
+import { authorisePublication } from "@/services/publication-authorisation.service";
+import { hasPermission } from "@/lib/permissions";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
@@ -12,6 +14,8 @@ import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 const publishSchema = z.object({
   useCredit: z.boolean().default(false),
   useSubscription: z.boolean().default(false),
+  adminBypass: z.boolean().default(false),
+  bypassReason: z.string().min(1).max(500).optional(),
 });
 
 export async function POST(
@@ -51,11 +55,48 @@ export async function POST(
       );
     }
 
-    if (listing.commercial_classification === false) {
-      await transitionStatus(session, id, "pending_review", "Community listing published — no payment required");
+    if (parsed.data.adminBypass) {
+      if (!hasPermission(session, "admin:credits:bypass")) {
+        return NextResponse.json(
+          { error: "Admin bypass requires admin:credits:bypass permission" },
+          { status: 403 },
+        );
+      }
+      if (!parsed.data.bypassReason) {
+        return NextResponse.json(
+          { error: "Bypass reason required when adminBypass is true" },
+          { status: 422 },
+        );
+      }
+
+      await authorisePublication(session, id, "admin_exemption", {
+        bypassReason: parsed.data.bypassReason,
+      });
+
+      console.info("publication.path.consolidated", {
+        listing_id: id,
+        legacy_path: "consume_credit_and_publish_admin_bypass",
+        method: "admin_exemption",
+      });
+
       return NextResponse.json({
-        status: "pending_review",
-        message: "Community listing submitted for review. No payment required.",
+        status: "active",
+        message: "Listing published with admin exemption. Audit record created.",
+      });
+    }
+
+    if (listing.commercial_classification === false) {
+      await authorisePublication(session, id, "free_entitlement");
+
+      console.info("publication.path.consolidated", {
+        listing_id: id,
+        legacy_path: "transitionStatus_active_community",
+        method: "free_entitlement",
+      });
+
+      return NextResponse.json({
+        status: "active",
+        message: "Community listing published. No payment required.",
       });
     }
 
@@ -77,34 +118,47 @@ export async function POST(
         );
       }
 
-      await transitionStatus(session, id, "awaiting_payment", "Publication requested with credit");
-      // eslint-disable-next-line react-hooks/rules-of-hooks
-      await useCreditForListing(session, id);
+      await authorisePublication(session, id, "credits");
+
+      console.info("publication.path.consolidated", {
+        listing_id: id,
+        legacy_path: "consume_credit_and_publish",
+        method: "credits",
+      });
 
       return NextResponse.json({
-        status: "pending_review",
-        message: "Listing submitted for review using a credit.",
+        status: "active",
+        message: "Listing published using a credit.",
       });
     }
 
     if (parsed.data.useSubscription) {
-      const consumed = await checkAndConsumeSubscription(session);
-      if (consumed) {
-        await transitionStatus(session, id, "awaiting_payment", "Publication requested with subscription allowance");
-
-        return NextResponse.json({
-          status: "pending_review",
-          message: "Listing submitted for review using a subscription allowance.",
-        });
+      if (!session.profile) {
+        return NextResponse.json({ error: "Profile required" }, { status: 400 });
+      }
+      const subscription = await getActiveSubscription(session.profile.id);
+      if (!subscription || subscription.remaining_listings <= 0) {
+        return NextResponse.json(
+          { error: "No active subscription with remaining listings available." },
+          { status: 402 },
+        );
       }
 
-      return NextResponse.json(
-        { error: "No active subscription with remaining listings available." },
-        { status: 402 },
-      );
-    }
+      await authorisePublication(session, id, "credits", {
+        subscriptionId: subscription.id,
+      });
 
-    await transitionStatus(session, id, "awaiting_payment", "Publication requested");
+      console.info("publication.path.consolidated", {
+        listing_id: id,
+        legacy_path: "consume_subscription_and_publish",
+        method: "credits",
+      });
+
+      return NextResponse.json({
+        status: "active",
+        message: "Listing published using a subscription allowance.",
+      });
+    }
 
     const fee = await calculateFee("listing_fee");
     const result = await initiatePayment(session, { listing_id: id });

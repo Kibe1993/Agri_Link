@@ -55,4 +55,5 @@ export const RATE_LIMIT_CONFIGS = {
   NOTIFICATION_READ: { endpoint: "notification:read", config: { max: 60, windowMinutes: 5 } },
   ONBOARDING_SUBMIT: { endpoint: "onboarding:submit", config: { max: 5, windowMinutes: 60 } },
   PROFILE_SETTINGS_UPDATE: { endpoint: "profile:settings", config: { max: 20, windowMinutes: 60 } },
+  ACCOUNT_DELETE: { endpoint: "account:delete", config: { max: 3, windowMinutes: 60 } },
 } as const;

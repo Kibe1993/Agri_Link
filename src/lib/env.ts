@@ -19,6 +19,8 @@ const envSchema = z.object({
   DARAJA_ENVIRONMENT: z.enum(["sandbox", "production"]).optional().default("sandbox"),
   DARAJA_CALLBACK_URL: z.string().url().optional().default("http://localhost:3000/api/payments/mpesa/callback"),
   DARAJA_CALLBACK_IP_ALLOWLIST: z.string().optional(),
+  DARAJA_SECURITY_CREDENTIAL: z.string().optional(),
+  DARAJA_INITIATOR_NAME: z.string().optional(),
 
   CRON_SECRET: z.string().optional().default(""),
 

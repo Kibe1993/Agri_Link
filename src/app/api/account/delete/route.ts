@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { deleteAccount } from "@/services/account.service";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { z } from "zod";
 
 const deleteAccountSchema = z.object({
@@ -8,6 +9,9 @@ const deleteAccountSchema = z.object({
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.ACCOUNT_DELETE.endpoint, RATE_LIMIT_CONFIGS.ACCOUNT_DELETE.config);
+  if (rateLimited) return rateLimited;
+
   const session = await getSession();
   if (!session?.profile) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

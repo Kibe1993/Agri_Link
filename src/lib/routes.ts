@@ -36,27 +36,6 @@ export const routes = {
   PROFILE_VERIFICATION: (username: string) => `/profile/${username}/verification`,
   PROFILE_MESSAGES: (username: string) => `/profile/${username}/messages`,
 
-  SELLER_DASHBOARD: "/dashboard/seller",
-  SELLER_LISTINGS: "/dashboard/seller/listings",
-  SELLER_NEW_LISTING: "/dashboard/seller/listings/new",
-  SELLER_SELL: "/dashboard/sell",
-  SELLER_PERFORMANCE: "/dashboard/seller/performance",
-  SELLER_PAYMENTS: "/dashboard/seller/payments",
-  SELLER_CREDITS: "/dashboard/seller/credits",
-  SELLER_NOTIFICATIONS: "/dashboard/seller/notifications",
-
-  BUYER_DASHBOARD: "/dashboard/buyer",
-  BUYER_DASHBOARD_REQUESTS: "/dashboard/buyer/requests",
-  BUYER_SAVED: "/dashboard/buyer/saved",
-  BUYER_CONTACTED: "/dashboard/buyer/contacted",
-  BUYER_NOTIFICATIONS: "/dashboard/buyer/notifications",
-  BUYER_DISCOVERY: "/dashboard/buyer/discovery",
-  BUYER_SAVED_SEARCHES: "/dashboard/buyer/saved-searches",
-
-  SUPPLIER_DASHBOARD: "/dashboard/supplier",
-  PROFESSIONAL_DASHBOARD: "/dashboard/professional",
-  INSTITUTION_DASHBOARD: "/dashboard/institution",
-
   ADMIN: "/admin",
   ADMIN_USERS: "/admin/users",
   ADMIN_LISTINGS: "/admin/listings",
@@ -102,12 +81,10 @@ export const PUBLIC_ROUTES = [
   "/offline",
 ] as const;
 
-export const PROTECTED_ROUTES = ["/dashboard", "/admin", "/onboarding", "/create", "/profile"] as const;
+export const PROTECTED_ROUTES = ["/admin", "/onboarding", "/create", "/profile"] as const;
 
 export const ADMIN_ROUTES = ["/admin"] as const;
 
-export const SELLER_DASHBOARD = routes.SELLER_DASHBOARD;
-export const BUYER_DASHBOARD = routes.BUYER_DASHBOARD;
 export const ADMIN_DASHBOARD = routes.ADMIN;
 
 export function isPublicRoute(pathname: string): boolean {

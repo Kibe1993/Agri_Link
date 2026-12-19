@@ -4,10 +4,14 @@ import { getSession } from "@/services/auth.service";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { uploadToCloudinary } from "@/lib/cloudinary-upload";
 import { ALLOWED_MIME_TYPES, SIZE_LIMITS } from "@/types/media.types";
+import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
 const MAX_IMAGE_SIZE = SIZE_LIMITS.image;
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.IMAGE_UPLOAD.endpoint, RATE_LIMIT_CONFIGS.IMAGE_UPLOAD.config);
+  if (rateLimited) return rateLimited;
+
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

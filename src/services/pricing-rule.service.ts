@@ -1,3 +1,8 @@
+// pricing_rule is for non-publication actions (subscriptions, featured upgrades,
+// renewals). It must NOT be used for listing publication fee — that authority
+// belongs to bracket_token_rate (see pricing-bracket.service.ts and the
+// authorise_publication RPC in migration 161).
+
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { requirePermission } from "@/lib/permissions";

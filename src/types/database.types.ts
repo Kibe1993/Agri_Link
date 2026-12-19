@@ -1,4 +1,3 @@
-
 export type Json =
   | string
   | number
@@ -40,6 +39,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_bypass_audit: {
+        Row: {
+          admin_profile_id: string
+          bypass_type: string
+          created_at: string
+          id: string
+          listing_id: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_profile_id: string
+          bypass_type: string
+          created_at?: string
+          id?: string
+          listing_id: string
+          reason: string
+        }
+        Update: {
+          admin_profile_id?: string
+          bypass_type?: string
+          created_at?: string
+          id?: string
+          listing_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_bypass_audit_admin_profile_id_fkey"
+            columns: ["admin_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_bypass_audit_admin_profile_id_fkey"
+            columns: ["admin_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_bypass_audit_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_bypass_audit_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_with_derived_status"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -122,6 +178,7 @@ export type Database = {
           activity: Database["public"]["Enums"]["posting_activity_enum"]
           bracket_id: string
           created_at: string
+          credit_cost: number
           currency: string
           id: string
           is_active: boolean
@@ -134,6 +191,7 @@ export type Database = {
           activity: Database["public"]["Enums"]["posting_activity_enum"]
           bracket_id: string
           created_at?: string
+          credit_cost?: number
           currency?: string
           id?: string
           is_active?: boolean
@@ -145,6 +203,7 @@ export type Database = {
           activity?: Database["public"]["Enums"]["posting_activity_enum"]
           bracket_id?: string
           created_at?: string
+          credit_cost?: number
           currency?: string
           id?: string
           is_active?: boolean
@@ -723,6 +782,71 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      credit_package: {
+        Row: {
+          bracket_id: string
+          created_at: string
+          credits: number
+          currency: string
+          display_name: string
+          id: string
+          is_active: boolean
+          price: number
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bracket_id: string
+          created_at?: string
+          credits: number
+          currency?: string
+          display_name: string
+          id?: string
+          is_active?: boolean
+          price: number
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          bracket_id?: string
+          created_at?: string
+          credits?: number
+          currency?: string
+          display_name?: string
+          id?: string
+          is_active?: boolean
+          price?: number
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_package_bracket_id_fkey"
+            columns: ["bracket_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_pricing_bracket"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_package_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_package_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profile_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       credit_transaction: {
         Row: {
@@ -1315,6 +1439,7 @@ export type Database = {
           contact_preferences: NonNullable<Json>
           created_at: string
           currency: string
+          deleted_at: string | null
           description: string | null
           entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at: string | null
@@ -1341,6 +1466,9 @@ export type Database = {
           publication_state:
             | Database["public"]["Enums"]["publication_state_enum"]
             | null
+          authorisation_method:
+            | Database["public"]["Enums"]["authorisation_method_enum"]
+            | null
           published_at: string | null
           quantity_available: number | null
           quantity_unit: string | null
@@ -1366,6 +1494,7 @@ export type Database = {
           contact_preferences?: NonNullable<Json>
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           description?: string | null
           entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at?: string | null
@@ -1416,6 +1545,7 @@ export type Database = {
           contact_preferences?: NonNullable<Json>
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           description?: string | null
           entitlement_state?: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at?: string | null
@@ -4135,17 +4265,6 @@ export type Database = {
       }
     }
     Functions: {
-      resolve_credit_rules: {
-        Args: { p_participation_categories: unknown }
-        Returns: {
-          bracket_id: string
-          bracket_name: string
-          activity: string
-          token_rate: number
-          currency: string
-          is_applicable: boolean
-        }[]
-      }
       _postgis_deprecate: {
         Args: { newname: string; oldname: string; version: string }
         Returns: undefined
@@ -4300,8 +4419,40 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      consume_credit_and_publish: {
+        Args: {
+          p_actor: string
+          p_admin_bypass?: boolean
+          p_bypass_reason?: string
+          p_listing_id: string
+          p_profile_id: string
+        }
+        Returns: string
+      }
+      authorise_publication: {
+        Args: {
+          p_listing_id: string
+          p_profile_id: string
+          p_actor: string
+          p_method: string
+          p_payment_id?: string
+          p_subscription_id?: string
+          p_bypass_reason?: string
+        }
+        Returns: string
+      }
       consume_credit_atomic: {
         Args: { p_listing_id: string; p_profile_id: string }
+        Returns: string
+      }
+      consume_subscription_and_publish: {
+        Args: {
+          p_actor: string
+          p_admin_bypass?: boolean
+          p_bypass_reason?: string
+          p_listing_id: string
+          p_profile_id: string
+        }
         Returns: string
       }
       consume_subscription_listing_atomic: {
@@ -4621,6 +4772,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      resolve_credit_rules: {
+        Args: { p_participation_categories: Json }
+        Returns: {
+          activity: string
+          bracket_id: string
+          bracket_name: string
+          currency: string
+          is_applicable: boolean
+          token_rate: number
+        }[]
+      }
       resolve_price: {
         Args: {
           p_action_type: Database["public"]["Enums"]["pricing_action_enum"]
@@ -4647,67 +4809,28 @@ export type Database = {
         }
         Returns: Json
       }
-      search_listings:
-        | {
-            Args: {
-              p_category_id?: string
-              p_condition?: string
-              p_county?: string
-              p_locality?: string
-              p_max_price?: number
-              p_min_price?: number
-              p_page?: number
-              p_page_size?: number
-              p_query?: string
-              p_seller_type?: string
-              p_sort?: string
-              p_subcategory_id?: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_attributes?: Json
-              p_category_id?: string
-              p_condition?: string
-              p_county?: string
-              p_locality?: string
-              p_max_price?: number
-              p_min_price?: number
-              p_origin?: unknown
-              p_page?: number
-              p_page_size?: number
-              p_preferences?: Json
-              p_query?: string
-              p_radius_km?: number
-              p_seller_type?: string
-              p_sort?: string
-              p_subcategory_id?: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_attributes?: Json
-              p_category_id?: string
-              p_condition?: string
-              p_county?: string
-              p_listing_type?: string
-              p_locality?: string
-              p_max_price?: number
-              p_min_price?: number
-              p_origin?: unknown
-              p_page?: number
-              p_page_size?: number
-              p_preferences?: Json
-              p_query?: string
-              p_radius_km?: number
-              p_seller_type?: string
-              p_sort?: string
-              p_subcategory_id?: string
-            }
-            Returns: Json
-          }
+      search_listings: {
+        Args: {
+          p_attributes?: Json
+          p_category_id?: string
+          p_condition?: string
+          p_county?: string
+          p_listing_type?: string
+          p_locality?: string
+          p_max_price?: number
+          p_min_price?: number
+          p_origin?: unknown
+          p_page?: number
+          p_page_size?: number
+          p_preferences?: Json
+          p_query?: string
+          p_radius_km?: number
+          p_seller_type?: string
+          p_sort?: string
+          p_subcategory_id?: string
+        }
+        Returns: Json
+      }
       search_service_offerings: {
         Args: {
           p_buyer_profile_id?: string
@@ -5334,6 +5457,7 @@ export type Database = {
           contact_preferences: NonNullable<Json>
           created_at: string
           currency: string
+          deleted_at: string | null
           description: string | null
           entitlement_state: Database["public"]["Enums"]["entitlement_state_enum"]
           expires_at: string | null
@@ -5359,6 +5483,9 @@ export type Database = {
           pricing_snapshot: Json | null
           publication_state:
             | Database["public"]["Enums"]["publication_state_enum"]
+            | null
+          authorisation_method:
+            | Database["public"]["Enums"]["authorisation_method_enum"]
             | null
           published_at: string | null
           quantity_available: number | null
@@ -5413,6 +5540,11 @@ export type Database = {
     }
     Enums: {
       account_type_enum: "individual" | "business" | "service_provider"
+      authorisation_method_enum:
+        | "credits"
+        | "direct_payment"
+        | "free_entitlement"
+        | "admin_exemption"
       activity_label_enum:
         | "farmer_livestock_keeper"
         | "produce_trader"
@@ -6091,4 +6223,3 @@ export const Constants = {
     },
   },
 } as const
-

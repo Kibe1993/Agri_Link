@@ -108,7 +108,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
     workflow.verificationRequirements.length > 0 || workflow.allowsOrganisation;
 
   const handleFinish = useCallback(() => {
-    router.push("/dashboard/seller");
+    router.push("/profile");
   }, [router]);
 
   if (createdListingId) {

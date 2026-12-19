@@ -38,8 +38,8 @@ export type AdminListing = {
   title: string;
   reference: string;
   price: number;
-  status: string;
-  moderation_status: string;
+  status: string | null;
+  moderation_status: string | null;
   seller_name: string | null;
   category_name: string;
   created_at: string;
@@ -613,8 +613,8 @@ export type AdminUserDetail = AdminUser & {
   listings: Array<{
     id: string;
     title: string;
-    status: string;
-    moderation_status: string;
+    status: string | null;
+    moderation_status: string | null;
     price: number;
     created_at: string;
   }>;
@@ -681,8 +681,8 @@ export type AdminListingDetail = {
   title: string;
   reference: string;
   price: number;
-  status: string;
-  moderation_status: string;
+  status: string | null;
+  moderation_status: string | null;
   description: string | null;
   primary_image_url: string | null;
   created_at: string;

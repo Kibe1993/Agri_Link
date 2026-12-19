@@ -1,4 +1,5 @@
 
+import { VerificationSubmitButton } from "@/components/verification/verification-submit-button";
 import styles from "./profile-verification.module.css";
 
 type VerificationSubmission = {
@@ -41,7 +42,7 @@ export function ProfileVerification({ submissions }: { submissions: Verification
       {submissions.length === 0 ? (
         <div className={styles.empty}>
           <p>No verification submissions yet.</p>
-          <button type="button" className={styles.cta}>Start verification</button>
+          <VerificationSubmitButton verificationType="business" />
         </div>
       ) : (
         <ul className={styles.list}>

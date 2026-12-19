@@ -221,3 +221,52 @@ export async function queryStkPush(checkoutRequestId: string): Promise<DarajaQue
   }
   return data as DarajaQueryResponse;
 }
+const DARAJA_REVERSAL_TIMEOUT_MS = 30_000;
+
+export async function requestReversal(
+  transactionId: string,
+  amount: number,
+  occasion: string,
+  securityCredential: string,
+  initiatorName: string,
+): Promise<{ ResponseCode: string; ResponseDescription: string }> {
+  const { environment, shortcode } = getDarajaConfig();
+  const token = await getAccessToken();
+
+  const body = {
+    CommandID: "TransactionReversal" as const,
+    ReceiverParty: shortcode,
+    RecieverIdentifierType: "11" as const,
+    TransactionID: transactionId,
+    Amount: Math.round(amount),
+    Occassion: occasion.slice(0, 100),
+    SecurityCredential: securityCredential,
+    Initiator: initiatorName,
+    ThirdPartyType: "11" as const,
+    OriginalRecieptIdentifier: transactionId,
+  };
+
+  const url = `${getBaseUrl(environment)}/mpesa/reversal/v1/request`;
+  const res = await fetchWithRetry(
+    url,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+    DARAJA_REVERSAL_TIMEOUT_MS,
+    "reversal",
+  );
+
+  const data = await res.json();
+  if (!res.ok) {
+    logError("daraja.reversal_failed", { status: res.status, data, transactionId });
+    throw new Error(`Daraja Reversal failed: ${JSON.stringify(data)}`);
+  }
+
+  logInfo("daraja.reversal_success", { transactionId, amount });
+  return data as { ResponseCode: string; ResponseDescription: string };
+}
