@@ -21,7 +21,7 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const members = await listMembers(id);
+    const members = await listMembers(session, id);
     return NextResponse.json({ members }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to list members";

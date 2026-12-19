@@ -99,17 +99,30 @@ begin
       v_bundle_id := (v_payment.metadata->>'credit_package_id');
 
       if v_bundle_id is not null then
-        select credits, price into v_credit_pkg
-        from credit_package
-        where id = v_bundle_id::uuid
-          and is_active = true
-        limit 1;
+        if v_payment.pricing_snapshot ? 'credit_package_snapshot' then
+          v_credits := coalesce(
+            (v_payment.pricing_snapshot->'credit_package_snapshot'->>'credits')::integer,
+            0
+          );
+          if v_payment.amount < coalesce(
+            (v_payment.pricing_snapshot->'credit_package_snapshot'->>'price')::numeric,
+            0
+          ) then
+            raise exception 'Payment amount does not match credit package price';
+          end if;
+        else
+          select credits, price into v_credit_pkg
+          from credit_package
+          where id = v_bundle_id::uuid
+            and is_active = true
+          limit 1;
 
-        if not found then
-          raise exception 'Credit package not found or inactive: %', v_bundle_id;
+          if not found then
+            raise exception 'Credit package not found or inactive: %', v_bundle_id;
+          end if;
+
+          v_credits := v_credit_pkg.credits;
         end if;
-
-        v_credits := v_credit_pkg.credits;
       else
         v_bundle_id := (v_payment.metadata->>'bundle_id');
         select value into v_credits

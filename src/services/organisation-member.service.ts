@@ -49,6 +49,18 @@ async function requireOrgAdmin(
   return member;
 }
 
+async function requireOrgMember(
+  session: Session,
+  organisationId: string,
+): Promise<OrgMemberRow> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 401);
+  const member = await getMember(organisationId, session.profile.id);
+  if (!member || member.status !== "active") {
+    throw new AuthorizationError("You do not belong to this organisation", 403);
+  }
+  return member;
+}
+
 export async function addMember(
   session: Session,
   organisationId: string,
@@ -170,8 +182,10 @@ export async function transferOwnership(
 }
 
 export async function listMembers(
+  session: Session,
   organisationId: string,
 ): Promise<OrganisationMember[]> {
+  await requireOrgMember(session, organisationId);
   const supabase = await getSupabaseServiceRole();
   const { data, error } = await supabase
     .from("organisation_member")

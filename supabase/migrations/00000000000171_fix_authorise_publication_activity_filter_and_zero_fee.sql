@@ -35,6 +35,10 @@ declare
   v_payment record;
   v_duration_days numeric;
   v_expires_at timestamptz;
+  v_credit_row record;
+  v_needed integer;
+  v_apply integer;
+  v_total_remaining integer;
 begin
   select * into v_listing
   from listing
@@ -133,6 +137,47 @@ begin
           'subscription_id', p_subscription_id
         );
       else
+        select coalesce(sum(credits_remaining), 0) into v_total_remaining
+        from listing_credit
+        where profile_id = p_profile_id
+          and credits_remaining > 0;
+
+        if v_total_remaining < v_credit_cost then
+          raise exception 'Insufficient credits: have %, need %', v_total_remaining, v_credit_cost;
+        end if;
+
+        v_needed := v_credit_cost;
+        v_credit_id := null;
+
+        for v_credit_row in
+          select id, credits_remaining
+          from listing_credit
+          where profile_id = p_profile_id
+            and credits_remaining > 0
+          order by created_at asc
+          for update
+        loop
+          exit when v_needed <= 0;
+
+          v_apply := least(v_credit_row.credits_remaining, v_needed);
+          update listing_credit
+          set credits_remaining = credits_remaining - v_apply
+          where id = v_credit_row.id;
+
+          insert into credit_transaction (credit_id, listing_id, transaction_type, amount)
+          values (v_credit_row.id, p_listing_id, 'consumption', -v_apply);
+
+          if v_credit_id is null then
+            v_credit_id := v_credit_row.id;
+          end if;
+          v_needed := v_needed - v_apply;
+        end loop;
+
+        if v_needed <> 0 then
+          raise exception 'Insufficient credits';
+        end if;
+
+        /*
         select id, credits_remaining into v_credit_id, v_current_remaining
         from listing_credit
         where profile_id = p_profile_id
@@ -155,6 +200,7 @@ begin
 
         insert into credit_transaction (credit_id, listing_id, transaction_type, amount)
         values (v_credit_id, p_listing_id, 'consumption', -v_credit_cost);
+        */
 
         v_pricing_snapshot := jsonb_build_object(
           'bracket_id', v_listing.commercial_bracket_id,
@@ -187,6 +233,10 @@ begin
 
       if v_payment.listing_id <> p_listing_id then
         raise exception 'Payment not verified';
+      end if;
+
+      if v_payment.amount < v_token_rate then
+        raise exception 'Payment amount does not match listing fee';
       end if;
 
       v_pricing_snapshot := jsonb_build_object(

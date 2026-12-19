@@ -18,7 +18,18 @@ export async function getCredits(session: Session): Promise<CreditSummary> {
   const creditRows = (credits as ListingCredit[] | null) ?? [];
   const totalPurchased = creditRows.reduce((sum, c) => sum + c.credits_purchased, 0);
   const totalRemaining = creditRows.reduce((sum, c) => sum + c.credits_remaining, 0);
-  const totalConsumed = totalPurchased - totalRemaining;
+  const creditIds = creditRows.map((credit) => credit.id);
+  let totalConsumed = 0;
+
+  if (creditIds.length > 0) {
+    const { data: transactions } = await supabase
+      .from("credit_transaction")
+      .select("transaction_type, amount")
+      .in("credit_id", creditIds);
+    totalConsumed = ((transactions as { transaction_type: string; amount: number }[] | null) ?? [])
+      .filter((transaction) => transaction.transaction_type === "consumption")
+      .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
+  }
 
   return {
     totalPurchased,

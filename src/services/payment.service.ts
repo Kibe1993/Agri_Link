@@ -105,8 +105,33 @@ export async function initiatePayment(
     purpose = "credit_bundle";
     const pkg = await getCreditPackageById(input.credit_package_id);
     if (!pkg) throw new NotFoundError("Credit package not found or inactive");
+
+    const categories = session.profile.marketplace_participation_categories;
+    const rulesSupabase = await getSupabaseServiceRole();
+    const { data: applicableRules, error: rulesError } = await rulesSupabase.rpc(
+      "resolve_credit_rules",
+      { p_participation_categories: categories },
+    );
+    if (rulesError) throw new Error(`Failed to resolve credit package eligibility: ${rulesError.message}`);
+    const eligibleBracketIds = new Set(
+      ((applicableRules as unknown as { bracket_id: string }[] | null) ?? [])
+        .map((rule) => rule.bracket_id),
+    );
+    if (!eligibleBracketIds.has(pkg.bracket_id)) {
+      throw new AuthorizationError("This credit package is not available for your account", 403);
+    }
+
     amount = pkg.price;
-    metadata = { credit_package_id: input.credit_package_id };
+    metadata = {
+      credit_package_id: input.credit_package_id,
+      credit_package_snapshot: {
+        bracket_id: pkg.bracket_id,
+        credits: pkg.credits,
+        price: pkg.price,
+        currency: pkg.currency,
+        display_name: pkg.display_name,
+      },
+    };
     accountRef = session.profile.id.slice(0, 12);
     desc = `Credit package — ${pkg.display_name}`;
   } else if (input.credit_bundle_id) {
@@ -251,6 +276,7 @@ async function verifyAndFulfil(
   payment: Payment,
   queryResult: DarajaQueryResponse,
   receiptNumber?: string | null,
+  callbackAmount?: number | null,
 ): Promise<void> {
   const supabase = await getSupabaseServiceRole();
   const resultCode = parseInt(queryResult.ResultCode, 10);
@@ -261,6 +287,17 @@ async function verifyAndFulfil(
       .update({
         status: "failed",
         failure_reason: queryResult.ResultDesc,
+      })
+      .eq("id", payment.id);
+    return;
+  }
+
+  if (callbackAmount != null && Number(callbackAmount) !== Number(payment.amount)) {
+    await supabase
+      .from("payment")
+      .update({
+        status: "failed",
+        failure_reason: "Callback amount does not match the initiated payment amount",
       })
       .eq("id", payment.id);
     return;
@@ -364,7 +401,12 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
 
   try {
     const queryResult = await queryStkPush(parsed.checkoutRequestId);
-    await verifyAndFulfil(paymentRow, queryResult, parsed.mpesaReceiptNumber);
+    await verifyAndFulfil(
+      paymentRow,
+      queryResult,
+      parsed.mpesaReceiptNumber,
+      parsed.amount,
+    );
     await logCallbackEvent({
       paymentId: paymentRow.id,
       checkoutRequestId: parsed.checkoutRequestId,
