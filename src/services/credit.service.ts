@@ -1,9 +1,7 @@
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
-import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { ListingCredit, CreditTransaction, CreditSummary } from "@/types/credit.types";
 
 import type { Session } from "@/types/auth.types";
-import { AuthorizationError } from "@/types/auth.types";
 
 export async function getCredits(session: Session): Promise<CreditSummary> {
   if (!session.profile) return { totalPurchased: 0, totalRemaining: 0, totalConsumed: 0, credits: [] };
@@ -50,75 +48,6 @@ export async function getCreditBalance(session: Session): Promise<number> {
   return rows.reduce((sum, r) => sum + r.credits_remaining, 0);
 }
 
-export async function consumeCredit(session: Session, listingId: string): Promise<void> {
-  if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServiceRole();
-
-  const { error } = await supabase.rpc("consume_credit_atomic", {
-    p_profile_id: session.profile.id,
-    p_listing_id: listingId,
-  });
-
-  if (error) {
-    if (error.message.includes("No credits available")) {
-      throw new AuthorizationError("No credits available. Purchase credits first.", 402);
-    }
-    throw new Error(`Failed to consume credit: ${error.message}`);
-  }
-}
-
-export async function publishWithCredit(session: Session, listingId: string): Promise<void> {
-  if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServiceRole();
-
-  const { error } = await supabase.rpc("consume_credit_and_publish", {
-    p_listing_id: listingId,
-    p_profile_id: session.profile.id,
-    p_actor: session.clerkUserId,
-    p_admin_bypass: false,
-  });
-
-  if (error) {
-    if (error.message.includes("No credits available")) {
-      throw new AuthorizationError("No credits available. Purchase credits first.", 402);
-    }
-    if (error.message.includes("Insufficient credits")) {
-      throw new AuthorizationError("Insufficient credits for publication.", 402);
-    }
-    if (error.message.includes("Cannot publish listing in status")) {
-      throw new AuthorizationError(error.message, 422);
-    }
-    throw new Error(`Failed to publish with credit: ${error.message}`);
-  }
-}
-
-export async function publishWithAdminBypass(
-  session: Session,
-  listingId: string,
-  reason: string,
-): Promise<void> {
-  if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  const supabase = await getSupabaseServiceRole();
-
-  const { error } = await supabase.rpc("consume_credit_and_publish", {
-    p_listing_id: listingId,
-    p_profile_id: session.profile.id,
-    p_actor: session.clerkUserId,
-    p_admin_bypass: true,
-    p_bypass_reason: reason,
-  });
-
-  if (error) {
-    if (error.message.includes("Cannot publish listing in status")) {
-      throw new AuthorizationError(error.message, 422);
-    }
-    throw new Error(`Failed to publish with admin bypass: ${error.message}`);
-  }
-}
-
-export async function useCreditForListing(session: Session, listingId: string): Promise<void> {
-  await publishWithCredit(session, listingId);
-}
 
 export async function getCreditTransactions(session: Session): Promise<CreditTransaction[]> {
   if (!session.profile) return [];
