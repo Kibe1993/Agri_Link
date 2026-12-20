@@ -213,17 +213,25 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
     }
   }
 
-  getPublicUrl(storagePath: string): string {
-    const resourceType = resourceTypeFromPath(storagePath);
-    return `https://res.cloudinary.com/${this.config.cloudName}/${resourceType}/upload/${storagePath}`;
+  getPublicUrl(storagePath: string, resourceType?: "image" | "video" | "raw"): string {
+    const resolved = resourceType ?? resourceTypeFromPath(storagePath);
+    return `https://res.cloudinary.com/${this.config.cloudName}/${resolved}/upload/${storagePath}`;
   }
 
-  getThumbnailUrl(storagePath: string, options: ThumbnailOptions): string {
-    const resourceType = resourceTypeFromPath(storagePath);
-    if (resourceType === "raw") {
+  getThumbnailUrl(
+    storagePath: string,
+    options: ThumbnailOptions,
+    resourceType?: "image" | "video" | "raw",
+  ): string {
+    const resolved = resourceType ?? resourceTypeFromPath(storagePath);
+    if (resolved === "raw") {
       return this.getPublicUrl(storagePath);
     }
     const quality = options.quality ?? 80;
-    return `https://res.cloudinary.com/${this.config.cloudName}/${resourceType}/upload/c_fill,w_${options.width},h_${options.height},q_${quality}/${storagePath}`;
+    if (resolved === "video") {
+      const imagePath = storagePath.replace(/\.\w+$/, ".jpg");
+      return `https://res.cloudinary.com/${this.config.cloudName}/video/upload/so_0,c_fill,w_${options.width},h_${options.height},q_${quality}/${imagePath}`;
+    }
+    return `https://res.cloudinary.com/${this.config.cloudName}/${resolved}/upload/c_fill,w_${options.width},h_${options.height},q_${quality}/${storagePath}`;
   }
 }

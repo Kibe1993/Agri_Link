@@ -1,18 +1,24 @@
 .actions {
   display: flex;
-  gap: 8px;
-  margin-top: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.compact {
+  gap: var(--space-1);
 }
 
 .editBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  border-radius: 8px;
-  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-sm);
   color: var(--color-text);
   text-decoration: none;
   cursor: pointer;
@@ -31,16 +37,21 @@
 .deleteBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-error);
   background: var(--color-surface);
   color: var(--color-error);
-  border-radius: 8px;
-  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-sm);
   cursor: pointer;
 }
 
-.deleteBtn:hover {
+.deleteBtn:hover:not(:disabled) {
   background: var(--color-error-bg);
+}
+
+.deleteBtn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

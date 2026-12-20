@@ -26,7 +26,8 @@ export async function getProfileOverview(
     supabase
       .from("listing")
       .select("publication_state, payment_state, moderation_status")
-      .eq("seller_profile_id", profileId),
+      .eq("seller_profile_id", profileId)
+      .is("deleted_at", null),
   ]);
 
   const profile = profileResult.data as unknown as ProfileOverview | null;

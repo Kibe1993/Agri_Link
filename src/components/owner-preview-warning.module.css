@@ -1,0 +1,49 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-border);
+  margin-bottom: var(--space-4);
+}
+
+.label {
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+}
+
+.body {
+  font-size: var(--text-body-sm);
+  line-height: var(--line-height-normal);
+}
+
+.draft {
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-text);
+  border-left-color: var(--color-text-secondary);
+}
+
+.awaitingPayment {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-left-color: var(--color-warning);
+}
+
+.processing {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  border-left-color: var(--color-info-text);
+}
+
+.pendingReview {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-left-color: var(--color-warning);
+}
+
+.rejected {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  border-left-color: var(--color-error);
+}

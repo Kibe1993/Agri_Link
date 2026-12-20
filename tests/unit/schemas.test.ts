@@ -293,20 +293,22 @@ describe("searchParamsSchema", () => {
 });
 
 describe("parseDarajaCallback", () => {
-  it("parses successful callback", () => {
+  it("parses successful callback with Body envelope (real Daraja format)", () => {
     const raw = {
-      stkCallback: {
-        MerchantRequestID: "12345",
-        CheckoutRequestID: "67890",
-        ResultCode: 0,
-        ResultDesc: "The service request is processed successfully.",
-        CallbackMetadata: {
-          Item: [
-            { Name: "Amount", Value: 1500 },
-            { Name: "MpesaReceiptNumber", Value: "ABC123XYZ" },
-            { Name: "TransactionDate", Value: 20231213153045 },
-            { Name: "PhoneNumber", Value: 254712345678 },
-          ],
+      Body: {
+        stkCallback: {
+          MerchantRequestID: "12345",
+          CheckoutRequestID: "67890",
+          ResultCode: 0,
+          ResultDesc: "The service request is processed successfully.",
+          CallbackMetadata: {
+            Item: [
+              { Name: "Amount", Value: 1500 },
+              { Name: "MpesaReceiptNumber", Value: "ABC123XYZ" },
+              { Name: "TransactionDate", Value: 20231213153045 },
+              { Name: "PhoneNumber", Value: 254712345678 },
+            ],
+          },
         },
       },
     };
@@ -321,13 +323,69 @@ describe("parseDarajaCallback", () => {
     expect(result.phoneNumber).toBe("254712345678");
   });
 
-  it("parses failed callback (non-zero ResultCode)", () => {
+  it("parses successful callback without Body envelope (backward compat)", () => {
     const raw = {
       stkCallback: {
         MerchantRequestID: "12345",
         CheckoutRequestID: "67890",
-        ResultCode: 1032,
-        ResultDesc: "Request cancelled by user",
+        ResultCode: 0,
+        ResultDesc: "The service request is processed successfully.",
+        CallbackMetadata: {
+          Item: [
+            { Name: "Amount", Value: 90 },
+            { Name: "MpesaReceiptNumber", Value: "ULKMZ6THYC" },
+            { Name: "TransactionDate", Value: 20261220121845 },
+            { Name: "PhoneNumber", Value: 254708374149 },
+          ],
+        },
+      },
+    };
+
+    const result = parseDarajaCallback(raw);
+    expect(result.checkoutRequestId).toBe("67890");
+    expect(result.isSuccess).toBe(true);
+    expect(result.amount).toBe(90);
+    expect(result.mpesaReceiptNumber).toBe("ULKMZ6THYC");
+  });
+
+  it("parses callback with missing Value in CallbackMetadata (real Daraja format)", () => {
+    const raw = {
+      Body: {
+        stkCallback: {
+          MerchantRequestID: "12345",
+          CheckoutRequestID: "67890",
+          ResultCode: 0,
+          ResultDesc: "The service request is processed successfully.",
+          CallbackMetadata: {
+            Item: [
+              { Name: "Amount", Value: 90 },
+              { Name: "MpesaReceiptNumber", Value: "ULKMZ6THYC" },
+              { Name: "TransactionDate", Value: 20261220121845 },
+              { Name: "PhoneNumber", Value: 254708374149 },
+              { Name: "Balance" },
+              { Name: "TransactionPartyA", Value: 254708374149 },
+            ],
+          },
+        },
+      },
+    };
+
+    const result = parseDarajaCallback(raw);
+    expect(result.checkoutRequestId).toBe("67890");
+    expect(result.isSuccess).toBe(true);
+    expect(result.amount).toBe(90);
+    expect(result.mpesaReceiptNumber).toBe("ULKMZ6THYC");
+  });
+
+  it("parses failed callback with Body envelope (non-zero ResultCode)", () => {
+    const raw = {
+      Body: {
+        stkCallback: {
+          MerchantRequestID: "12345",
+          CheckoutRequestID: "67890",
+          ResultCode: 1032,
+          ResultDesc: "Request cancelled by user",
+        },
       },
     };
 

@@ -15,6 +15,7 @@ import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { verifyEntityOwnership } from "./media-ownership.service";
 import { verifyMimeType } from "./media-mime.service";
 import { logInfo, logError } from "@/lib/logger";
+import { enqueueStorageOrphan } from "./storage-orphan.service";
 import { COUNT_LIMITS, COUNT_LIMIT_TOTAL } from "@/types/media.types";
 
 type EntityMediaRow = {
@@ -167,10 +168,51 @@ export async function confirmMediaUpload(
     throw new MediaValidationError(mimeResult.reason ?? "MIME verification failed");
   }
 
-  const publicUrl = adapter.getPublicUrl(storagePath);
-  const thumbnailUrl = confirm.width && confirm.height
-    ? adapter.getThumbnailUrl(storagePath, { width: 400, height: 400 })
-    : null;
+  const RESOURCE_TYPE_MAP: Record<string, "image" | "video" | "raw"> = {
+    image: "image",
+    video: "video",
+    document: "raw",
+  };
+  const resourceType = RESOURCE_TYPE_MAP[pendingRow.media_type] ?? "image";
+
+  const publicUrl = adapter.getPublicUrl(storagePath, resourceType);
+  const thumbnailUrl =
+    resourceType === "video"
+      ? adapter.getThumbnailUrl(storagePath, { width: 400, height: 400 }, resourceType)
+      : confirm.width && confirm.height
+        ? adapter.getThumbnailUrl(storagePath, { width: 400, height: 400 }, resourceType)
+        : null;
+
+  logInfo("media.public_url.resolved", {
+    storage_path: storagePath,
+    resource_type: resourceType,
+    public_url: publicUrl,
+    thumbnail_url: thumbnailUrl,
+    media_type: pendingRow.media_type,
+    storage_provider: adapter.providerId,
+  });
+
+  if (resourceType !== "raw") {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const head = await fetch(publicUrl, { method: "HEAD", signal: controller.signal });
+      if (!head.ok) {
+        await adapter.deleteAsset(storagePath).catch(() => {});
+        throw new MediaValidationError(
+          `Resolved media URL is not accessible (HTTP ${head.status}). Re-upload the media.`,
+        );
+      }
+    } catch (err) {
+      if (err instanceof MediaValidationError) throw err;
+      await adapter.deleteAsset(storagePath).catch(() => {});
+      throw new MediaValidationError(
+        `Resolved media URL verification failed: ${err instanceof Error ? err.message : "timeout"}. Re-upload the media.`,
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 
   const { count: existingCount } = await supabase
     .from("entity_media")
@@ -247,6 +289,11 @@ export async function deleteMedia(session: Session, mediaId: string): Promise<vo
     logError("media.delete.binary_failed", {
       storage_path: row.storage_path,
       error: err instanceof Error ? err.message : String(err),
+    });
+    await enqueueStorageOrphan({
+      storagePath: row.storage_path,
+      entityType: row.entity_type,
+      entityId: row.entity_id,
     });
   }
 

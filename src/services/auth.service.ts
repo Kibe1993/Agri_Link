@@ -9,7 +9,12 @@ export async function getSession(): Promise<Session | null> {
   const clerkSession = await auth();
   if (!clerkSession?.userId) return null;
 
-  const clerkUser = await currentUser();
+  let clerkUser: Awaited<ReturnType<typeof currentUser>> = null;
+  try {
+    clerkUser = await currentUser();
+  } catch (error) {
+    console.error("[auth.service] currentUser() failed — treating as no Clerk user data:", error);
+  }
   const role = (clerkUser?.publicMetadata?.role as string | undefined) ?? null;
 
   const supabase = await getSupabaseAuthenticated();

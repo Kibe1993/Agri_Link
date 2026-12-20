@@ -42,12 +42,19 @@ export interface StorageAdapter {
 
   /**
    * Compose the public CDN URL for an asset. Pure function — no network call.
+   * The optional `resourceType` override ("image" | "video" | "raw") selects the
+   * CDN path segment; when omitted, the adapter infers it from the storage path.
    */
-  getPublicUrl(storagePath: string): string;
+  getPublicUrl(storagePath: string, resourceType?: "image" | "video" | "raw"): string;
 
   /**
    * Compose a thumbnail URL with the requested dimensions. Pure function — no network call.
    * For providers without native transform, returns the full-resolution URL.
+   * The optional `resourceType` override selects the CDN path segment.
    */
-  getThumbnailUrl(storagePath: string, options: ThumbnailOptions): string;
+  getThumbnailUrl(
+    storagePath: string,
+    options: ThumbnailOptions,
+    resourceType?: "image" | "video" | "raw",
+  ): string;
 }

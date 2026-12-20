@@ -23,6 +23,10 @@
     {
       "path": "/api/cron/match-saved-searches",
       "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/cron/cleanup-storage-orphans",
+      "schedule": "*/30 * * * *"
     }
   ]
 }

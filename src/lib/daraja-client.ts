@@ -90,6 +90,7 @@ async function getAccessToken(): Promise<string> {
   }
 
   const { environment, consumerKey, consumerSecret } = getDarajaConfig();
+  logInfo("daraja.oauth.request", { environment, consumer_key_present: Boolean(consumerKey), consumer_secret_present: Boolean(consumerSecret) });
   const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
 
   const res = await fetchWithRetry(
@@ -106,6 +107,7 @@ async function getAccessToken(): Promise<string> {
   );
 
   if (!res.ok) {
+    logError("daraja.oauth.failed", { status: res.status, status_text: res.statusText });
     throw new Error(`Daraja OAuth failed: ${res.status} ${res.statusText}`);
   }
 
@@ -115,6 +117,7 @@ async function getAccessToken(): Promise<string> {
     token: data.access_token,
     expiresAt: Date.now() + expiresIn * 1000,
   };
+  logInfo("daraja.oauth.success", { expires_in: expiresIn });
   return data.access_token;
 }
 

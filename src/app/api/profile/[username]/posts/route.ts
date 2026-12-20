@@ -24,6 +24,7 @@ export async function GET(
       .from("listing")
       .select("id, title, slug, price, currency, status, publication_state, payment_state, entitlement_state, verification_state, moderation_status, commercial_classification, commercial_bracket_id, created_at, updated_at")
       .eq("seller_profile_id", session.profile!.id)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false });
 
     if (publicationState) query = query.eq("publication_state", publicationState as "draft" | "unpublished" | "published" | "paused" | "expired");

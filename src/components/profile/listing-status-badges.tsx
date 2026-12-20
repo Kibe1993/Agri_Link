@@ -1,3 +1,7 @@
+/**
+ * @deprecated Replaced by `ListingStatusBadge` for primary listing status display.
+ * Retained for admin/debug contexts only. Do not use for primary listing status badges.
+ */
 import styles from "./listing-status-badges.module.css";
 
 type ListingStatusBadgesProps = {

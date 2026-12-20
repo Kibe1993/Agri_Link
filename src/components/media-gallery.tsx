@@ -1,9 +1,39 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { FileText, ImageOff, Play } from "lucide-react";
+import { FileText, ImageOff, Play, AlertTriangle } from "lucide-react";
 import type { EntityType, MediaAsset } from "@/types/media.types";
 import styles from "./media-gallery.module.css";
+
+type VideoPlayerProps = {
+  src: string;
+  mimeType: string;
+  poster?: string;
+};
+
+function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div className={styles.heroVideo} role="alert">
+        <AlertTriangle aria-hidden="true" />
+        <span>This video could not be loaded. Please re-upload the video.</span>
+      </div>
+    );
+  }
+
+  return (
+    <video
+      controls
+      poster={poster}
+      className={styles.heroVideo}
+      onError={() => setFailed(true)}
+    >
+      <source src={src} type={mimeType} />
+    </video>
+  );
+}
 
 type MediaGalleryProps = {
   entityType: EntityType;
@@ -61,13 +91,12 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
           />
         )}
         {primary!.mediaType === "video" && (
-          <video
-            controls
+          <VideoPlayer
+            src={primary!.publicUrl}
+            mimeType={primary!.mimeType}
             poster={primary!.thumbnailUrl ?? undefined}
-            className={styles.heroVideo}
-          >
-            <source src={primary!.publicUrl} />
-          </video>
+
+          />
         )}
         {primary!.mediaType === "document" && (
           <div className={styles.heroDoc}>

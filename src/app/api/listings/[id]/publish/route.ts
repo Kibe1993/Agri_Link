@@ -10,6 +10,7 @@ import { authorisePublication } from "@/services/publication-authorisation.servi
 import { hasPermission } from "@/lib/permissions";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
+import { logInfo, logError } from "@/lib/logger";
 
 
 const publishSchema = z.object({
@@ -18,6 +19,34 @@ const publishSchema = z.object({
   adminBypass: z.boolean().default(false),
   bypassReason: z.string().min(1).max(500).optional(),
 });
+
+function customerFriendlyError(error: unknown): { message: string; status: number } {
+  const raw = error instanceof Error ? error.message : String(error);
+  const status = getErrorStatusCode(error);
+  let message: string;
+
+  if (/Invalid environment variables/i.test(raw)) {
+    message = "Payment service is not configured. Please contact support to complete setup.";
+  } else if (/Daraja OAuth failed/i.test(raw)) {
+    message = "M-Pesa is temporarily unavailable. Please try again in a few moments.";
+  } else if (/Daraja STK Push failed/i.test(raw)) {
+    message = "We couldn't reach M-Pesa to start payment. Please try again.";
+  } else if (/Phone number required/i.test(raw)) {
+    message = "Please add a phone number to your profile to pay via M-Pesa.";
+  } else if (/Payment already in progress/i.test(raw)) {
+    message = "A payment is already in progress for this listing. Check your phone for the M-Pesa prompt.";
+  } else if (/No credits available/i.test(raw)) {
+    message = "You have no credits. Purchase credits or pay the listing fee to publish.";
+  } else if (/Publication conditions not met/i.test(raw)) {
+    message = "This listing can't be published yet. Please complete the required steps first.";
+  } else if (/Cannot publish listing in status/i.test(raw)) {
+    message = "This listing can't be published from its current state.";
+  } else {
+    message = "We couldn't publish your listing right now. Please try again or contact support if the problem continues.";
+  }
+
+  return { message, status: status || 500 };
+}
 
 export async function POST(
   request: NextRequest,
@@ -47,9 +76,13 @@ export async function POST(
   }
 
   try {
+    logInfo("publication.request.received", { listing_id: id, use_credit: parsed.data.useCredit, use_subscription: parsed.data.useSubscription, admin_bypass: parsed.data.adminBypass });
+
     const listing = await getListingById(session, id);
+    logInfo("publication.listing.fetched", { listing_id: id, status: listing.status, commercial: listing.commercial_classification });
 
     if (listing.status !== "draft" && listing.status !== "awaiting_payment") {
+      logInfo("publication.rejected.status", { listing_id: id, status: listing.status });
       return NextResponse.json(
         { error: `Cannot publish listing in status "${listing.status}"` },
         { status: 422 },
@@ -162,6 +195,7 @@ export async function POST(
     }
 
     const fee = await getListingFee(listing);
+    logInfo("publication.fee.resolved", { listing_id: id, fee });
 
     if (fee === 0) {
       await authorisePublication(session, id, "free_entitlement");
@@ -179,7 +213,9 @@ export async function POST(
       });
     }
 
+    logInfo("publication.payment.initiating", { listing_id: id, fee });
     const result = await initiatePayment(session, { listing_id: id, feeAmount: fee });
+    logInfo("publication.payment.initiated", { listing_id: id, payment_id: result.paymentId });
 
     return NextResponse.json({
       status: "pending",
@@ -188,13 +224,11 @@ export async function POST(
       customerMessage: result.customerMessage,
     });
   } catch (error) {
-    console.error("publication.publish.failed", {
+    logError("publication.publish.failed", {
       listing_id: id,
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
     });
-    const status = getErrorStatusCode(error);
-    const message = safeErrorMessage(error, "Failed to publish listing");
+    const { message, status } = customerFriendlyError(error);
     return NextResponse.json({ error: message }, { status });
   }
 }

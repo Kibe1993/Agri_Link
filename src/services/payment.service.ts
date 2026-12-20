@@ -95,12 +95,30 @@ export async function initiatePayment(
 
     const { data: existing } = await supabase
       .from("payment")
-      .select("id")
+      .select("id, status, created_at")
       .eq("listing_id", input.listing_id)
       .eq("payment_purpose", "listing_fee")
       .in("status", ["initiated", "pending", "successful"])
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
-    if (existing) throw new AuthorizationError("Payment already in progress or completed", 409);
+
+    if (existing) {
+      const existingRow = existing as { id: string; status: string; created_at: string };
+      if (existingRow.status === "successful") {
+        throw new AuthorizationError("Payment already in progress or completed", 409);
+      }
+      const ageMs = Date.now() - new Date(existingRow.created_at).getTime();
+      const STK_PUSH_TIMEOUT_MS = 2 * 60 * 1000;
+      if (ageMs < STK_PUSH_TIMEOUT_MS) {
+        throw new AuthorizationError("Payment already in progress or completed", 409);
+      }
+      logInfo("payment.stuck.expired", { payment_id: existingRow.id, age_ms: ageMs, previous_status: existingRow.status });
+      await supabase
+        .from("payment")
+        .update({ status: "failed", failure_reason: "STK push timed out — no callback received within 2 minutes" })
+        .eq("id", existingRow.id);
+    }
   } else if (input.credit_package_id) {
     purpose = "credit_bundle";
     const pkg = await getCreditPackageById(input.credit_package_id);
@@ -180,6 +198,8 @@ export async function initiatePayment(
   const phone = session.profile.phone_number;
   if (!phone) throw new AuthorizationError("Phone number required for M-Pesa payment", 400);
 
+  logInfo("payment.initiate.start", { purpose, listing_id: listingId, amount, phone_prefix: phone.slice(0, 4) });
+
   const idempotencyKey = randomUUID();
   const pricingSnapshot: Record<string, unknown> = { amount, purpose, ...metadata };
 
@@ -209,9 +229,11 @@ export async function initiatePayment(
     throw new Error(`Failed to create payment: ${insertError.message}`);
   }
   const paymentRow = payment as Payment;
+  logInfo("payment.row.created", { payment_id: paymentRow.id, purpose, amount });
 
   try {
     const stkResponse = await stkPush(phone, amount, accountRef, desc);
+    logInfo("payment.stkpush.success", { payment_id: paymentRow.id, checkout_request_id: stkResponse.CheckoutRequestID });
 
     const updateValue: PaymentUpdate = {
       status: "pending",
@@ -226,6 +248,7 @@ export async function initiatePayment(
       customerMessage: stkResponse.CustomerMessage,
     };
   } catch (error) {
+    logError("payment.stkpush.failed", { payment_id: paymentRow.id, error: error instanceof Error ? error.message : String(error) });
     const failUpdate: PaymentUpdate = {
       status: "failed",
       failure_reason: error instanceof Error ? error.message : "STK Push failed",
@@ -344,18 +367,33 @@ async function verifyAndFulfil(
 }
 
 export async function processCallback(rawPayload: unknown): Promise<void> {
+  logInfo("payment.callback.received", {
+    has_body: typeof rawPayload === "object" && rawPayload !== null && "Body" in rawPayload,
+    has_stk_callback: typeof rawPayload === "object" && rawPayload !== null && "stkCallback" in rawPayload,
+  });
+
   let parsed: ParsedDarajaCallback;
   try {
     parsed = parseDarajaCallback(rawPayload);
   } catch (error) {
-    console.error("payment.callback.parse_failed", {
+    logError("payment.callback.parse_failed", {
       error: error instanceof Error ? error.message : "unknown",
     });
     return;
   }
 
+  logInfo("payment.callback.parsed", {
+    checkout_request_id: parsed.checkoutRequestId,
+    result_code: parsed.resultCode,
+    is_success: parsed.isSuccess,
+    receipt: parsed.mpesaReceiptNumber,
+  });
+
   const payloadHash = computePayloadHash(rawPayload);
-  if (await checkCallbackEvent(payloadHash)) return;
+  if (await checkCallbackEvent(payloadHash)) {
+    logInfo("payment.callback.duplicate", { checkout_request_id: parsed.checkoutRequestId });
+    return;
+  }
 
   const supabase = await getSupabaseServiceRole();
 
@@ -399,8 +437,26 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
     return;
   }
 
+  let queryResult: DarajaQueryResponse;
   try {
-    const queryResult = await queryStkPush(parsed.checkoutRequestId);
+    queryResult = await queryStkPush(parsed.checkoutRequestId);
+  } catch (error) {
+    logError("payment.callback.stkquery_failed_using_callback_data", {
+      paymentId: paymentRow.id,
+      checkoutRequestId: parsed.checkoutRequestId,
+      error: error instanceof Error ? error.message : "unknown",
+    });
+    queryResult = {
+      ResponseCode: "0",
+      ResponseDescription: parsed.resultDesc,
+      MerchantRequestID: parsed.merchantRequestId,
+      CheckoutRequestID: parsed.checkoutRequestId,
+      ResultCode: String(parsed.resultCode),
+      ResultDesc: parsed.resultDesc,
+    };
+  }
+
+  try {
     await verifyAndFulfil(
       paymentRow,
       queryResult,
@@ -417,7 +473,7 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
       resultDesc: queryResult.ResultDesc,
     });
   } catch (error) {
-    console.error("payment.callback.verification_failed", {
+    console.error("payment.callback.fulfilment_failed", {
       paymentId: paymentRow.id,
       checkoutRequestId: parsed.checkoutRequestId,
       error: error instanceof Error ? error.message : "unknown",

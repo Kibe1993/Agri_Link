@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ListingStatusBadges } from "@/components/profile/listing-status-badges";
+import { ListingStatusBadge } from "@/components/profile/listing-status-badge";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import styles from "./profile-posts.module.css";
 
@@ -66,19 +66,14 @@ export function ProfilePosts({ posts, username }: ProfilePostsProps) {
                 <Link href={`/listings/${post.slug}`} className={styles.rowTitle}>{post.title}</Link>
                 <span className={styles.rowPrice}>{post.currency} {post.price}</span>
               </div>
-              <ListingStatusBadges
-                paymentState={post.payment_state}
-                entitlementState={post.entitlement_state}
-                verificationState={post.verification_state}
-                moderationStatus={post.moderation_status}
-                publicationState={post.publication_state}
-                isCommercial={post.commercial_classification}
-              />
+              <ListingStatusBadge status={post.status} />
               <ListingOwnerActions
                 listingId={post.id}
                 status={post.status}
                 slug={post.slug}
                 listingTitle={post.title}
+                isCommercial={post.commercial_classification ?? false}
+                variant="compact"
                 refreshAfterDelete
               />
             </li>

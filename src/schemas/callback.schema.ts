@@ -1,35 +1,50 @@
 import { z } from "zod";
 import type { ParsedDarajaCallback } from "@/types/daraja.types";
 
-export const darajaCallbackSchema = z.object({
-  stkCallback: z.object({
-    MerchantRequestID: z.string(),
-    CheckoutRequestID: z.string(),
-    ResultCode: z.number(),
-    ResultDesc: z.string(),
-    CallbackMetadata: z
-      .object({
+const stkCallbackSchema = z.object({
+  MerchantRequestID: z.string(),
+  CheckoutRequestID: z.string(),
+  ResultCode: z.number(),
+  ResultDesc: z.string(),
+  CallbackMetadata: z
+    .object({
         Item: z.array(
           z.object({
             Name: z.string(),
-            Value: z.union([z.string(), z.number()]),
+            Value: z.union([z.string(), z.number()]).optional(),
           }),
         ),
-      })
-      .optional(),
-  }),
+    })
+    .optional(),
 });
 
-export type DarajaCallbackInput = z.infer<typeof darajaCallbackSchema>;
+export const darajaCallbackSchema = z.preprocess((raw) => {
+  if (typeof raw === "object" && raw !== null) {
+    if ("Body" in raw) {
+      const body = (raw as { Body: unknown }).Body;
+      if (typeof body === "object" && body !== null && "stkCallback" in body) {
+        return (body as { stkCallback: unknown }).stkCallback;
+      }
+    }
+    if ("stkCallback" in raw) {
+      return (raw as { stkCallback: unknown }).stkCallback;
+    }
+  }
+  return raw;
+}, stkCallbackSchema);
+
+export type DarajaCallbackInput = z.infer<typeof stkCallbackSchema>;
 
 export function parseDarajaCallback(raw: unknown): ParsedDarajaCallback {
   const parsed = darajaCallbackSchema.parse(raw);
-  const { stkCallback } = parsed;
+  const stkCallback = parsed;
 
   const metadata = new Map<string, string | number>();
   if (stkCallback.CallbackMetadata) {
     for (const item of stkCallback.CallbackMetadata.Item) {
-      metadata.set(item.Name, item.Value);
+      if (item.Value !== undefined) {
+        metadata.set(item.Name, item.Value);
+      }
     }
   }
 

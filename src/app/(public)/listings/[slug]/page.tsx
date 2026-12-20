@@ -11,6 +11,8 @@ import { SellerContact } from "@/components/seller-contact";
 import { ReportListingModal } from "@/components/report-listing-modal";
 import { MediaGallery } from "@/components/media-gallery";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
+import { ListingStatusBadge } from "@/components/profile/listing-status-badge";
+import { OwnerPreviewWarning } from "@/components/owner-preview-warning";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
 
@@ -54,12 +56,14 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);
 
+  const isCommercial = Boolean(
+    (listing as { commercial_classification?: boolean | null }).commercial_classification,
+  );
+
   return (
     <div className={styles.page}>
       {isOwnerPreview && (
-        <div className={styles.pendingBanner} role="alert">
-          This listing is {listing.status === "draft" ? "a draft" : "pending review"} and is only visible to you. Publish it to make it visible.
-        </div>
+        <OwnerPreviewWarning status={listing.status ?? "draft"} isCommercial={isCommercial} />
       )}
       <Link href="/marketplace" className={styles.backLink}>
         <ArrowLeft className={styles.backIcon} />
@@ -115,6 +119,9 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </span>
             )}
             <h1 className={styles.title}>{listing.title}</h1>
+            {isOwnerPreview && (
+              <ListingStatusBadge status={listing.status ?? "draft"} />
+            )}
             <p className={styles.price}>
               KES {listing.price.toLocaleString()}
               {listing.price_unit && <span className={styles.priceUnit}> {listing.price_unit}</span>}
@@ -169,6 +176,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               status={listing.status ?? "draft"}
               slug={slug}
               listingTitle={listing.title}
+              isCommercial={isCommercial}
             />
           )}
         </aside>

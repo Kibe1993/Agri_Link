@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       admin_bypass_audit: {
@@ -1431,6 +1406,9 @@ export type Database = {
       listing: {
         Row: {
           attributes: NonNullable<Json>
+          authorisation_method:
+            | Database["public"]["Enums"]["authorisation_method_enum"]
+            | null
           business_profile_id: string | null
           category_id: string
           commercial_bracket_id: string | null
@@ -1460,15 +1438,14 @@ export type Database = {
           payment_state:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
-          posting_activity: Database["public"]["Enums"]["posting_activity_enum"] | null
+          posting_activity:
+            | Database["public"]["Enums"]["posting_activity_enum"]
+            | null
           price: number
           price_unit: string | null
           pricing_snapshot: Json | null
           publication_state:
             | Database["public"]["Enums"]["publication_state_enum"]
-            | null
-          authorisation_method:
-            | Database["public"]["Enums"]["authorisation_method_enum"]
             | null
           published_at: string | null
           quantity_available: number | null
@@ -1487,6 +1464,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attributes?: NonNullable<Json>
+          authorisation_method?:
+            | Database["public"]["Enums"]["authorisation_method_enum"]
+            | null
           business_profile_id?: string | null
           category_id: string
           commercial_bracket_id?: string | null
@@ -1516,7 +1496,9 @@ export type Database = {
           payment_state?:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
-          posting_activity?: Database["public"]["Enums"]["posting_activity_enum"] | null
+          posting_activity?:
+            | Database["public"]["Enums"]["posting_activity_enum"]
+            | null
           price: number
           price_unit?: string | null
           pricing_snapshot?: Json | null
@@ -1539,6 +1521,9 @@ export type Database = {
         }
         Update: {
           attributes?: NonNullable<Json>
+          authorisation_method?:
+            | Database["public"]["Enums"]["authorisation_method_enum"]
+            | null
           business_profile_id?: string | null
           category_id?: string
           commercial_bracket_id?: string | null
@@ -1568,7 +1553,9 @@ export type Database = {
           payment_state?:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
-          posting_activity?: Database["public"]["Enums"]["posting_activity_enum"] | null
+          posting_activity?:
+            | Database["public"]["Enums"]["posting_activity_enum"]
+            | null
           price?: number
           price_unit?: string | null
           pricing_snapshot?: Json | null
@@ -3500,6 +3487,49 @@ export type Database = {
         }
         Relationships: []
       }
+      storage_orphan_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          max_attempts: number
+          provider: string
+          resolved_at: string | null
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          max_attempts?: number
+          provider?: string
+          resolved_at?: string | null
+          storage_path: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          max_attempts?: number
+          provider?: string
+          resolved_at?: string | null
+          storage_path?: string
+        }
+        Relationships: []
+      }
       subscription: {
         Row: {
           cancelled_at: string | null
@@ -4011,8 +4041,7 @@ export type Database = {
           payment_state:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
-          posting_activity: Database["public"]["Enums"]["posting_activity_enum"] | null
-          price: number
+          price: number | null
           price_unit: string | null
           pricing_snapshot: Json | null
           publication_state:
@@ -4409,6 +4438,18 @@ export type Database = {
         Args: { p_half_life_days?: number; p_retention_days?: number }
         Returns: number
       }
+      authorise_publication: {
+        Args: {
+          p_actor: string
+          p_bypass_reason?: string
+          p_listing_id: string
+          p_method: string
+          p_payment_id?: string
+          p_profile_id: string
+          p_subscription_id?: string
+        }
+        Returns: string
+      }
       check_rate_limit: {
         Args: {
           p_endpoint: string
@@ -4433,18 +4474,6 @@ export type Database = {
           p_bypass_reason?: string
           p_listing_id: string
           p_profile_id: string
-        }
-        Returns: string
-      }
-      authorise_publication: {
-        Args: {
-          p_listing_id: string
-          p_profile_id: string
-          p_actor: string
-          p_method: string
-          p_payment_id?: string
-          p_subscription_id?: string
-          p_bypass_reason?: string
         }
         Returns: string
       }
@@ -5456,6 +5485,9 @@ export type Database = {
         }
         Returns: {
           attributes: NonNullable<Json>
+          authorisation_method:
+            | Database["public"]["Enums"]["authorisation_method_enum"]
+            | null
           business_profile_id: string | null
           category_id: string
           commercial_bracket_id: string | null
@@ -5485,15 +5517,14 @@ export type Database = {
           payment_state:
             | Database["public"]["Enums"]["payment_state_enum"]
             | null
-          posting_activity: Database["public"]["Enums"]["posting_activity_enum"] | null
+          posting_activity:
+            | Database["public"]["Enums"]["posting_activity_enum"]
+            | null
           price: number
           price_unit: string | null
           pricing_snapshot: Json | null
           publication_state:
             | Database["public"]["Enums"]["publication_state_enum"]
-            | null
-          authorisation_method:
-            | Database["public"]["Enums"]["authorisation_method_enum"]
             | null
           published_at: string | null
           quantity_available: number | null
@@ -5548,11 +5579,6 @@ export type Database = {
     }
     Enums: {
       account_type_enum: "individual" | "business" | "service_provider"
-      authorisation_method_enum:
-        | "credits"
-        | "direct_payment"
-        | "free_entitlement"
-        | "admin_exemption"
       activity_label_enum:
         | "farmer_livestock_keeper"
         | "produce_trader"
@@ -5567,6 +5593,11 @@ export type Database = {
       attribute_data_type_enum: "text" | "number" | "select" | "boolean"
       audit_pass_status_enum: "pass" | "fail" | "partial"
       audit_persona_enum: "buyer" | "seller" | "administrator"
+      authorisation_method_enum:
+        | "credits"
+        | "direct_payment"
+        | "free_entitlement"
+        | "admin_exemption"
       behavioural_event_type_enum:
         | "search_executed"
         | "filters_selected"
@@ -5706,6 +5737,7 @@ export type Database = {
         | "successful"
         | "failed"
         | "cancelled"
+        | "refunded"
         | "reversed"
       posting_activity_enum:
         | "sell_produce"
@@ -5936,9 +5968,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       account_type_enum: ["individual", "business", "service_provider"],
@@ -5957,6 +5986,12 @@ export const Constants = {
       attribute_data_type_enum: ["text", "number", "select", "boolean"],
       audit_pass_status_enum: ["pass", "fail", "partial"],
       audit_persona_enum: ["buyer", "seller", "administrator"],
+      authorisation_method_enum: [
+        "credits",
+        "direct_payment",
+        "free_entitlement",
+        "admin_exemption",
+      ],
       behavioural_event_type_enum: [
         "search_executed",
         "filters_selected",
@@ -6113,6 +6148,7 @@ export const Constants = {
         "successful",
         "failed",
         "cancelled",
+        "refunded",
         "reversed",
       ],
       posting_activity_enum: [

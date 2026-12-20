@@ -4,8 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import { getSession } from "@/services/auth.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { ListingEditForm } from "./listing-edit-form";
+import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import type { Listing } from "@/types/listing.types";
 import styles from "./page.module.css";
+
+const EDIT_DISABLED_STATUSES = new Set(["sold", "expired", "suspended"]);
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +31,11 @@ export default async function EditListingPage({ params }: { params: Promise<{ sl
     redirect(`/listings/${slug}`);
   }
 
+  const editable = !EDIT_DISABLED_STATUSES.has(listing.status ?? "");
+  const isCommercial = Boolean(
+    (listing as { commercial_classification?: boolean | null }).commercial_classification,
+  );
+
   return (
     <div className={styles.page}>
       <Link href={`/listings/${slug}`} className={styles.backLink}>
@@ -36,7 +44,16 @@ export default async function EditListingPage({ params }: { params: Promise<{ sl
       </Link>
       <h1 className={styles.title}>Edit listing</h1>
       <p className={styles.subtitle}>{listing.title}</p>
-      <ListingEditForm listing={listing} />
+      <ListingEditForm listing={listing} editable={editable} />
+      <ListingOwnerActions
+        listingId={listing.id}
+        status={listing.status ?? "draft"}
+        slug={slug}
+        listingTitle={listing.title}
+        isCommercial={isCommercial}
+        variant="compact"
+        refreshAfterDelete
+      />
     </div>
   );
 }

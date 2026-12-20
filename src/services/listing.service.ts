@@ -15,6 +15,7 @@ import { classifyListing, persistClassification, detectMaterialChange } from "@/
 import { transitionListingState } from "@/services/listing-state.service";
 import { getStorageAdapter } from "@/lib/storage/storage-adapter.factory";
 import { logInfo, logError } from "@/lib/logger";
+import { enqueueStorageOrphan } from "./storage-orphan.service";
 import type { PostingActivity } from "@/types/unified-profile.types";
 
 type ListingInsert = Database["public"]["Tables"]["listing"]["Insert"];
@@ -64,12 +65,13 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
   }
 
   const supabase = await getSupabaseAuthenticated();
+  const adminClient = await getSupabaseServiceRole();
   const baseSlug = slugify(parsed.title);
 
   const maxRetries = 3;
   for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const slug = await generateUniqueSlug(supabase, baseSlug);
-    const reference = await generateReference(supabase);
+    const slug = await generateUniqueSlug(adminClient, baseSlug);
+    const reference = await generateReference(adminClient);
 
     const insertValue: ListingInsert = {
       seller_profile_id: session.profile.id,
@@ -86,6 +88,8 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       location_id: parsed.location_id ?? session.profile.county_id ?? null,
       attributes: parsed.attributes as unknown as ListingInsert["attributes"],
       status: "draft",
+      publication_state: "draft",
+      payment_state: "unpaid",
       contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
     };
 
@@ -97,6 +101,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
 
     if (error) {
       if (error.code === "23505" && attempt < maxRetries - 1) continue;
+      console.error("[listing.service] createDraft insert failed:", { code: error.code, message: error.message, constraint: error.details });
       throw new Error(`Failed to create draft: ${error.message}`);
     }
     return data as Listing;
@@ -254,6 +259,11 @@ export async function deleteListing(session: Session, listingId: string): Promis
           listing_id: listingId,
           storage_path: row.storage_path,
           error: err instanceof Error ? err.message : String(err),
+        });
+        await enqueueStorageOrphan({
+          storagePath: row.storage_path,
+          entityType: "listing",
+          entityId: listingId,
         });
       }
     }

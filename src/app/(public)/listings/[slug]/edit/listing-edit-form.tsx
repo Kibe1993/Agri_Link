@@ -31,9 +31,10 @@ const CONDITION_OPTIONS: Array<{ value: ListingCondition; label: string }> = [
 
 type ListingEditFormProps = {
   listing: Listing;
+  editable?: boolean;
 };
 
-export function ListingEditForm({ listing }: ListingEditFormProps) {
+export function ListingEditForm({ listing, editable = true }: ListingEditFormProps) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -161,8 +162,8 @@ export function ListingEditForm({ listing }: ListingEditFormProps) {
         >
           Cancel
         </button>
-        <button type="submit" className={styles.submitBtn} disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : "Save changes"}
+        <button type="submit" className={styles.submitBtn} disabled={isSubmitting || !editable}>
+          {isSubmitting ? "Saving…" : editable ? "Save changes" : "Read only"}
         </button>
       </div>
     </form>

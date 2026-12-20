@@ -39,6 +39,12 @@ export function getErrorStatusCode(error: unknown, fallback: number = 500): numb
   if (error instanceof Error && "statusCode" in error) {
     return (error as { statusCode: number }).statusCode;
   }
+  if (error instanceof Error) {
+    const msg = error.message;
+    if (msg.includes("duplicate key") || msg.includes("23505")) return 409;
+    if (msg.includes("row-level security") || msg.includes("42501")) return 403;
+    if (msg.includes("foreign key") || msg.includes("23503")) return 400;
+  }
   return fallback;
 }
 
