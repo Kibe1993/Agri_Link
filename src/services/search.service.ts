@@ -63,6 +63,7 @@ type RawListingRow = {
   condition: string;
   is_featured: boolean;
   created_at: string;
+  seller_profile_id: string | null;
   category: { id: string; name: string; slug: string } | null;
   seller: { id: string; account_type: string } | null;
   location: { name: string } | null;
@@ -78,6 +79,7 @@ const listingSummarySelect = `
   condition,
   is_featured,
   created_at,
+  seller_profile_id,
   category:category_id ( id, name, slug ),
   seller:seller_profile_id ( id, account_type ),
   location:location_id ( name ),
@@ -87,6 +89,12 @@ const listingSummarySelect = `
 // Seller privacy: geo_point (exact coordinates) is intentionally excluded from
 // this select — coordinates are used only for radius search, never exposed publicly.
 // geo_entity (general locality) is included for display. §5.3.1 R13, R15, R16.
+//
+// Seller profile is NOT embedded via nested select because migration 105 dropped
+// the public-read RLS policy on the profile table (replaced with profile_public
+// view for PII safety). The nested seller:seller_profile_id select follows the FK
+// to the profile table and returns null under anon RLS. Instead, seller data is
+// fetched separately from the profile_public view via fetchSellerPublic().
 const listingDetailSelect = `
   id,
   title,
@@ -99,12 +107,40 @@ const listingDetailSelect = `
   attributes,
   is_featured,
   created_at,
+  seller_profile_id,
   category:category_id ( id, name, slug ),
-  seller:seller_profile_id ( id, full_name, profile_image_url, account_type ),
   location:location_id ( id, name ),
   geo_entity:geo_entity_id ( id, name ),
   listing_image ( id, image_url, is_primary, display_order )
 `;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type SellerPublic = {
+  id: string;
+  full_name: string | null;
+  profile_image_url: string | null;
+  account_type: string;
+} | null;
+
+async function fetchSellerPublic(sellerProfileId: string | null): Promise<SellerPublic> {
+  if (!sellerProfileId) return null;
+  const supabase = await getSupabasePublic();
+  const { data } = await supabase
+    .from("profile_public")
+    .select("id, full_name, profile_image_url, account_type")
+    .eq("id", sellerProfileId)
+    .maybeSingle();
+  return data as SellerPublic;
+}
+
+async function enrichListingWithSeller<T extends { seller_profile_id: string | null; seller?: unknown }>(
+  listing: T,
+): Promise<Omit<T, "seller_profile_id" | "seller"> & { seller: SellerPublic }> {
+  const { seller_profile_id, seller: _existing, ...rest } = listing;
+  const seller = await fetchSellerPublic(seller_profile_id);
+  return { ...rest, seller } as Omit<T, "seller_profile_id" | "seller"> & { seller: SellerPublic };
+}
 
 function mapToListingSummaries(data: unknown[]): ListingSummary[] {
   return data.map((row) => {
@@ -123,7 +159,7 @@ function mapToListingSummaries(data: unknown[]): ListingSummary[] {
       county_name: r.location?.name ?? null,
       locality: null,
       seller_type: r.seller?.account_type ?? "individual",
-      seller_profile_id: r.seller?.id ?? "",
+      seller_profile_id: r.seller_profile_id ?? r.seller?.id ?? "",
       is_featured: r.is_featured,
       primary_image_url: primaryImage?.image_url ?? null,
       condition: r.condition,
@@ -312,29 +348,32 @@ export async function listSuppliers(limit = 20): Promise<Array<{
 
 export async function getListingBySlug(slug: string): Promise<ListingDetail | null> {
   const supabase = await getSupabasePublic();
-  const { data, error } = await supabase
+  const isUuid = UUID_RE.test(slug);
+  const query = supabase
     .from("listing")
     .select(listingDetailSelect)
-    .eq("slug", slug)
+    .eq(isUuid ? "id" : "slug", slug)
     .eq("status", "active")
     .eq("moderation_status", "approved")
     .or(visibleExpiresAtFilter())
     .maybeSingle();
+  const { data, error } = await query;
 
   if (error || !data) return null;
-  return data as ListingDetail;
+  return enrichListingWithSeller(data as { seller_profile_id: string | null }) as Promise<ListingDetail>;
 }
 
 export async function getListingBySlugForOwner(slug: string): Promise<ListingDetail | null> {
   const supabase = await getSupabaseAuthenticated();
+  const isUuid = UUID_RE.test(slug);
   const { data, error } = await supabase
     .from("listing")
     .select(`${listingDetailSelect}, status, moderation_status`)
-    .eq("slug", slug)
+    .eq(isUuid ? "id" : "slug", slug)
     .maybeSingle();
 
   if (error || !data) return null;
-  return data as ListingDetail;
+  return enrichListingWithSeller(data as { seller_profile_id: string | null }) as Promise<ListingDetail>;
 }
 
 export async function getVisibleListingById(id: string): Promise<ListingDetail | null> {
@@ -349,7 +388,7 @@ export async function getVisibleListingById(id: string): Promise<ListingDetail |
     .maybeSingle();
 
   if (error || !data) return null;
-  return data as ListingDetail;
+  return enrichListingWithSeller(data as { seller_profile_id: string | null }) as Promise<ListingDetail>;
 }
 
 export async function getRecentInCategory(categoryId: string, excludeId: string, limit = 12): Promise<ListingSummary[]> {
