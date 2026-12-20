@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { FileText, ImageOff, Play, AlertTriangle } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { FileText, ImageOff, Play, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import type { EntityType, MediaAsset } from "@/types/media.types";
 import styles from "./media-gallery.module.css";
 
@@ -43,6 +43,7 @@ type MediaGalleryProps = {
 export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
   const [media, setMedia] = useState<MediaAsset[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     void (async () => {
@@ -62,6 +63,17 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
     })();
   }, [entityType, entityId]);
 
+  const imagesAndVideos = media.filter((m) => m.mediaType === "image" || m.mediaType === "video");
+  const documents = media.filter((m) => m.mediaType === "document");
+
+  const goToPrev = useCallback(() => {
+    setActiveIndex((i) => (i - 1 + imagesAndVideos.length) % imagesAndVideos.length);
+  }, [imagesAndVideos.length]);
+
+  const goToNext = useCallback(() => {
+    setActiveIndex((i) => (i + 1) % imagesAndVideos.length);
+  }, [imagesAndVideos.length]);
+
   if (!loaded) {
     return <div className={styles.loading} aria-label="Loading media" />;
   }
@@ -75,47 +87,67 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
     );
   }
 
-  const primary = media.find((m) => m.isPrimary) ?? media[0];
-  const others = media.filter((m) => m.id !== primary!.id);
-  const imagesAndVideos = others.filter((m) => m.mediaType === "image" || m.mediaType === "video");
-  const documents = media.filter((m) => m.mediaType === "document");
+  const active = imagesAndVideos[activeIndex] ?? imagesAndVideos[0];
+  const showArrows = imagesAndVideos.length > 1;
 
   return (
     <div className={styles.gallery}>
       <div className={styles.hero}>
-        {primary!.mediaType === "image" && (
+        {active && active.mediaType === "image" && (
           <img
-            src={primary!.publicUrl}
-            alt={primary!.originalFilename}
+            src={active.publicUrl}
+            alt={active.originalFilename}
             className={styles.heroImage}
           />
         )}
-        {primary!.mediaType === "video" && (
+        {active && active.mediaType === "video" && (
           <VideoPlayer
-            src={primary!.publicUrl}
-            mimeType={primary!.mimeType}
-            poster={primary!.thumbnailUrl ?? undefined}
-
+            src={active.publicUrl}
+            mimeType={active.mimeType}
+            poster={active.thumbnailUrl ?? undefined}
           />
         )}
-        {primary!.mediaType === "document" && (
-          <div className={styles.heroDoc}>
-            <FileText className={styles.heroDocIcon} aria-hidden="true" />
-            <a
-              href={primary!.publicUrl}
-              download
-              className={styles.docLink}
+        {showArrows && (
+          <>
+            <button
+              type="button"
+              className={styles.navArrow}
+              onClick={goToPrev}
+              aria-label="Previous image"
             >
-              {primary!.originalFilename}
-            </a>
-          </div>
+              <ChevronLeft aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`${styles.navArrow} ${styles.navArrowRight}`}
+              onClick={goToNext}
+              aria-label="Next image"
+            >
+              <ChevronRight aria-hidden="true" />
+            </button>
+            <span className={styles.counter}>
+              {activeIndex + 1} / {imagesAndVideos.length}
+            </span>
+          </>
         )}
       </div>
 
-      {imagesAndVideos.length > 0 && (
+      {imagesAndVideos.length > 1 && (
         <div className={styles.thumbStrip}>
-          {imagesAndVideos.map((item) => (
-            <div key={item.id} className={styles.thumb}>
+          {imagesAndVideos.map((item, idx) => (
+            <div
+              key={item.id}
+              className={`${styles.thumb} ${idx === activeIndex ? styles.thumbActive : ""}`}
+              onClick={() => setActiveIndex(idx)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveIndex(idx);
+                }
+              }}
+            >
               {item.mediaType === "image" && (
                 <img
                   src={item.thumbnailUrl ?? item.publicUrl}

@@ -13,6 +13,62 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+}
+
+.navArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--color-surface, #fff);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  transition: background 0.2s ease;
+}
+
+.navArrow:hover {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.navArrow:focus-visible {
+  outline: 2px solid var(--color-primary, #2d6a4f);
+  outline-offset: 2px;
+}
+
+.navArrowRight {
+  right: var(--space-2, 0.5rem);
+}
+
+.navArrow:not(.navArrowRight) {
+  left: var(--space-2, 0.5rem);
+}
+
+.counter {
+  position: absolute;
+  bottom: var(--space-2, 0.5rem);
+  right: var(--space-2, 0.5rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--color-surface, #fff);
+  font-size: var(--text-body-sm, 0.875rem);
+  font-family: var(--font-body, sans-serif);
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-sm, 4px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.thumbActive {
+  border-color: var(--color-primary, #2d6a4f);
+  border-width: 2px;
+  box-shadow: 0 0 0 1px var(--color-primary, #2d6a4f);
 }
 
 .heroImage {
