@@ -314,10 +314,16 @@ export default async function HomePage() {
         <div className={styles.categoryGrid}>
           {mainCategories.slice(0, 6).map((cat, index) => {
             const categoryImageSrc = getCategoryImage(cat.slug);
+            const categoryHref =
+              cat.listing_type === "produce"
+                ? `/produce?category=${cat.id}`
+                : cat.listing_type === "products"
+                  ? `/products?category=${cat.id}`
+                  : `/marketplace?category=${cat.id}`;
             return (
               <Link
                 key={cat.id}
-                href={`/marketplace?category=${cat.id}`}
+                href={categoryHref}
                 className={styles.categoryTile}
               >
                 {categoryImageSrc && (
