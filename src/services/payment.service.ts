@@ -150,6 +150,10 @@ export async function initiatePayment(
         display_name: pkg.display_name,
       },
     };
+    if (input.publish_listing_id) {
+      listingId = input.publish_listing_id;
+      metadata.listing_id = input.publish_listing_id;
+    }
     accountRef = session.profile.id.slice(0, 12);
     desc = `Credit package — ${pkg.display_name}`;
   } else if (input.credit_bundle_id) {
@@ -334,19 +338,44 @@ async function verifyAndFulfil(
     updateValue.provider_receipt_number = receiptNumber;
   }
 
-  const { data: updated, error: updateError } = await supabase
+  await supabase
     .from("payment")
     .update(updateValue)
     .eq("id", payment.id)
-    .is("provider_receipt_number", null)
-    .select("*")
-    .maybeSingle();
-
-  if (updateError || !updated) return;
+    .is("provider_receipt_number", null);
 
   const { error: rpcError } = await supabase.rpc("fulfil_payment", { p_payment_id: payment.id });
   if (rpcError) {
-    console.error("payment.fulfilment.failed", { paymentId: payment.id, error: rpcError.message });
+    const msg = rpcError.message ?? "";
+    if (/already fulfilled/i.test(msg)) {
+      logInfo("payment.fulfilment.already_fulfilled", { paymentId: payment.id });
+    } else {
+      logError("payment.fulfilment.failed", { paymentId: payment.id, error: msg });
+    }
+  }
+
+  if (payment.payment_purpose === "credit_bundle" && payment.metadata?.listing_id) {
+    const listingId = payment.metadata.listing_id as string;
+    const { error: pubError } = await supabase.rpc("authorise_publication", {
+      p_listing_id: listingId,
+      p_profile_id: payment.profile_id,
+      p_actor: "system",
+      p_method: "credits",
+    });
+    if (pubError) {
+      const pubMsg = pubError.message ?? "";
+      if (/Publication already satisfied/i.test(pubMsg)) {
+        logInfo("payment.fulfilment.credit_publish_already_done", { paymentId: payment.id, listingId });
+      } else {
+        logError("payment.fulfilment.credit_publish_failed", {
+          paymentId: payment.id,
+          listingId,
+          error: pubMsg,
+        });
+      }
+    } else {
+      logInfo("payment.fulfilment.credit_publish_succeeded", { paymentId: payment.id, listingId });
+    }
   }
 
   if (payment.payment_purpose === "renewal" && payment.metadata?.buyer_request_id) {

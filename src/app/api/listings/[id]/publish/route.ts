@@ -4,6 +4,7 @@ import { getSession } from "@/services/auth.service";
 import { getListingById, evaluatePublicationConditions } from "@/services/listing.service";
 import { initiatePayment } from "@/services/payment.service";
 import { getListingFee } from "@/services/pricing-bracket.service";
+import { getCreditPackages } from "@/services/credit-package.service";
 import { getCredits } from "@/services/credit.service";
 import { getActiveSubscription } from "@/services/subscription.service";
 import { authorisePublication } from "@/services/publication-authorisation.service";
@@ -214,13 +215,52 @@ export async function POST(
     }
 
     logInfo("publication.payment.initiating", { listing_id: id, fee });
-    const result = await initiatePayment(session, { listing_id: id, feeAmount: fee });
-    logInfo("publication.payment.initiated", { listing_id: id, payment_id: result.paymentId });
+
+    const bracketId = listing.commercial_bracket_id;
+    if (!bracketId) {
+      return NextResponse.json(
+        { error: "Cannot determine pricing bracket for this listing. Please contact support." },
+        { status: 422 },
+      );
+    }
+
+    const packages = await getCreditPackages(bracketId);
+    if (packages.length === 0) {
+      return NextResponse.json(
+        { error: "No credit packages available for your pricing bracket. Please contact support." },
+        { status: 422 },
+      );
+    }
+
+    const creditPackage = packages[0];
+    if (!creditPackage) {
+      return NextResponse.json(
+        { error: "No credit packages available for your pricing bracket. Please contact support." },
+        { status: 422 },
+      );
+    }
+    logInfo("publication.credit_purchase.initiating", {
+      listing_id: id,
+      bracket_id: bracketId,
+      package_id: creditPackage.id,
+      credits: creditPackage.credits,
+      price: creditPackage.price,
+    });
+
+    const result = await initiatePayment(session, {
+      credit_package_id: creditPackage.id,
+      publish_listing_id: id,
+    });
+    logInfo("publication.credit_purchase.initiated", {
+      listing_id: id,
+      payment_id: result.paymentId,
+      package_id: creditPackage.id,
+    });
 
     return NextResponse.json({
       status: "pending",
       paymentId: result.paymentId,
-      fee,
+      fee: creditPackage.price,
       customerMessage: result.customerMessage,
     });
   } catch (error) {

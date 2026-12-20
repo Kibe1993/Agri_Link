@@ -40,3 +40,7 @@ next-env.d.ts
 # editor
 .vscode/
 .idea/
+# binary archives
+*.zip
+*.tar.gz
+*.tgz

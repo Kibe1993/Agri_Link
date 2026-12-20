@@ -1,0 +1,29 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-surface-2, #f5f3ef);
+  color: var(--color-text-primary, #1a1a1a);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.link:hover {
+  background: var(--color-surface-3, #ebe8e1);
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+  color: var(--color-accent-gold, #c89b1e);
+  flex-shrink: 0;
+}
+
+.count {
+  line-height: 1;
+}

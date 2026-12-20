@@ -9,6 +9,7 @@ import { MobileNav } from "./mobile-nav";
 import { SearchField } from "./ui/search-field";
 import { Button } from "./ui/button";
 import { ProfileMenu } from "./profile/profile-menu";
+import { CreditBalance } from "./credit-balance";
 import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
 
@@ -81,6 +82,7 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
                     <Shield className={styles.iconLinkIcon} aria-hidden="true" />
                   </Link>
                 )}
+                {username && <CreditBalance username={username} />}
                 <ProfileMenu
                   profileImageUrl={profileImageUrl ?? user?.imageUrl}
                   username={username}

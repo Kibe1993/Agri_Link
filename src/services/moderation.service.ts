@@ -1,7 +1,7 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { writeAuditLog } from "@/services/audit.service";
 import { createNotification } from "@/services/notification.service";
-import { getPricingConfig } from "@/services/payment.service";
+
 import { requirePermission } from "@/lib/permissions";
 import { logError } from "@/lib/logger";
 import type { ModerationQueueItem, ModerationQueueResult, ModerationDecisionInput, OfferingFamily } from "@/types/moderation.types";
@@ -244,35 +244,40 @@ export async function decide(
       break;
   }
 
-  if (!canTransition(listingRow.status, newStatus)) {
-    throw new AuthorizationError(`Cannot transition from ${listingRow.status} to ${newStatus}`, 422);
-  }
-
-  const { error: rpcError } = await supabase.rpc("transition_listing_status", {
-    p_listing_id: listingId,
-    p_new_status: newStatus,
-    p_actor: session.clerkUserId,
-    p_reason: input.reason ?? input.notes ?? undefined,
-  });
-  if (rpcError) throw new Error(`Failed to transition listing status: ${rpcError.message}`);
-
-  const updateValue: Database["public"]["Tables"]["listing"]["Update"] = {
-    moderation_status: newModerationStatus as Listing["moderation_status"],
-  };
-
   if (input.decision === "approve") {
-    const pricing = await getPricingConfig();
-    const durationDays = pricing.get("listing_duration_days") ?? 30;
-    updateValue.published_at = new Date().toISOString();
-    updateValue.expires_at = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const bypassReason = input.reason ?? "Admin moderation approval";
+    const { error: rpcError } = await supabase.rpc("authorise_publication", {
+      p_listing_id: listingId,
+      p_profile_id: session.profile.id,
+      p_actor: session.clerkUserId,
+      p_method: "admin_exemption",
+      p_bypass_reason: bypassReason,
+    });
+    if (rpcError) throw new Error(`Failed to approve listing: ${rpcError.message}`);
+  } else {
+    if (!canTransition(listingRow.status, newStatus)) {
+      throw new AuthorizationError(`Cannot transition from ${listingRow.status} to ${newStatus}`, 422);
+    }
+
+    const { error: rpcError } = await supabase.rpc("transition_listing_status", {
+      p_listing_id: listingId,
+      p_new_status: newStatus,
+      p_actor: session.clerkUserId,
+      p_reason: input.reason ?? input.notes ?? undefined,
+    });
+    if (rpcError) throw new Error(`Failed to transition listing status: ${rpcError.message}`);
+
+    const updateValue: Database["public"]["Tables"]["listing"]["Update"] = {
+      moderation_status: newModerationStatus as Listing["moderation_status"],
+    };
+
+    const { error: updateError } = await supabase
+      .from("listing")
+      .update(updateValue)
+      .eq("id", listingId);
+
+    if (updateError) throw new Error(`Failed to update listing: ${updateError.message}`);
   }
-
-  const { error: updateError } = await supabase
-    .from("listing")
-    .update(updateValue)
-    .eq("id", listingId);
-
-  if (updateError) throw new Error(`Failed to update listing: ${updateError.message}`);
 
   await writeAuditLog({
     admin_clerk_user_id: session.clerkUserId,
