@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiClient } from "@/lib/axios-client";
 import type { Listing, ListingCondition } from "@/types/listing.types";
-import { ListingMediaManager } from "@/components/listing-media-manager";
 import styles from "./listing-edit-form.module.css";
 
 const editFormSchema = z.object({
@@ -29,6 +28,19 @@ const CONDITION_OPTIONS: Array<{ value: ListingCondition; label: string }> = [
   { value: "not_applicable", label: "Not applicable" },
 ];
 
+const FULL_EDIT_STATUSES = new Set(["draft", "corrections_requested", "awaiting_payment"]);
+const LIMITED_EDIT_STATUSES = new Set(["active", "paused"]);
+
+function getEditableFields(status: string): Set<string> | null {
+  if (FULL_EDIT_STATUSES.has(status)) {
+    return new Set(["title", "description", "price", "price_unit", "quantity_available", "quantity_unit", "condition"]);
+  }
+  if (LIMITED_EDIT_STATUSES.has(status)) {
+    return new Set(["description", "price", "quantity_available", "quantity_unit"]);
+  }
+  return null;
+}
+
 type ListingEditFormProps = {
   listing: Listing;
   editable?: boolean;
@@ -37,6 +49,15 @@ type ListingEditFormProps = {
 export function ListingEditForm({ listing, editable = true }: ListingEditFormProps) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const listingStatus = listing.status ?? "draft";
+  const allowedFields = getEditableFields(listingStatus);
+  const isFieldEditable = (field: string): boolean => {
+    if (!editable) return false;
+    if (allowedFields === null) return false;
+    return allowedFields.has(field);
+  };
+  const isLimitedEdit = LIMITED_EDIT_STATUSES.has(listingStatus);
 
   const {
     register,
@@ -57,8 +78,18 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
 
   const onSubmit = async (values: EditFormValues) => {
     setSubmitError(null);
+
+    const patch: Record<string, unknown> = {};
+    if (allowedFields) {
+      for (const field of allowedFields) {
+        if (field in values && values[field as keyof EditFormValues] !== undefined) {
+          patch[field] = values[field as keyof EditFormValues];
+        }
+      }
+    }
+
     try {
-      await apiClient.patch(`/listings/${listing.id}`, values);
+      await apiClient.patch(`/listings/${listing.id}`, patch);
       router.push(`/listings/${listing.slug}`);
       router.refresh();
     } catch (err) {
@@ -69,6 +100,12 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
 
   return (
     <form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
+      {isLimitedEdit && (
+        <p className={styles.notice}>
+          This listing is published. Only price, description, and quantity can be edited.
+          To change images or other details, delete and recreate the listing.
+        </p>
+      )}
       {submitError && <p className={styles.error}>{submitError}</p>}
 
       <div className={styles.field}>
@@ -77,6 +114,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
           id="title"
           type="text"
           className={styles.input}
+          disabled={!isFieldEditable("title")}
           {...register("title")}
         />
         {errors.title && <span className={styles.fieldError}>{errors.title.message}</span>}
@@ -88,6 +126,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
           id="description"
           rows={5}
           className={styles.textarea}
+          disabled={!isFieldEditable("description")}
           {...register("description")}
         />
         {errors.description && <span className={styles.fieldError}>{errors.description.message}</span>}
@@ -101,6 +140,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
             type="number"
             step="0.01"
             className={styles.input}
+            disabled={!isFieldEditable("price")}
             {...register("price", { valueAsNumber: true })}
           />
           {errors.price && <span className={styles.fieldError}>{errors.price.message}</span>}
@@ -112,6 +152,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
             id="price_unit"
             type="text"
             className={styles.input}
+            disabled={!isFieldEditable("price_unit")}
             {...register("price_unit")}
           />
         </div>
@@ -125,6 +166,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
             type="number"
             step="1"
             className={styles.input}
+            disabled={!isFieldEditable("quantity_available")}
             {...register("quantity_available", {
               setValueAs: (v) => (v === "" || v === null ? null : Number(v)),
             })}
@@ -137,6 +179,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
             id="quantity_unit"
             type="text"
             className={styles.input}
+            disabled={!isFieldEditable("quantity_unit")}
             {...register("quantity_unit")}
           />
         </div>
@@ -144,14 +187,17 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
 
       <div className={styles.field}>
         <label htmlFor="condition" className={styles.label}>Condition</label>
-        <select id="condition" className={styles.select} {...register("condition")}>
+        <select
+          id="condition"
+          className={styles.select}
+          disabled={!isFieldEditable("condition")}
+          {...register("condition")}
+        >
           {CONDITION_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
       </div>
-
-      <ListingMediaManager listingId={listing.id} />
 
       <div className={styles.actions}>
         <button

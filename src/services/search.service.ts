@@ -107,6 +107,8 @@ const listingDetailSelect = `
   attributes,
   is_featured,
   created_at,
+  status,
+  moderation_status,
   seller_profile_id,
   category:category_id ( id, name, slug ),
   location:location_id ( id, name ),

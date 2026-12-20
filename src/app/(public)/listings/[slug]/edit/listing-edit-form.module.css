@@ -61,6 +61,23 @@
   font-size: 0.875rem;
 }
 
+.notice {
+  padding: 12px;
+  background: var(--color-ivory, #f9fafb);
+  color: var(--color-text-secondary, #6b7280);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-border);
+}
+
+.input:disabled,
+.textarea:disabled,
+.select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--color-border);
+}
+
 .actions {
   display: flex;
   gap: 12px;
