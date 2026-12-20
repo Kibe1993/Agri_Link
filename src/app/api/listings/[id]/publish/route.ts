@@ -144,21 +144,15 @@ export async function POST(
       );
     }
 
-    if (parsed.data.useCredit) {
-      const credits = await getCredits(session);
-      if (credits.totalRemaining < 1) {
-        return NextResponse.json(
-          { error: "No credits available. Purchase credits or pay the listing fee." },
-          { status: 402 },
-        );
-      }
-
+    const credits = await getCredits(session);
+    if (credits.totalRemaining >= 1) {
       await authorisePublication(session, id, "credits");
 
       console.info("publication.path.consolidated", {
         listing_id: id,
         legacy_path: "consume_credit_and_publish",
         method: "credits",
+        credits_before: credits.totalRemaining,
       });
 
       return NextResponse.json({
