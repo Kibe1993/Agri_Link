@@ -1,0 +1,112 @@
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabasePublic } from "@/lib/supabase/public";
+import { assertOfferingVisible } from "@/services/offering-visibility.service";
+import { AuthorizationError, NotFoundError } from "@/types/auth.types";
+import type { Session } from "@/types/auth.types";
+import type { OfferingTargetRef, ReactionType, ReactionState } from "@/types/interaction.types";
+import { TARGET_CATEGORY_MAP } from "@/types/interaction.types";
+
+type RpcReactionResult = {
+  reaction: string | null;
+  like_count: number;
+  dislike_count: number;
+};
+
+export async function setListingReaction(
+  session: Session,
+  ref: OfferingTargetRef,
+  reaction: ReactionType | null,
+): Promise<ReactionState> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+  await assertOfferingVisible(ref);
+
+  const supabase = await getSupabaseServiceRole();
+  const targetCategory = TARGET_CATEGORY_MAP[ref.category];
+
+  const { data, error } = await supabase.rpc("set_listing_reaction", {
+    p_target_category: targetCategory,
+    p_offering_id: ref.offeringId,
+    p_profile_id: session.profile.id,
+    p_reaction: reaction,
+  });
+
+  if (error) throw new Error(`Failed to set reaction: ${error.message}`);
+
+  const result = (data as RpcReactionResult[] | null)?.[0] ?? null;
+  return {
+    ownReaction: result?.reaction as ReactionType | null,
+    likeCount: result?.like_count ?? 0,
+    dislikeCount: result?.dislike_count ?? 0,
+  };
+}
+
+export async function getListingReactionSummary(
+  ref: OfferingTargetRef,
+  session: Session | null,
+): Promise<ReactionState> {
+  await assertOfferingVisible(ref);
+  const supabase = await getSupabasePublic();
+  const targetCategory = TARGET_CATEGORY_MAP[ref.category];
+
+  const filter = ref.category === "listings"
+    ? { listing_id: ref.offeringId }
+    : ref.category === "services"
+      ? { service_offering_id: ref.offeringId }
+      : { institutional_offering_id: ref.offeringId };
+
+  const { data } = await supabase
+    .from("listing_reaction")
+    .select("reaction")
+    .match(filter);
+
+  const reactions = data ?? [];
+  const likeCount = reactions.filter((r) => r.reaction === "like").length;
+  const dislikeCount = reactions.filter((r) => r.reaction === "dislike").length;
+
+  let ownReaction: ReactionType | null = null;
+  if (session?.profile) {
+    const serviceRole = await getSupabaseServiceRole();
+    const { data: own } = await serviceRole
+      .from("listing_reaction")
+      .select("reaction")
+      .match(filter)
+      .eq("profile_id", session.profile.id)
+      .maybeSingle();
+    ownReaction = (own?.reaction as ReactionType | null) ?? null;
+  }
+
+  return { ownReaction, likeCount, dislikeCount };
+}
+
+export async function setCommentReaction(
+  session: Session,
+  commentId: string,
+  reaction: ReactionType | null,
+): Promise<ReactionState> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+
+  const supabase = await getSupabaseServiceRole();
+  const { data: comment } = await supabase
+    .from("listing_comment")
+    .select("id, deleted_at, status")
+    .eq("id", commentId)
+    .maybeSingle();
+
+  if (!comment) throw new NotFoundError("Comment not found");
+  if (comment.deleted_at) throw new NotFoundError("Comment not found");
+
+  const { data, error } = await supabase.rpc("set_comment_reaction", {
+    p_comment_id: commentId,
+    p_profile_id: session.profile.id,
+    p_reaction: reaction,
+  });
+
+  if (error) throw new Error(`Failed to set comment reaction: ${error.message}`);
+
+  const result = (data as RpcReactionResult[] | null)?.[0] ?? null;
+  return {
+    ownReaction: result?.reaction as ReactionType | null,
+    likeCount: result?.like_count ?? 0,
+    dislikeCount: result?.dislike_count ?? 0,
+  };
+}
