@@ -66,7 +66,7 @@ export async function getListingReactionSummary(
 ): Promise<ReactionState> {
   await assertOfferingVisible(ref);
   const supabase = await getSupabasePublic();
-  const targetCategory = TARGET_CATEGORY_MAP[ref.category];
+
 
   const filter = ref.category === "listings"
     ? { listing_id: ref.offeringId }

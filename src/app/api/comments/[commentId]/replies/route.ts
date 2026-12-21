@@ -2,12 +2,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { getReplies, createComment } from "@/services/comment.service";
-import { createCommentSchema, commentPaginationSchema } from "@/schemas/comment.schema";
+import { commentPaginationSchema } from "@/schemas/comment.schema";
 import { z } from "zod";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { NotFoundError } from "@/types/auth.types";
 import type { OfferingTargetRef } from "@/types/interaction.types";
-import { TARGET_CATEGORY_MAP } from "@/types/interaction.types";
+
 
 export async function GET(
   request: NextRequest,

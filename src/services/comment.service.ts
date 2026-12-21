@@ -4,7 +4,7 @@ import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getEnv } from "@/lib/env";
 import { computeBodyHash } from "@/lib/comment-filter-patterns";
-import { assertOfferingVisible, resolveVisibleOfferingOwner } from "@/services/offering-visibility.service";
+import { assertOfferingVisible } from "@/services/offering-visibility.service";
 import { evaluateComment, logFilteredComment } from "@/services/comment-filter.service";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import type { Session } from "@/types/auth.types";
@@ -396,7 +396,7 @@ export async function getTopLevelComments(
   const filter = offeringFilter(ref);
   const offset = (page - 1) * pageSize;
 
-  let query = supabase
+  const query = supabase
     .from("listing_comment")
     .select("*", { count: "exact" })
     .match(filter)

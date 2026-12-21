@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Trash2, RotateCcw, Loader2 } from "lucide-react";
+import { EyeOff, Trash2, RotateCcw, Loader2 } from "lucide-react";
 import type { CommentReportQueueItem, Paginated, CommentModerationAction } from "@/types/interaction.types";
 import styles from "./comment-moderation-queue.module.css";
 

@@ -4,7 +4,7 @@ import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middlewar
 import { offeringTargetRefSchema } from "@/schemas/offering-target.schema";
 import { reactionSchema } from "@/schemas/reaction.schema";
 import { setListingReaction, getListingReactionSummary } from "@/services/reaction.service";
-import { AuthorizationError } from "@/types/auth.types";
+
 
 export async function GET(
   _request: NextRequest,

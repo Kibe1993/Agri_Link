@@ -1,6 +1,6 @@
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { NotFoundError } from "@/types/auth.types";
-import type { OfferingTargetRef, OfferingCategory } from "@/types/interaction.types";
+import type { OfferingTargetRef } from "@/types/interaction.types";
 import { TARGET_CATEGORY_MAP } from "@/types/interaction.types";
 
 export type OfferingVisibilityResult = {
@@ -10,10 +10,6 @@ export type OfferingVisibilityResult = {
 
 import type { Database } from "@/types/database.types";
 
-const LISTING_VISIBILITY_FILTER = {
-  status: "active" as const,
-  moderation_status: "approved" as const,
-};
 
 export async function resolveVisibleOfferingOwner(
   ref: OfferingTargetRef,

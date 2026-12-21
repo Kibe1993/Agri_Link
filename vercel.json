@@ -27,6 +27,10 @@
     {
       "path": "/api/cron/cleanup-storage-orphans",
       "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/cron/reconcile-interaction-counters",
+      "schedule": "0 7 * * *"
     }
   ]
 }
