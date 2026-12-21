@@ -4,6 +4,16 @@
  * engagement is being tracked. This is semantically identical to the existing "buyer whose
  * behaviour we track" meaning; the column name is lexical only (design §2.3.7). The column
  * is NOT renamed (rename would break all existing services/queries).
+ *
+ * **Call sites:** `comment.service.ts` (comment_posted), `reaction.service.ts`
+ * (listing_liked, listing_disliked, comment_liked). Each call site passes
+ * `session.profile.id` as `buyerProfileId`.
+ *
+ * **Rejected alternatives:** (1) Adding a separate `actor_profile_id` column — rejected
+ * because it would require schema changes, new indexes, and dual-write logic for backward
+ * compat. (2) Creating a separate `interaction_event` table — rejected because it would
+ * fragment the behavioural signal space and require changes to `getPersonalizationSignals`.
+ * The reuse approach keeps all signals in one table with no query changes.
  */
 export type BehaviouralEventType =
   | "search_executed"

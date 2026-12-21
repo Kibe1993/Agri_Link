@@ -1,6 +1,7 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { assertOfferingVisible } from "@/services/offering-visibility.service";
+import { recordEvent } from "@/services/behavioural.service";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import type { Session } from "@/types/auth.types";
 import type { OfferingTargetRef, ReactionType, ReactionState } from "@/types/interaction.types";
@@ -18,7 +19,7 @@ export async function setListingReaction(
   reaction: ReactionType | null,
 ): Promise<ReactionState> {
   if (!session.profile) throw new AuthorizationError("Profile required", 400);
-  await assertOfferingVisible(ref);
+  const offering = await assertOfferingVisible(ref);
 
   const supabase = await getSupabaseServiceRole();
   const targetCategory = TARGET_CATEGORY_MAP[ref.category];
@@ -31,6 +32,25 @@ export async function setListingReaction(
   });
 
   if (error) throw new Error(`Failed to set reaction: ${error.message}`);
+
+  // F.3 — Record behavioural event (buyer_profile_id holds the actor profile ID for interaction events)
+  if (reaction !== null) {
+    const isSelfOwner = offering.ownerProfileId === session.profile.id;
+    try {
+      await recordEvent({
+        buyerProfileId: session.profile.id,
+        eventType: reaction === "like" ? "listing_liked" : "listing_disliked",
+        eventContext: {
+          offering_id: ref.offeringId,
+          target_category: targetCategory,
+          reaction,
+        },
+        isExplicit: !isSelfOwner,
+      });
+    } catch {
+      // Fire-and-forget — event failure doesn't block the reaction
+    }
+  }
 
   const result = (data as RpcReactionResult[] | null)?.[0] ?? null;
   return {
@@ -102,6 +122,20 @@ export async function setCommentReaction(
   });
 
   if (error) throw new Error(`Failed to set comment reaction: ${error.message}`);
+
+  // F.3 — Record behavioural event (buyer_profile_id holds the actor profile ID for interaction events)
+  if (reaction === "like") {
+    try {
+      await recordEvent({
+        buyerProfileId: session.profile.id,
+        eventType: "comment_liked",
+        eventContext: { comment_id: commentId },
+        isExplicit: true,
+      });
+    } catch {
+      // Fire-and-forget — event failure doesn't block the reaction
+    }
+  }
 
   const result = (data as RpcReactionResult[] | null)?.[0] ?? null;
   return {

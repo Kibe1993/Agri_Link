@@ -19,6 +19,8 @@ import type {
 import { TARGET_CATEGORY_MAP } from "@/types/interaction.types";
 import { FilterRejectedError } from "@/types/interaction.types";
 import { hasPermission } from "@/lib/permissions";
+import { createNotification } from "@/services/notification.service";
+import { recordEvent } from "@/services/behavioural.service";
 import type { Database } from "@/types/database.types";
 
 type CommentRow = Database["public"]["Tables"]["listing_comment"]["Row"];
@@ -112,6 +114,30 @@ function mapCommentToDto(
   };
 }
 
+async function sendDedupedNotification(input: {
+  profileId: string;
+  title: string;
+  message: string;
+  type: "comment_received" | "reply_received";
+  relatedEntityId: string;
+}): Promise<void> {
+  const supabase = await getSupabaseServiceRole();
+  const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const { data: existing } = await supabase
+    .from("notification")
+    .select("id")
+    .eq("profile_id", input.profileId)
+    .eq("notification_type", input.type)
+    .eq("related_entity_id", input.relatedEntityId)
+    .is("read_at", null)
+    .gte("created_at", fiveMinutesAgo)
+    .limit(1);
+
+  if (existing && existing.length > 0) return;
+
+  await createNotification(input);
+}
+
 export async function createComment(
   session: Session,
   ref: OfferingTargetRef,
@@ -126,11 +152,12 @@ export async function createComment(
 
   let parentDepth = -1;
   let parentPath: string | null = null;
+  let parentAuthorId: string | null = null;
   if (parentCommentId) {
     const supabase = await getSupabaseServiceRole();
     const { data: parent } = await supabase
       .from("listing_comment")
-      .select("id, depth, path, target_category, listing_id, service_offering_id, institutional_offering_id, deleted_at, status")
+      .select("id, depth, path, target_category, listing_id, service_offering_id, institutional_offering_id, deleted_at, status, author_profile_id")
       .eq("id", parentCommentId)
       .maybeSingle();
 
@@ -146,6 +173,7 @@ export async function createComment(
     }
     parentDepth = parent.depth;
     parentPath = parent.path;
+    parentAuthorId = parent.author_profile_id;
   }
 
   const filterResult = await evaluateComment(body, {
@@ -199,6 +227,50 @@ export async function createComment(
       .from("listing_comment")
       .update({ reply_count: (parentRow?.reply_count ?? 0) + 1 })
       .eq("id", parentCommentId);
+  }
+
+  // F.3 — Record behavioural event (buyer_profile_id holds the actor profile ID for interaction events)
+  try {
+    await recordEvent({
+      buyerProfileId: session.profile.id,
+      eventType: "comment_posted",
+      eventContext: {
+        offering_id: ref.offeringId,
+        target_category: offering.targetCategory,
+        comment_id: newId,
+        is_reply: parentCommentId != null,
+      },
+      isExplicit: true,
+    });
+  } catch {
+    // Fire-and-forget — event failure doesn't block comment persistence
+  }
+
+  // F.1 + F.2 — Fire notifications (fire-and-forget, dedup within 5 minutes)
+  try {
+    if (parentCommentId && parentAuthorId) {
+      // Reply → notify parent comment author (if not self-reply)
+      if (parentAuthorId !== session.profile.id) {
+        await sendDedupedNotification({
+          profileId: parentAuthorId,
+          title: "New reply to your comment",
+          message: "Someone replied to your comment.",
+          type: "reply_received",
+          relatedEntityId: parentCommentId,
+        });
+      }
+    } else if (offering.ownerProfileId && offering.ownerProfileId !== session.profile.id) {
+      // Top-level comment → notify offering owner (if not self-comment)
+      await sendDedupedNotification({
+        profileId: offering.ownerProfileId,
+        title: "New comment on your listing",
+        message: "Someone commented on your listing.",
+        type: "comment_received",
+        relatedEntityId: ref.offeringId,
+      });
+    }
+  } catch {
+    // Fire-and-forget — notification failure doesn't block comment persistence
   }
 
   return mapCommentToDto(inserted as CommentRow, {
