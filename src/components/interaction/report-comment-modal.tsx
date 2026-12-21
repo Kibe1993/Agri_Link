@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Flag, X } from "lucide-react";
 import type { CommentReportReason } from "@/types/interaction.types";
 import styles from "./report-comment-modal.module.css";
@@ -18,36 +19,49 @@ const REASON_LABELS: Record<CommentReportReason, string> = {
 
 type ReportCommentModalProps = {
   commentId: string;
-  onSubmit: (reason: CommentReportReason, description?: string) => Promise<void>;
 };
 
-export function ReportCommentModal({ commentId, onSubmit }: ReportCommentModalProps) {
+export function ReportCommentModal({ commentId }: ReportCommentModalProps) {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<CommentReportReason>("unrelated_advertisement");
   const [description, setDescription] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      await onSubmit(reason, description.trim() || undefined);
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/comments/${commentId}/reports`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason, description: description.trim() || undefined }),
+      });
+      if (!res.ok) {
+        const data = await res.json() as { error?: string };
+        const error = new Error(data.error ?? `Failed: ${res.status}`);
+        (error as Error & { statusCode: number }).statusCode = res.status;
+        throw error;
+      }
+    },
+    onSuccess: () => {
       setSuccess(true);
       setOpen(false);
       setDescription("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit report");
-    } finally {
-      setSubmitting(false);
-    }
+      queryClient.invalidateQueries({ queryKey: ["comments"] });
+    },
+  });
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    mutation.mutate();
   }
 
   if (success) {
     return <p className={styles.success}>Report submitted. Thank you.</p>;
   }
+
+  const errorMessage = mutation.error?.message;
+  const isDuplicate = errorMessage?.includes("already reported");
+  const isSelfReport = errorMessage?.includes("own comment");
 
   return (
     <>
@@ -95,9 +109,13 @@ export function ReportCommentModal({ commentId, onSubmit }: ReportCommentModalPr
                   placeholder="Provide additional context..."
                 />
               </label>
-              {error && <p className={styles.error}>{error}</p>}
-              <button type="submit" className={styles.submit} disabled={submitting}>
-                {submitting ? "Submitting..." : "Submit report"}
+              {mutation.error && (
+                <p className={styles.error}>
+                  {isDuplicate ? "You have already reported this comment." : isSelfReport ? "You cannot report your own comment." : errorMessage}
+                </p>
+              )}
+              <button type="submit" className={styles.submit} disabled={mutation.isPending}>
+                {mutation.isPending ? "Submitting..." : "Submit report"}
               </button>
             </form>
           </div>

@@ -14,6 +14,7 @@ const navItems: NavItem[] = [
   { href: "/admin/users", label: "Users", icon: "Users" },
   { href: "/admin/listings", label: "Listings", icon: "ListPlus" },
   { href: "/admin/moderation", label: "Moderation", icon: "Flag" },
+  { href: "/admin/comments/reports", label: "Comment reports", icon: "MessageSquareWarning" },
   { href: "/admin/services", label: "Service offerings", icon: "Briefcase" },
   { href: "/admin/institutional-offerings", label: "Institutional offerings", icon: "Landmark" },
   { href: "/admin/organisations", label: "Organisations", icon: "Building2" },

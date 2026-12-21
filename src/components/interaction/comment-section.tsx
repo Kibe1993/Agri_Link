@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CommentDto, OfferingTargetRef, Paginated, CommentReportReason } from "@/types/interaction.types";
+import type { CommentDto, OfferingTargetRef, Paginated } from "@/types/interaction.types";
 import { CommentComposer } from "./comment-composer";
 import { CommentList } from "./comment-list";
 import { LoadMore } from "./load-more";
@@ -10,12 +10,11 @@ import styles from "./comment-section.module.css";
 
 type CommentSectionProps = {
   targetRef: OfferingTargetRef;
-  onReport?: (commentId: string, reason: CommentReportReason, description?: string) => Promise<void>;
 };
 
 const PAGE_SIZE = 20;
 
-export function CommentSection({ targetRef, onReport }: CommentSectionProps) {
+export function CommentSection({ targetRef }: CommentSectionProps) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [allComments, setAllComments] = useState<CommentDto[]>([]);
@@ -67,7 +66,7 @@ export function CommentSection({ targetRef, onReport }: CommentSectionProps) {
 
       {comments.length > 0 && (
         <>
-          <CommentList comments={comments} targetRef={targetRef} onReport={onReport} />
+          <CommentList comments={comments} targetRef={targetRef} />
           {currentData.hasMore && (
             <LoadMore onLoad={handleLoadMore} loading={isFetching} />
           )}

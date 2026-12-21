@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import type { CommentDto, OfferingTargetRef, CommentReportReason } from "@/types/interaction.types";
+import type { CommentDto, OfferingTargetRef } from "@/types/interaction.types";
 import { CommentAuthor } from "./comment-author";
 import { CommentBody } from "./comment-body";
 import { ReactionRow } from "./reaction-row";
@@ -15,10 +15,9 @@ type CommentItemProps = {
   comment: CommentDto;
   targetRef: OfferingTargetRef;
   isOwnComment?: boolean;
-  onReport?: (commentId: string, reason: CommentReportReason, description?: string) => Promise<void>;
 };
 
-export function CommentItem({ comment, targetRef, isOwnComment, onReport }: CommentItemProps) {
+export function CommentItem({ comment, targetRef, isOwnComment }: CommentItemProps) {
   const [showReplies, setShowReplies] = useState(false);
 
   const formattedTime = formatRelativeTime(comment.createdAt);
@@ -39,12 +38,8 @@ export function CommentItem({ comment, targetRef, isOwnComment, onReport }: Comm
         {!comment.deletedAt && (
           <CommentActions comment={comment} targetRef={targetRef} />
         )}
-        {!isOwnComment && !comment.deletedAt && onReport && (
-          <ReportCommentButton
-            commentId={comment.id}
-            authorProfileId={comment.author.profileId}
-            onSubmit={(reason, description) => onReport(comment.id, reason, description)}
-          />
+        {!isOwnComment && !comment.deletedAt && (
+          <ReportCommentButton commentId={comment.id} />
         )}
         {comment.replyCount > 0 && (
           <button
@@ -64,7 +59,6 @@ export function CommentItem({ comment, targetRef, isOwnComment, onReport }: Comm
           parentCommentId={comment.id}
           targetRef={targetRef}
           depth={comment.depth}
-          onReport={onReport}
         />
       )}
     </article>

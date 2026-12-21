@@ -14,6 +14,7 @@ import type {
   OfferingTargetRef,
   Paginated,
   ReactionType,
+  CommentReportReason,
 } from "@/types/interaction.types";
 import { TARGET_CATEGORY_MAP } from "@/types/interaction.types";
 import { FilterRejectedError } from "@/types/interaction.types";
@@ -356,6 +357,41 @@ export async function getTopLevelComments(
     total,
     hasMore: offset + pageSize < total,
   };
+}
+
+export async function reportComment(
+  session: Session,
+  commentId: string,
+  reason: CommentReportReason,
+  description?: string,
+): Promise<void> {
+  if (!session.profile) throw new AuthorizationError("Profile required", 400);
+
+  const supabase = await getSupabaseServiceRole();
+  const { data: comment } = await supabase
+    .from("listing_comment")
+    .select("id, author_profile_id, deleted_at")
+    .eq("id", commentId)
+    .maybeSingle();
+
+  if (!comment || comment.deleted_at) throw new NotFoundError("Comment not found");
+  if (comment.author_profile_id === session.profile.id) {
+    throw new AuthorizationError("You cannot report your own comment", 422);
+  }
+
+  const { error } = await supabase.from("comment_report").insert({
+    comment_id: commentId,
+    reporter_profile_id: session.profile.id,
+    reason,
+    description: description ?? null,
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      throw new AuthorizationError("You have already reported this comment", 409);
+    }
+    throw new Error(`Failed to report comment: ${error.message}`);
+  }
 }
 
 export async function getReplies(

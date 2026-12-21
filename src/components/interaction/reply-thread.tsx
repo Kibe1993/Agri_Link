@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CommentDto, OfferingTargetRef, Paginated, CommentReportReason } from "@/types/interaction.types";
+import type { CommentDto, OfferingTargetRef, Paginated } from "@/types/interaction.types";
 import { CommentItem } from "./comment-item";
 import { CommentComposer } from "./comment-composer";
 import { LoadMore } from "./load-more";
@@ -12,12 +12,11 @@ type ReplyThreadProps = {
   parentCommentId: string;
   targetRef: OfferingTargetRef;
   depth: number;
-  onReport?: (commentId: string, reason: CommentReportReason, description?: string) => Promise<void>;
 };
 
 const PAGE_SIZE = 10;
 
-export function ReplyThread({ parentCommentId, targetRef, depth, onReport }: ReplyThreadProps) {
+export function ReplyThread({ parentCommentId, targetRef, depth }: ReplyThreadProps) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [allReplies, setAllReplies] = useState<CommentDto[]>([]);
@@ -55,10 +54,6 @@ export function ReplyThread({ parentCommentId, targetRef, depth, onReport }: Rep
   const currentData = data ?? { items: [], hasMore: false, page: 1, pageSize: PAGE_SIZE, total: 0 };
   const replies = page === 1 ? currentData.items : allReplies;
 
-  if (page > 1 && isFetching) {
-    // Keep showing existing replies while loading more
-  }
-
   return (
     <div className={styles.replyThread}>
       <div className={styles.repliesList}>
@@ -67,7 +62,6 @@ export function ReplyThread({ parentCommentId, targetRef, depth, onReport }: Rep
             key={reply.id}
             comment={reply}
             targetRef={targetRef}
-            onReport={onReport}
           />
         ))}
       </div>
