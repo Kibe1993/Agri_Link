@@ -5,6 +5,7 @@ import { auth } from "@clerk/nextjs/server";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { ServiceEnquiryForm } from "@/components/service-enquiry-form";
 import { MediaGallery } from "@/components/media-gallery";
+import { ListingInteractionSection } from "@/components/interaction/listing-interaction-section";
 import styles from "./page.module.css";
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -102,6 +103,12 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
           <p className={styles.price}>KES {service.price.toLocaleString()}</p>
         </section>
       )}
+
+      <ListingInteractionSection
+        targetRef={{ category: "services", offeringId: service.id }}
+        offeringVisible={true}
+        slug={String(service.id)}
+      />
 
       {service.provider && (
         <section className={styles.providerSection}>

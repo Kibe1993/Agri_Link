@@ -5,6 +5,7 @@ import { auth } from "@clerk/nextjs/server";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getListingBySlug, getListingBySlugForOwner, getRecentInCategory } from "@/services/search.service";
 import { getSession } from "@/services/auth.service";
+import { isFavorited } from "@/services/favorite.service";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import { ProfileSummary } from "@/components/ui/profile-summary";
 import { SellerContact } from "@/components/seller-contact";
@@ -13,6 +14,8 @@ import { MediaGallery } from "@/components/media-gallery";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { ListingStatusBadge } from "@/components/profile/listing-status-badge";
 import { OwnerPreviewWarning } from "@/components/owner-preview-warning";
+import { FavoriteButton } from "@/components/favorite-button";
+import { ListingInteractionSection } from "@/components/interaction/listing-interaction-section";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
 
@@ -60,6 +63,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     (listing as { commercial_classification?: boolean | null }).commercial_classification,
   );
 
+  const favorited =
+    isLoggedIn && fullSession && !isOwner
+      ? await isFavorited(fullSession, listing.id).catch(() => false)
+      : false;
+
   return (
     <div className={styles.page}>
       {isOwnerPreview && (
@@ -94,6 +102,12 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               </dl>
             </div>
           )}
+
+          <ListingInteractionSection
+            targetRef={{ category: "listings", offeringId: listing.id }}
+            offeringVisible={!isOwnerPreview}
+            slug={slug}
+          />
 
           {similar.length > 0 && (
             <div className={styles.section}>
@@ -140,6 +154,13 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             )}
             {listing.category && (
               <p className={styles.category}>{listing.category.name}</p>
+            )}
+            {isLoggedIn && !isOwner && (
+              <FavoriteButton
+                listingId={listing.id}
+                variant="inline"
+                initialIsFavorited={favorited}
+              />
             )}
           </div>
 

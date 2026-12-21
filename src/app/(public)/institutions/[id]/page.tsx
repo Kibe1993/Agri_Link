@@ -3,6 +3,7 @@ import { BadgeCheck, Mail, Phone, Globe, MapPin } from "lucide-react";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { PageHeader } from "@/components/ui/page-header";
 import { InstitutionalOfferingCard } from "@/components/institutional-offering-card";
+import { ListingInteractionSection } from "@/components/interaction/listing-interaction-section";
 import styles from "./page.module.css";
 
 export default async function InstitutionProfilePage({
@@ -134,7 +135,14 @@ export default async function InstitutionProfilePage({
         ) : (
           <div className={styles.grid}>
             {offeringsList.map((offering) => (
-              <InstitutionalOfferingCard key={offering.id} offering={offering} />
+              <div key={offering.id} className={styles.offeringWrapper}>
+                <InstitutionalOfferingCard offering={offering} />
+                <ListingInteractionSection
+                  targetRef={{ category: "institutions", offeringId: offering.id }}
+                  offeringVisible={true}
+                  slug={offering.slug ?? String(offering.id)}
+                />
+              </div>
             ))}
           </div>
         )}
