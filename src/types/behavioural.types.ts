@@ -1,12 +1,27 @@
+/**
+ * For interaction events (listing_liked, listing_disliked, comment_posted, comment_liked),
+ * `behavioural_event.buyer_profile_id` holds the **actor profile ID** — the user whose
+ * engagement is being tracked. This is semantically identical to the existing "buyer whose
+ * behaviour we track" meaning; the column name is lexical only (design §2.3.7). The column
+ * is NOT renamed (rename would break all existing services/queries).
+ */
 export type BehaviouralEventType =
   | "search_executed"
   | "filters_selected"
   | "listing_viewed"
   | "listing_saved"
+  | "listing_unsave"
   | "seller_contacted"
   | "enquiry_made"
   | "negative_feedback"
-  | "recommendation_dismissed";
+  | "recommendation_dismissed"
+  | "recommendation_click"
+  | "saved_search_create"
+  | "category_explored"
+  | "listing_liked"
+  | "listing_disliked"
+  | "comment_posted"
+  | "comment_liked";
 
 export type BehaviouralEvent = {
   id: string;

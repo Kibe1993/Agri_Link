@@ -6,6 +6,8 @@ export type AdminRole = "super_admin" | "admin" | "moderator" | "support";
 export type Permission =
   | "moderation:queue:read"
   | "moderation:decide"
+  | "moderation:comment:read"
+  | "moderation:comment:decide"
   | "admin:overview:read"
   | "admin:users:read"
   | "admin:users:manage"
@@ -35,6 +37,8 @@ export type Permission =
 const SUPER_ADMIN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "moderation:queue:read",
   "moderation:decide",
+  "moderation:comment:read",
+  "moderation:comment:decide",
   "admin:overview:read",
   "admin:users:read",
   "admin:users:manage",
@@ -67,6 +71,8 @@ const ADMIN_PERMISSIONS: ReadonlySet<Permission> = SUPER_ADMIN_PERMISSIONS;
 const MODERATOR_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "moderation:queue:read",
   "moderation:decide",
+  "moderation:comment:read",
+  "moderation:comment:decide",
   "admin:reports:read",
   "admin:reports:update",
   "admin:verification:read",

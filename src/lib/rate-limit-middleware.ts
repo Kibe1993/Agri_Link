@@ -56,4 +56,10 @@ export const RATE_LIMIT_CONFIGS = {
   ONBOARDING_SUBMIT: { endpoint: "onboarding:submit", config: { max: 5, windowMinutes: 60 } },
   PROFILE_SETTINGS_UPDATE: { endpoint: "profile:settings", config: { max: 20, windowMinutes: 60 } },
   ACCOUNT_DELETE: { endpoint: "account:delete", config: { max: 3, windowMinutes: 60 } },
+  COMMENT_CREATE: { endpoint: "comment:create", config: { max: 30, windowMinutes: 60 } },
+  COMMENT_EDIT: { endpoint: "comment:edit", config: { max: 60, windowMinutes: 60 } },
+  REACTION_TOGGLE: { endpoint: "reaction:toggle", config: { max: 120, windowMinutes: 5 } },
+  SHARE_EVENT: { endpoint: "share:event", config: { max: 60, windowMinutes: 5 } },
+  COMMENT_REPORT: { endpoint: "comment:report", config: { max: 10, windowMinutes: 60 } },
+  COMMENT_MODERATION: { endpoint: "comment:moderation", config: { max: 100, windowMinutes: 5 } },
 } as const;

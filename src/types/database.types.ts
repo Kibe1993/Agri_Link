@@ -1013,6 +1013,315 @@ export type Database = {
           },
         ]
       }
+      listing_comment: {
+        Row: {
+          id: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          listing_id: string | null
+          service_offering_id: string | null
+          institutional_offering_id: string | null
+          author_profile_id: string
+          parent_comment_id: string | null
+          body: string
+          body_hash: string
+          path: string
+          depth: number
+          status: Database["public"]["Enums"]["comment_status_enum"]
+          edited_at: string | null
+          deleted_at: string | null
+          like_count: number
+          dislike_count: number
+          reply_count: number
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          listing_id?: string | null
+          service_offering_id?: string | null
+          institutional_offering_id?: string | null
+          author_profile_id: string
+          parent_comment_id?: string | null
+          body: string
+          body_hash: string
+          path: string
+          depth?: number
+          status?: Database["public"]["Enums"]["comment_status_enum"]
+          edited_at?: string | null
+          deleted_at?: string | null
+          like_count?: number
+          dislike_count?: number
+          reply_count?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          target_category?: Database["public"]["Enums"]["target_category_enum"]
+          listing_id?: string | null
+          service_offering_id?: string | null
+          institutional_offering_id?: string | null
+          author_profile_id?: string
+          parent_comment_id?: string | null
+          body?: string
+          body_hash?: string
+          path?: string
+          depth?: number
+          status?: Database["public"]["Enums"]["comment_status_enum"]
+          edited_at?: string | null
+          deleted_at?: string | null
+          like_count?: number
+          dislike_count?: number
+          reply_count?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "listing_comment_listing_id_fkey", columns: ["listing_id"], isOneToOne: false, referencedRelation: "listing", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_comment_service_offering_id_fkey", columns: ["service_offering_id"], isOneToOne: false, referencedRelation: "service_offering", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_comment_institutional_offering_id_fkey", columns: ["institutional_offering_id"], isOneToOne: false, referencedRelation: "institutional_offering", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_comment_author_profile_id_fkey", columns: ["author_profile_id"], isOneToOne: false, referencedRelation: "profile", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_comment_parent_comment_id_fkey", columns: ["parent_comment_id"], isOneToOne: false, referencedRelation: "listing_comment", referencedColumns: ["id"] },
+        ]
+      }
+      listing_reaction: {
+        Row: {
+          id: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          listing_id: string | null
+          service_offering_id: string | null
+          institutional_offering_id: string | null
+          profile_id: string
+          reaction: Database["public"]["Enums"]["reaction_type_enum"]
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          listing_id?: string | null
+          service_offering_id?: string | null
+          institutional_offering_id?: string | null
+          profile_id: string
+          reaction: Database["public"]["Enums"]["reaction_type_enum"]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          target_category?: Database["public"]["Enums"]["target_category_enum"]
+          listing_id?: string | null
+          service_offering_id?: string | null
+          institutional_offering_id?: string | null
+          profile_id?: string
+          reaction?: Database["public"]["Enums"]["reaction_type_enum"]
+          created_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "listing_reaction_listing_id_fkey", columns: ["listing_id"], isOneToOne: false, referencedRelation: "listing", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_reaction_service_offering_id_fkey", columns: ["service_offering_id"], isOneToOne: false, referencedRelation: "service_offering", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_reaction_institutional_offering_id_fkey", columns: ["institutional_offering_id"], isOneToOne: false, referencedRelation: "institutional_offering", referencedColumns: ["id"] },
+          { foreignKeyName: "listing_reaction_profile_id_fkey", columns: ["profile_id"], isOneToOne: false, referencedRelation: "profile", referencedColumns: ["id"] },
+        ]
+      }
+      comment_reaction: {
+        Row: {
+          id: string
+          comment_id: string
+          profile_id: string
+          reaction: Database["public"]["Enums"]["reaction_type_enum"]
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          comment_id: string
+          profile_id: string
+          reaction: Database["public"]["Enums"]["reaction_type_enum"]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          comment_id?: string
+          profile_id?: string
+          reaction?: Database["public"]["Enums"]["reaction_type_enum"]
+          created_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "comment_reaction_comment_id_fkey", columns: ["comment_id"], isOneToOne: false, referencedRelation: "listing_comment", referencedColumns: ["id"] },
+          { foreignKeyName: "comment_reaction_profile_id_fkey", columns: ["profile_id"], isOneToOne: false, referencedRelation: "profile", referencedColumns: ["id"] },
+        ]
+      }
+      comment_report: {
+        Row: {
+          id: string
+          comment_id: string
+          reporter_profile_id: string
+          reason: Database["public"]["Enums"]["comment_report_reason_enum"]
+          description: string | null
+          status: Database["public"]["Enums"]["report_status_enum"]
+          assigned_to: string | null
+          resolution_note: string | null
+          created_at: string
+          updated_at: string
+          resolved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          comment_id: string
+          reporter_profile_id: string
+          reason: Database["public"]["Enums"]["comment_report_reason_enum"]
+          description?: string | null
+          status?: Database["public"]["Enums"]["report_status_enum"]
+          assigned_to?: string | null
+          resolution_note?: string | null
+          created_at?: string
+          updated_at?: string
+          resolved_at?: string | null
+        }
+        Update: {
+          id?: string
+          comment_id?: string
+          reporter_profile_id?: string
+          reason?: Database["public"]["Enums"]["comment_report_reason_enum"]
+          description?: string | null
+          status?: Database["public"]["Enums"]["report_status_enum"]
+          assigned_to?: string | null
+          resolution_note?: string | null
+          created_at?: string
+          updated_at?: string
+          resolved_at?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "comment_report_comment_id_fkey", columns: ["comment_id"], isOneToOne: false, referencedRelation: "listing_comment", referencedColumns: ["id"] },
+          { foreignKeyName: "comment_report_reporter_profile_id_fkey", columns: ["reporter_profile_id"], isOneToOne: false, referencedRelation: "profile", referencedColumns: ["id"] },
+        ]
+      }
+      comment_moderation_action: {
+        Row: {
+          id: string
+          comment_id: string
+          moderator_clerk_user_id: string
+          action: Database["public"]["Enums"]["comment_moderation_action_enum"]
+          reason: string
+          before_status: Database["public"]["Enums"]["comment_status_enum"]
+          after_status: Database["public"]["Enums"]["comment_status_enum"]
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          comment_id: string
+          moderator_clerk_user_id: string
+          action: Database["public"]["Enums"]["comment_moderation_action_enum"]
+          reason: string
+          before_status: Database["public"]["Enums"]["comment_status_enum"]
+          after_status: Database["public"]["Enums"]["comment_status_enum"]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          comment_id?: string
+          moderator_clerk_user_id?: string
+          action?: Database["public"]["Enums"]["comment_moderation_action_enum"]
+          reason?: string
+          before_status?: Database["public"]["Enums"]["comment_status_enum"]
+          after_status?: Database["public"]["Enums"]["comment_status_enum"]
+          created_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "comment_moderation_action_comment_id_fkey", columns: ["comment_id"], isOneToOne: false, referencedRelation: "listing_comment", referencedColumns: ["id"] },
+        ]
+      }
+      share_event: {
+        Row: {
+          id: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          listing_id: string | null
+          service_offering_id: string | null
+          institutional_offering_id: string | null
+          actor_profile_id: string | null
+          visitor_identifier: string | null
+          method: Database["public"]["Enums"]["share_method_enum"]
+          status: Database["public"]["Enums"]["share_status_enum"]
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          listing_id?: string | null
+          service_offering_id?: string | null
+          institutional_offering_id?: string | null
+          actor_profile_id?: string | null
+          visitor_identifier?: string | null
+          method: Database["public"]["Enums"]["share_method_enum"]
+          status?: Database["public"]["Enums"]["share_status_enum"]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          target_category?: Database["public"]["Enums"]["target_category_enum"]
+          listing_id?: string | null
+          service_offering_id?: string | null
+          institutional_offering_id?: string | null
+          actor_profile_id?: string | null
+          visitor_identifier?: string | null
+          method?: Database["public"]["Enums"]["share_method_enum"]
+          status?: Database["public"]["Enums"]["share_status_enum"]
+          created_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "share_event_listing_id_fkey", columns: ["listing_id"], isOneToOne: false, referencedRelation: "listing", referencedColumns: ["id"] },
+          { foreignKeyName: "share_event_service_offering_id_fkey", columns: ["service_offering_id"], isOneToOne: false, referencedRelation: "service_offering", referencedColumns: ["id"] },
+          { foreignKeyName: "share_event_institutional_offering_id_fkey", columns: ["institutional_offering_id"], isOneToOne: false, referencedRelation: "institutional_offering", referencedColumns: ["id"] },
+          { foreignKeyName: "share_event_actor_profile_id_fkey", columns: ["actor_profile_id"], isOneToOne: false, referencedRelation: "profile", referencedColumns: ["id"] },
+        ]
+      }
+      filtered_comment_log: {
+        Row: {
+          id: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          offering_id: string
+          comment_text_redacted: string
+          filter_category: Database["public"]["Enums"]["filter_category_enum"]
+          matched_patterns: Record<string, unknown>
+          actor_profile_id: string | null
+          visitor_identifier: string | null
+          parent_comment_id: string | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          target_category: Database["public"]["Enums"]["target_category_enum"]
+          offering_id: string
+          comment_text_redacted: string
+          filter_category: Database["public"]["Enums"]["filter_category_enum"]
+          matched_patterns?: Record<string, unknown>
+          actor_profile_id?: string | null
+          visitor_identifier?: string | null
+          parent_comment_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          target_category?: Database["public"]["Enums"]["target_category_enum"]
+          offering_id?: string
+          comment_text_redacted?: string
+          filter_category?: Database["public"]["Enums"]["filter_category_enum"]
+          matched_patterns?: Record<string, unknown>
+          actor_profile_id?: string | null
+          visitor_identifier?: string | null
+          parent_comment_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "filtered_comment_log_actor_profile_id_fkey", columns: ["actor_profile_id"], isOneToOne: false, referencedRelation: "profile", referencedColumns: ["id"] },
+        ]
+      }
       geographical_entity: {
         Row: {
           aliases: string[]
@@ -5632,6 +5941,37 @@ export type Database = {
         | "enquiry_made"
         | "negative_feedback"
         | "recommendation_dismissed"
+        | "recommendation_click"
+        | "saved_search_create"
+        | "category_explored"
+        | "listing_unsave"
+        | "listing_liked"
+        | "listing_disliked"
+        | "comment_posted"
+        | "comment_liked"
+      target_category_enum: "listing" | "service_offering" | "institutional_offering"
+      reaction_type_enum: "like" | "dislike"
+      comment_status_enum: "visible" | "hidden" | "removed"
+      comment_report_reason_enum:
+        | "unrelated_advertisement"
+        | "spam"
+        | "fraudulent_promotion"
+        | "harassment"
+        | "abuse"
+        | "misleading_information"
+        | "inappropriate_content"
+        | "other"
+      comment_moderation_action_enum: "hide" | "remove" | "restore"
+      share_method_enum: "native" | "copy_link" | "whatsapp" | "other"
+      share_status_enum: "initiated" | "completed"
+      filter_category_enum:
+        | "pricing"
+        | "contact_solicitation"
+        | "listing_circumvention"
+        | "circumvention_attempt"
+        | "duplicate"
+        | "spam"
+        | "internal_error"
       buyer_request_status_enum:
         | "active"
         | "paused"
@@ -5709,6 +6049,9 @@ export type Database = {
         | "renewal"
         | "account_event"
         | "saved_search_match"
+        | "comment_received"
+        | "reply_received"
+        | "comment_moderation"
       offering_family_enum:
         | "physical_product"
         | "professional_service"
@@ -6029,6 +6372,39 @@ export const Constants = {
         "enquiry_made",
         "negative_feedback",
         "recommendation_dismissed",
+        "recommendation_click",
+        "saved_search_create",
+        "category_explored",
+        "listing_unsave",
+        "listing_liked",
+        "listing_disliked",
+        "comment_posted",
+        "comment_liked",
+      ],
+      target_category_enum: ["listing", "service_offering", "institutional_offering"],
+      reaction_type_enum: ["like", "dislike"],
+      comment_status_enum: ["visible", "hidden", "removed"],
+      comment_report_reason_enum: [
+        "unrelated_advertisement",
+        "spam",
+        "fraudulent_promotion",
+        "harassment",
+        "abuse",
+        "misleading_information",
+        "inappropriate_content",
+        "other",
+      ],
+      comment_moderation_action_enum: ["hide", "remove", "restore"],
+      share_method_enum: ["native", "copy_link", "whatsapp", "other"],
+      share_status_enum: ["initiated", "completed"],
+      filter_category_enum: [
+        "pricing",
+        "contact_solicitation",
+        "listing_circumvention",
+        "circumvention_attempt",
+        "duplicate",
+        "spam",
+        "internal_error",
       ],
       buyer_request_status_enum: [
         "active",
@@ -6116,6 +6492,9 @@ export const Constants = {
         "renewal",
         "account_event",
         "saved_search_match",
+        "comment_received",
+        "reply_received",
+        "comment_moderation",
       ],
       offering_family_enum: [
         "physical_product",

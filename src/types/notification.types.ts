@@ -7,7 +7,10 @@ export type NotificationType =
   | "listing_expiry"
   | "renewal"
   | "account_event"
-  | "saved_search_match";
+  | "saved_search_match"
+  | "comment_received"
+  | "reply_received"
+  | "comment_moderation";
 
 export type Notification = {
   id: string;

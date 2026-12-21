@@ -56,6 +56,9 @@ const envSchema = z.object({
   MEDIA_MAX_DOCS: z.coerce.number().int().positive().optional().default(5),
   MEDIA_MAX_TOTAL: z.coerce.number().int().positive().optional().default(15),
   MEDIA_VIDEO_MAX_DURATION_SECONDS: z.coerce.number().int().positive().optional().default(60),
+
+  INTERACTIVITY_MAX_COMMENT_LENGTH: z.coerce.number().int().min(100).max(5000).optional().default(1000),
+  INTERACTIVITY_MAX_THREAD_DEPTH: z.coerce.number().int().min(1).max(100).optional().default(50),
 });
 
 export type Env = z.infer<typeof envSchema>;

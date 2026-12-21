@@ -7,6 +7,9 @@ import {
   Clock,
   RefreshCw,
   UserCog,
+  MessageSquare,
+  Reply,
+  ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,7 +21,10 @@ export type NotificationTypeValue =
   | "corrections_requested"
   | "listing_expiry"
   | "renewal"
-  | "account_event";
+  | "account_event"
+  | "comment_received"
+  | "reply_received"
+  | "comment_moderation";
 
 type NotificationTypeConfig = {
   label: string;
@@ -34,6 +40,9 @@ export const notificationTypeRegistry: Record<NotificationTypeValue, Notificatio
   listing_expiry: { label: "Listing expiring", icon: Clock },
   renewal: { label: "Renewal", icon: RefreshCw },
   account_event: { label: "Account event", icon: UserCog },
+  comment_received: { label: "New comment", icon: MessageSquare },
+  reply_received: { label: "New reply", icon: Reply },
+  comment_moderation: { label: "Comment moderated", icon: ShieldAlert },
 };
 
 export function getNotificationTypeConfig(type: string): NotificationTypeConfig {
