@@ -18,6 +18,8 @@ import type { LucideIcon } from "lucide-react";
 import { getCategoryTree } from "@/services/category.service";
 import { getCategoryImage } from "@/lib/category-images";
 import { getRecentListings } from "@/services/search.service";
+import { getSession } from "@/services/auth.service";
+import { getFavoritedListingIds } from "@/services/favorite.service";
 
 import { getSupabasePublicSafe } from "@/lib/supabase/public";
 import { ListingCard } from "@/components/listing-card";
@@ -152,6 +154,9 @@ export default async function HomePage() {
   const otherListings = recentListings
     .filter((l: ListingSummary) => !l.is_featured)
     .slice(0, 4);
+
+  const favSession = await getSession().catch(() => null);
+  const favoritedIds = favSession ? await getFavoritedListingIds(favSession).catch(() => new Set<string>()) : new Set<string>();
 
   const produceCount =
     produceCountResult.status === "fulfilled"
@@ -360,7 +365,7 @@ export default async function HomePage() {
           </div>
           <div className={styles.listingGrid}>
             {featuredListings.map((listing: ListingSummary) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} initialIsFavorited={favoritedIds.has(listing.id)} />
             ))}
           </div>
         </section>
@@ -376,7 +381,7 @@ export default async function HomePage() {
           </div>
           <div className={styles.listingGrid}>
             {otherListings.map((listing: ListingSummary) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} initialIsFavorited={favoritedIds.has(listing.id)} />
             ))}
           </div>
         </section>

@@ -2,6 +2,7 @@ import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getEnv } from "@/lib/env";
 import { getWeights } from "@/services/recommendation-weight.service";
+import { getPersonalizationSignals } from "@/services/behavioural.service";
 import type { Database } from "@/types/database.types";
 import type {
   RecommendationParams,
@@ -100,10 +101,27 @@ export async function getRecommendations(
       ? `POINT(${params.originLng} ${params.originLat})`
       : null;
 
+  let effectiveCategoryId = params.categoryId;
+  let effectiveExcludedIds = params.excludeListingIds ?? [];
+
+  if (params.buyerProfileId) {
+    try {
+      const signals = await getPersonalizationSignals(params.buyerProfileId);
+      if (!effectiveCategoryId && signals.categoryAffinities.length > 0) {
+        const topAffinity = signals.categoryAffinities[0];
+        if (topAffinity) effectiveCategoryId = topAffinity.categoryId;
+      }
+      const dismissed = await getExcludedListingIds(params.buyerProfileId);
+      effectiveExcludedIds = [...new Set([...effectiveExcludedIds, ...dismissed])];
+    } catch {
+      // Personalization is best-effort; continue without it.
+    }
+  }
+
   const supabase = await getSupabasePublic();
 
   const { data, error } = await supabase.rpc("recommend_listings", {
-    p_category_id: params.categoryId ?? undefined,
+    p_category_id: effectiveCategoryId ?? undefined,
     p_subcategory_id: params.subcategoryId ?? undefined,
     p_attributes: params.attributes as unknown as Database["public"]["Functions"]["recommend_listings"]["Args"]["p_attributes"],
     p_min_price: params.minPrice ?? undefined,
@@ -112,7 +130,7 @@ export async function getRecommendations(
     p_radius_km: params.radiusKm ?? undefined,
     p_origin: origin,
     p_buyer_profile_id: params.buyerProfileId ?? undefined,
-    p_exclude_listing_ids: params.excludeListingIds ?? undefined,
+    p_exclude_listing_ids: effectiveExcludedIds.length > 0 ? effectiveExcludedIds : undefined,
     p_limit: Math.min(limit + offset, env.RECOMMENDATION_CANDIDATE_LIMIT),
     p_offset: 0,
   });
@@ -124,9 +142,9 @@ export async function getRecommendations(
   const result = data as RpcResult;
   const weights = await getWeights();
 
-  const candidates = result.results.slice(offset, offset + limit);
+  const allCandidates = result.results;
 
-  const recommendations: RecommendationItem[] = candidates.map((candidate) => {
+  const scored: RecommendationItem[] = allCandidates.map((candidate) => {
     const score = composeScore(candidate.signals, weights, params);
     const explanation = generateExplanation(candidate.signals, weights, params);
     return {
@@ -136,11 +154,13 @@ export async function getRecommendations(
     };
   });
 
-  recommendations.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  scored.sort((a, b) => b.relevanceScore - a.relevanceScore);
 
-  if (params.buyerProfileId) {
+  const recommendations = scored.slice(offset, offset + limit);
+
+  if (params.buyerProfileId && recommendations.length > 0) {
     const serviceRole = await getSupabaseServiceRole();
-    const inserts = recommendations.map((rec) => ({
+    const upserts = recommendations.map((rec) => ({
       buyer_profile_id: params.buyerProfileId!,
       listing_id: rec.listing.id,
       source: "search_result" as const,
@@ -148,9 +168,9 @@ export async function getRecommendations(
       explanation: rec.explanation,
     }));
 
-    if (inserts.length > 0) {
-      await serviceRole.from("recommendation").insert(inserts);
-    }
+    await serviceRole
+      .from("recommendation")
+      .upsert(upserts, { onConflict: "buyer_profile_id,listing_id,source" });
   }
 
   return {

@@ -40,11 +40,12 @@ export type DispatchableListing =
 
 type ListingCardDispatcherProps = {
   listing: DispatchableListing;
+  initialIsFavorited?: boolean;
 };
 
-export function ListingCardDispatcher({ listing }: ListingCardDispatcherProps) {
+export function ListingCardDispatcher({ listing, initialIsFavorited }: ListingCardDispatcherProps) {
   if (listing.card_type === "products") {
-    return <ProductsCard listing={listing} />;
+    return <ProductsCard listing={listing} initialIsFavorited={initialIsFavorited} />;
   }
   if (listing.card_type === "services") {
     return (
@@ -62,5 +63,5 @@ export function ListingCardDispatcher({ listing }: ListingCardDispatcherProps) {
       />
     );
   }
-  return <ProduceCard listing={listing} />;
+  return <ProduceCard listing={listing} initialIsFavorited={initialIsFavorited} />;
 }

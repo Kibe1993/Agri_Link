@@ -74,6 +74,21 @@ export async function isFavorited(session: Session, listingId: string): Promise<
   return !!data;
 }
 
+export async function getFavoritedListingIds(session: Session): Promise<Set<string>> {
+  if (!session.profile) return new Set();
+  const supabase = await getSupabaseAuthenticated();
+  const { data } = await supabase
+    .from("favorite")
+    .select("listing_id")
+    .eq("profile_id", session.profile.id);
+  if (!data) return new Set();
+  const ids = new Set<string>();
+  for (const row of data as Array<{ listing_id: string }>) {
+    ids.add(row.listing_id);
+  }
+  return ids;
+}
+
 export async function recordContactEvent(input: {
   listingId: string;
   contactMethod: "telephone" | "whatsapp";
@@ -183,10 +198,11 @@ export async function getSavedListings(session: Session): Promise<ListingSummary
           condition,
           is_featured,
           created_at,
+          deleted_at,
           category:category_id ( id, name, slug ),
           seller:seller_profile_id ( id, account_type ),
           location:location_id ( name ),
-          listing_image!left ( image_url, is_primary, display_order )
+          entity_media!left ( public_url, is_primary, display_order )
         )
       `,
     )
@@ -200,12 +216,13 @@ export async function getSavedListings(session: Session): Promise<ListingSummary
     const r = row as Record<string, unknown>;
     const listing = r.listing as Record<string, unknown> | null;
     if (!listing) continue;
+    if (listing.deleted_at != null) continue;
     const category = listing.category as { id: string; name: string; slug: string } | null;
     const seller = listing.seller as { id: string; account_type: string } | null;
     const location = listing.location as { name: string } | null;
-    const images =
-      (listing.listing_image as Array<{ image_url: string | null; is_primary: boolean; display_order: number }>) ?? [];
-    const primaryImage = images.find((img) => img.is_primary) ?? images[0];
+    const media =
+      (listing.entity_media as Array<{ public_url: string | null; is_primary: boolean; display_order: number }>) ?? [];
+    const primaryMedia = media.find((m) => m.is_primary) ?? media[0];
 
     results.push({
       id: listing.id as string,
@@ -221,7 +238,7 @@ export async function getSavedListings(session: Session): Promise<ListingSummary
       seller_type: seller?.account_type ?? "individual",
       seller_profile_id: seller?.id ?? "",
       is_featured: listing.is_featured as boolean,
-      primary_image_url: primaryImage?.image_url ?? null,
+      primary_image_url: primaryMedia?.public_url ?? null,
       condition: listing.condition as string,
       created_at: listing.created_at as string,
     });

@@ -14,13 +14,13 @@ export async function recordEvent(input: BehaviouralEventInput): Promise<void> {
     const supabase = await getSupabaseServiceRole();
     const { error } = await supabase.from("behavioural_event").insert({
       buyer_profile_id: input.buyerProfileId,
-      event_type: input.eventType,
+      event_type: input.eventType as unknown as Database["public"]["Tables"]["behavioural_event"]["Insert"]["event_type"],
       event_context: (input.eventContext ?? {}) as unknown as Database["public"]["Tables"]["behavioural_event"]["Insert"]["event_context"],
       is_explicit: input.isExplicit ?? false,
     });
     if (error) {
       logError("behavioural.record_failed", {
-        event_type: input.eventType,
+      event_type: input.eventType as unknown as Database["public"]["Tables"]["behavioural_event"]["Insert"]["event_type"],
         error: error.message,
       });
     }

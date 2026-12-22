@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CommentDto, OfferingTargetRef, Paginated } from "@/types/interaction.types";
 import { CommentItem } from "./comment-item";
-import { CommentComposer } from "./comment-composer";
 import { LoadMore } from "./load-more";
 import styles from "./reply-thread.module.css";
 
@@ -16,7 +15,7 @@ type ReplyThreadProps = {
 
 const PAGE_SIZE = 10;
 
-export function ReplyThread({ parentCommentId, targetRef, depth }: ReplyThreadProps) {
+export function ReplyThread({ parentCommentId, targetRef }: ReplyThreadProps) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [allReplies, setAllReplies] = useState<CommentDto[]>([]);
@@ -75,12 +74,6 @@ export function ReplyThread({ parentCommentId, targetRef, depth }: ReplyThreadPr
           loading={isFetching}
         />
       )}
-      <CommentComposer
-        targetRef={targetRef}
-        parentCommentId={parentCommentId}
-        depth={depth + 1}
-        placeholder="Write a reply..."
-      />
     </div>
   );
 }

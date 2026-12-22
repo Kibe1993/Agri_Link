@@ -18,6 +18,17 @@ declare
   v_like_count bigint;
   v_dislike_count bigint;
 begin
+  -- Delete any existing reaction for this (category, offering, profile) first.
+  -- This avoids the need for multiple ON CONFLICT targets (PostgreSQL allows only one).
+  -- The per-category partial unique constraints still hold because we delete before insert.
+  delete from listing_reaction
+  where profile_id = p_profile_id
+    and (
+      (target_category = 'listing' and listing_id = p_offering_id)
+      or (target_category = 'service_offering' and service_offering_id = p_offering_id)
+      or (target_category = 'institutional_offering' and institutional_offering_id = p_offering_id)
+    );
+
   if p_reaction is not null then
     insert into listing_reaction (target_category, listing_id, service_offering_id, institutional_offering_id, profile_id, reaction)
     values (
@@ -27,30 +38,19 @@ begin
       case when p_target_category = 'institutional_offering' then p_offering_id end,
       p_profile_id,
       p_reaction
-    )
-    on conflict on constraint uq_listing_reaction_listing do update set reaction = excluded.reaction
-    on conflict on constraint uq_listing_reaction_service do update set reaction = excluded.reaction
-    on conflict on constraint uq_listing_reaction_institution do update set reaction = excluded.reaction;
-  else
-    delete from listing_reaction
-    where profile_id = p_profile_id
-      and (
-        (target_category = 'listing' and listing_id = p_offering_id)
-        or (target_category = 'service_offering' and service_offering_id = p_offering_id)
-        or (target_category = 'institutional_offering' and institutional_offering_id = p_offering_id)
-      );
+    );
   end if;
 
+  -- Recompute counts from ALL reactions for this offering (not just the current user).
   select count(*) filter (where reaction = 'like'),
          count(*) filter (where reaction = 'dislike')
   into v_like_count, v_dislike_count
   from listing_reaction
-  where profile_id = p_profile_id
-    and (
-      (target_category = 'listing' and listing_id = p_offering_id)
-      or (target_category = 'service_offering' and service_offering_id = p_offering_id)
-      or (target_category = 'institutional_offering' and institutional_offering_id = p_offering_id)
-    );
+  where (
+    (target_category = 'listing' and listing_id = p_offering_id)
+    or (target_category = 'service_offering' and service_offering_id = p_offering_id)
+    or (target_category = 'institutional_offering' and institutional_offering_id = p_offering_id)
+  );
 
   return query select p_reaction::text, v_like_count, v_dislike_count;
 end;

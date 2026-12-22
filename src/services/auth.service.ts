@@ -1,13 +1,57 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { verifyToken } from "@clerk/backend";
+import { headers } from "next/headers";
 import type { Session, Profile } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { upsertProfileFromClerk, ensureProfileUsername } from "@/services/profile.service";
 
+async function getSessionFromBearerToken(): Promise<Session | null> {
+  try {
+    const headerStore = await headers();
+    const authHeader = headerStore.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) return null;
+
+    const token = authHeader.slice(7);
+    const secretKey = process.env.CLERK_SECRET_KEY;
+    if (!secretKey) {
+      console.error("[auth.service] CLERK_SECRET_KEY not configured for Bearer verification");
+      return null;
+    }
+
+    const payload = await verifyToken(token, { secretKey });
+    const userId = payload.sub;
+    if (!userId) return null;
+
+    const role = ((payload.publicMetadata as Record<string, unknown> | undefined)?.role as string | undefined) ?? null;
+
+    const supabase = await getSupabaseAuthenticated();
+    const { data } = await supabase
+      .from("profile")
+      .select("*")
+      .eq("clerk_user_id", userId)
+      .maybeSingle();
+
+    const profile = (data as Profile | null) ?? null;
+
+    return {
+      clerkUserId: userId,
+      profile,
+      role,
+    };
+  } catch (error) {
+    console.error("[auth.service] Bearer token verification failed:", error);
+    return null;
+  }
+}
+
 export async function getSession(): Promise<Session | null> {
   const clerkSession = await auth();
-  if (!clerkSession?.userId) return null;
+  if (!clerkSession?.userId) {
+    // Bearer-token fallback for mobile clients (additive — cookie path unchanged)
+    return await getSessionFromBearerToken();
+  }
 
   let clerkUser: Awaited<ReturnType<typeof currentUser>> = null;
   try {

@@ -1,4 +1,5 @@
 import { InfoPage, infoMetadata } from "@/components/info-page";
+import { FooterLinksAccordion } from "@/components/footer-links-accordion";
 
 export const metadata = infoMetadata("How it works");
 
@@ -31,6 +32,10 @@ export default function HowItWorksPage() {
         Agrilink facilitates discovery and communication. We do not hold buyer funds, guarantee transactions
         or arrange deliveries. Always inspect products before paying and meet in safe locations.
       </p>
+
+      <h2>Explore more</h2>
+      <p>Find what you need across Agrilink Kenya:</p>
+      <FooterLinksAccordion />
     </InfoPage>
   );
 }

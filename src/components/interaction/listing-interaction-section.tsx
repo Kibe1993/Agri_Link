@@ -30,13 +30,15 @@ export async function ListingInteractionSection({
 
   return (
     <section className={styles.section}>
-      <ReactionRow
-        targetRef={targetRef}
-        initialLikeCount={initialReaction.likeCount}
-        initialDislikeCount={initialReaction.dislikeCount}
-        initialOwnReaction={initialReaction.ownReaction}
-      />
-      <ShareButton targetRef={targetRef} slug={slug} />
+      <div className={styles.toolbar}>
+        <ReactionRow
+          targetRef={targetRef}
+          initialLikeCount={initialReaction.likeCount}
+          initialDislikeCount={initialReaction.dislikeCount}
+          initialOwnReaction={initialReaction.ownReaction}
+        />
+        <ShareButton targetRef={targetRef} slug={slug} />
+      </div>
       <CommentSection targetRef={targetRef} />
     </section>
   );

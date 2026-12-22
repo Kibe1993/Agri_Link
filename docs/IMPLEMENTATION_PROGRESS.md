@@ -1752,3 +1752,55 @@ All 4 paths in `/api/listings/[id]/publish/route.ts` (credit, subscription, comm
 3. **DB-backed tests skip-gated** — 14 tests use `describe.skipIf(!SUPABASE_AVAILABLE)` with `expect.fail` stubs. Run against remote Supabase with `SUPABASE_SERVICE_ROLE_KEY` set to execute real assertions.
 4. **Database types manually extended** — `database.types.ts` updated by hand for `authorise_publication` RPC and `authorisation_method_enum` (types can't be regenerated without Docker). Regenerate via `npx supabase gen types` after applying migrations to confirm.
 
+---
+
+## Phase 13 — Server-Side Content-Aware Crop via Cloudinary (2026-12-22)
+
+**Workstream:** Replace SmartImage's client-side `capCardAspectRatio` / `--card-aspect` / natural-dimension round-trip machinery with server-side content-aware Cloudinary crops. Additive-only, backward compatible, no migrations/schema/dependencies.
+
+### Findings remediated
+
+- **F13.1** — Card tier `c_limit` + browser `object-fit: cover` shipped wasted payload and caused CLS from reflow. → Switched to `c_fill,w_800,h_600,g_auto` (server pre-crops to exact 4:3 box).
+- **F13.2** — `capCardAspectRatio` + `--card-aspect` + natural-dim round-trip caused per-card re-render. → Deleted; card box now static `aspect-ratio: 4 / 3` overridable inline.
+- **F13.3** — `gallery-thumb`/`thumbnail` on `c_limit` (browser center-crop). → Switched to `c_fill,w_200,h_200,g_auto` (server salient crop).
+- **F13.4** — `avatar` center-crop decapitated faces. → Switched to `g_auto:face`.
+- **F13.5** — Service cards passed `16 / 9` but got shape-blind `c_limit` crop. → New `getCardImageUrl(src, aspect)` produces `w_800,h_450` for 16:9, `w_800,h_600` for 4:3.
+
+### Tasks completed
+
+- **P13-001** — Updated `TIER_TRANSFORMATIONS`: card/gallery-thumb/thumbnail → `c_fill,g_auto`; avatar → `g_auto:face`; detail/gallery-hero/preview unchanged on `c_limit`.
+- **P13-002** — Added `parseAspectRatioString(aspect): {w,h}|null` (pure regex, CSS aspect-ratio syntax).
+- **P13-003** — Added `getCardImageUrl(src, aspect)` + `CARD_WIDTH=800` (aspect-ratio-aware server crop, non-Cloudinary passthrough).
+- **P13-004** — Refactored SmartImage `card` branch: `getCardImageUrl` + inline `style={{ aspectRatio }}`; removed `capCardAspectRatio`/`--card-aspect`/natural-dim round-trip.
+- **P13-005** — Narrowed `handleLoad` to skip dimension read for fixed-box contexts (card/avatar/thumbnail/gallery-thumb).
+- **P13-006** — CSS `.cardContainer`: `var(--card-aspect, 4 / 3)` → static `4 / 3`; retained `--card-aspect-ratio` in `card-shell.*` (different variable).
+- **P13-007** — Deleted `capCardAspectRatio`, `MIN_CARD_RATIO`, `MAX_CARD_RATIO` (grep confirmed no remaining callers).
+- **P13-008** — Edge cases verified (sub-box upscale, SVG, animated GIF, `g_auto` cost, no-face avatar, non-Cloudinary fallback, unparseable aspect).
+- **P13-009** — Updated `tests/unit/smart-image.test.ts`: removed `capCardAspectRatio` tests, updated tier assertions, added 20 tests for `parseAspectRatioString` + `getCardImageUrl`.
+- **P13-010** — Exit gate.
+
+### Modified (3 files + 1 test)
+
+- `src/lib/cloudinary-urls.ts` — tier table + new helpers + dead code removal
+- `src/components/smart-image/smart-image.tsx` — card branch refactor + handleLoad narrowing
+- `src/components/smart-image/smart-image.module.css` — static `aspect-ratio: 4 / 3`
+- `tests/unit/smart-image.test.ts` — updated assertions + new helper tests
+
+### Exit gate (2026-12-22)
+
+- `npm run typecheck` ✅ (0 errors)
+- `npm run lint` ✅ (0 new errors; 1 pre-existing error + 5 pre-existing warnings in unrelated files)
+- `npm run build` ✅ (89/89 static pages, compiled successfully)
+- `npx vitest run tests/unit/smart-image.test.ts` ✅ (70 tests passed)
+- Orphan grep ✅ (zero matches for `capCardAspectRatio`/`MIN_CARD_RATIO`/`MAX_CARD_RATIO`; `--card-aspect` only as retained `--card-aspect-ratio` in `card-shell.*`)
+
+### Edge case verification (P13-008)
+
+1. **Sub-box upscaling** — `c_fill` upscales sub-box sources; accepted tradeoff (rare for listing photos, `q_auto:good` keeps artefact acceptable). PASS.
+2. **SVG sources** — non-Cloudinary SVGs bypass `getCardImageUrl` (returns `src` unchanged), render via `object-fit: cover` fallback. PASS.
+3. **Animated GIF/WebP** — `c_fill,g_auto` crops all frames consistently; full animated asset preserved on detail/preview (`c_limit`). PASS.
+4. **`g_auto` first-request cost** — no eager-transformation config; CDN caches after first request. `g_center` is a one-line swap if telemetry shows material cost. PASS.
+5. **Avatar no-face** — `g_auto:face` falls back to `g_auto` (content-aware) when no face detected. PASS.
+6. **Non-Cloudinary URL** — `getCardImageUrl`/`getOptimizedImageUrl` return `src` unchanged; `object-fit: cover` fallback. PASS.
+7. **Unparseable aspect** — `parseAspectRatioString` returns `null`, `getCardImageUrl` falls back to 4:3. PASS.
+

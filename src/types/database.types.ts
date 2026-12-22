@@ -4635,6 +4635,35 @@ export type Database = {
       }
     }
     Functions: {
+      set_listing_reaction: {
+        Args: {
+          p_target_category: Database["public"]["Enums"]["target_category_enum"]
+          p_offering_id: string
+          p_profile_id: string
+          p_reaction?: Database["public"]["Enums"]["reaction_type_enum"] | null
+        }
+        Returns: {
+          reaction: string | null
+          like_count: number
+          dislike_count: number
+        }[]
+      }
+      set_comment_reaction: {
+        Args: {
+          p_comment_id: string
+          p_profile_id: string
+          p_reaction?: Database["public"]["Enums"]["reaction_type_enum"] | null
+        }
+        Returns: {
+          reaction: string | null
+          like_count: number
+          dislike_count: number
+        }[]
+      }
+      reconcile_interaction_counters: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       _postgis_deprecate: {
         Args: { newname: string; oldname: string; version: string }
         Returns: undefined

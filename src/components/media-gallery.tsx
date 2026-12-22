@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { FileText, ImageOff, Play, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
+import { FileText, ImageOff, Play, AlertTriangle, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { EntityType, MediaAsset } from "@/types/media.types";
 import styles from "./media-gallery.module.css";
 
@@ -44,8 +44,13 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
   const [media, setMedia] = useState<MediaAsset[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const closeLightbox = useCallback(() => setLightboxOpen(false), []);
+  const openLightbox = useCallback(() => setLightboxOpen(true), []);
 
   useEffect(() => {
+
     void (async () => {
       try {
         const response = await fetch(
@@ -74,6 +79,17 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
     setActiveIndex((i) => (i + 1) % imagesAndVideos.length);
   }, [imagesAndVideos.length]);
 
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") goToPrev();
+      if (e.key === "ArrowRight") goToNext();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [lightboxOpen, closeLightbox, goToPrev, goToNext]);
+
   if (!loaded) {
     return <div className={styles.loading} aria-label="Loading media" />;
   }
@@ -98,6 +114,11 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
             src={active.publicUrl}
             alt={active.originalFilename}
             className={styles.heroImage}
+            onClick={openLightbox}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLightbox(); } }}
+            aria-label="Open full-size image"
           />
         )}
         {active && active.mediaType === "video" && (
@@ -189,6 +210,45 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {lightboxOpen && active && active.mediaType === "image" && (
+        <div className={styles.lightbox} onClick={closeLightbox} role="dialog" aria-modal="true" aria-label="Full-size image viewer">
+          <button
+            type="button"
+            className={styles.lightboxClose}
+            onClick={closeLightbox}
+            aria-label="Close image viewer"
+          >
+            <X aria-hidden="true" />
+          </button>
+          <img
+            src={active.publicUrl}
+            alt={active.originalFilename}
+            className={styles.lightboxImage}
+            onClick={(e) => e.stopPropagation()}
+          />
+          {showArrows && (
+            <>
+              <button
+                type="button"
+                className={styles.lightboxArrow}
+                onClick={(e) => { e.stopPropagation(); goToPrev(); }}
+                aria-label="Previous image"
+              >
+                <ChevronLeft aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={`${styles.lightboxArrow} ${styles.lightboxArrowRight}`}
+                onClick={(e) => { e.stopPropagation(); goToNext(); }}
+                aria-label="Next image"
+              >
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

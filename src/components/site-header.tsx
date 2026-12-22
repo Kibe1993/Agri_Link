@@ -36,12 +36,13 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
   const router = useRouter();
 
   const adminRole = user?.publicMetadata?.role as string | undefined;
   const isAdmin = adminRole === "super_admin" || adminRole === "admin" || adminRole === "moderator" || adminRole === "support";
+  const authReady = isLoaded && isSignedIn;
 
   function handleSearchSubmit() {
     if (searchValue.trim()) {
@@ -70,7 +71,7 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
           </div>
 
           <div className={styles.actions}>
-            {isSignedIn ? (
+            {authReady ? (
               <>
                 {isAdmin && (
                   <Link
@@ -89,6 +90,8 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
                   fullName={fullName ?? user?.fullName}
                 />
               </>
+            ) : !isLoaded ? (
+              <></>
             ) : (
               <>
                 <Link href={routes.SIGN_IN} className={styles.signInLink}>
@@ -99,7 +102,7 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
                 </Button>
               </>
             )}
-            {isSignedIn && (
+            {authReady && (
               <Button as="link" href={routes.CREATE} variant="primary" size="sm">
                 <Plus className={styles.iconLinkIcon} aria-hidden="true" /> Create
               </Button>

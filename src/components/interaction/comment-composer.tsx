@@ -17,11 +17,12 @@ type CommentComposerProps = {
   parentCommentId?: string;
   depth: number;
   placeholder?: string;
+  onCancel?: () => void;
 };
 
 type FormData = { body: string };
 
-export function CommentComposer({ targetRef, parentCommentId, depth, placeholder }: CommentComposerProps) {
+export function CommentComposer({ targetRef, parentCommentId, depth, placeholder, onCancel }: CommentComposerProps) {
   const { isSignedIn } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -103,18 +104,30 @@ export function CommentComposer({ targetRef, parentCommentId, depth, placeholder
         <span className={styles.charHint}>
           {maxLength} char max
         </span>
-        <button
-          type="submit"
-          className={styles.submit}
-          disabled={isSubmitting || !isSignedIn}
-        >
-          {isSubmitting ? (
-            <Loader2 size={16} className={styles.spinner} aria-hidden="true" />
-          ) : (
-            <Send size={16} aria-hidden="true" />
+        <div className={styles.composerButtons}>
+          {onCancel && (
+            <button
+              type="button"
+              className={styles.cancelButton}
+              onClick={onCancel}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
           )}
-          <span>{parentCommentId ? "Reply" : "Comment"}</span>
-        </button>
+          <button
+            type="submit"
+            className={styles.submit}
+            disabled={isSubmitting || !isSignedIn}
+          >
+            {isSubmitting ? (
+              <Loader2 size={16} className={styles.spinner} aria-hidden="true" />
+            ) : (
+              <Send size={16} aria-hidden="true" />
+            )}
+            <span>{parentCommentId ? "Reply" : "Comment"}</span>
+          </button>
+        </div>
       </div>
       {!isSignedIn && (
         <p className={styles.signInHint}>Sign in to {parentCommentId ? "reply" : "comment"}</p>

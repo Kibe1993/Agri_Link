@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCategoryBySlug, getSubcategories } from "@/services/category.service";
 import { searchListings } from "@/services/search.service";
+import { getSession } from "@/services/auth.service";
+import { getFavoritedListingIds } from "@/services/favorite.service";
 import { ListingCard } from "@/components/listing-card";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./page.module.css";
@@ -15,6 +17,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
     searchListings({ category: category.id, pageSize: 24, sort: "recent" }),
     getSubcategories(category.id),
   ]);
+
+  const session = await getSession().catch(() => null);
+  const favoritedIds = session ? await getFavoritedListingIds(session).catch(() => new Set<string>()) : new Set<string>();
 
   return (
     <div className={styles.page}>
@@ -52,7 +57,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         ) : (
           <div className={styles.grid}>
             {searchResult.results.map((listing: ListingSummary) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} initialIsFavorited={favoritedIds.has(listing.id)} />
             ))}
           </div>
         )}

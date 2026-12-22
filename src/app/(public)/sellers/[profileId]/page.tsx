@@ -5,6 +5,8 @@ import { auth } from "@clerk/nextjs/server";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSellerListings } from "@/services/search.service";
+import { getSession } from "@/services/auth.service";
+import { getFavoritedListingIds } from "@/services/favorite.service";
 import { ListingCard } from "@/components/listing-card";
 import { SellerContact } from "@/components/seller-contact";
 import type { ListingSummary } from "@/types/search.types";
@@ -59,6 +61,8 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
     .maybeSingle();
 
   const listings = await getSellerListings(profileId, 20);
+  const favSession = await getSession().catch(() => null);
+  const favoritedIds = favSession ? await getFavoritedListingIds(favSession).catch(() => new Set<string>()) : new Set<string>();
   const memberSince = new Date(profile.created_at).toLocaleDateString("en-KE", {
     year: "numeric",
     month: "long",
@@ -115,7 +119,7 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
         ) : (
           <div className={styles.grid}>
             {listings.map((listing: ListingSummary) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} initialIsFavorited={favoritedIds.has(listing.id)} />
             ))}
           </div>
         )}

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { MapPin, Star, ShieldCheck, ArrowLeft } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getListingBySlug, getListingBySlugForOwner, getRecentInCategory } from "@/services/search.service";
 import { getSession } from "@/services/auth.service";
 import { isFavorited } from "@/services/favorite.service";
@@ -42,7 +42,14 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   let phoneNumber: string | null = null;
   if (isLoggedIn && listing.seller) {
     try {
-      const supabase = await getSupabaseAuthenticated();
+      // Use service-role client to bypass RLS: migration 105 dropped the
+      // "public read active profiles" policy from the profile table to
+      // protect PII, so the authenticated (viewer) client cannot read
+      // another user's profile. The service role is safe here because we
+      // are server-side, the viewer is authenticated, the listing is
+      // already validated as active+approved, and we select only
+      // phone_number.
+      const supabase = await getSupabaseServiceRole();
       const { data: sellerProfile } = await supabase
         .from("profile")
         .select("phone_number")
@@ -50,7 +57,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         .maybeSingle();
       phoneNumber = (sellerProfile as { phone_number: string | null } | null)?.phone_number ?? null;
     } catch {
-      // Token unavailable — phone stays null
+      // Service client unavailable — phone stays null
     }
   }
 

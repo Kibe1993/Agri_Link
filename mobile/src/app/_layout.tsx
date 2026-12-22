@@ -1,0 +1,88 @@
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { StyleSheet, View } from "react-native";
+import { colors } from "@/styles/tokens";
+import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.ivory },
+});
+
+export default function RootLayout() {
+  return (
+    <ClerkAuthProvider>
+      <View style={styles.container}>
+        <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.ivory },
+          headerTintColor: colors.primary,
+          headerTitleStyle: { fontWeight: "600" },
+          contentStyle: { backgroundColor: colors.ivory },
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="listing/[id]"
+          options={{ title: "Listing", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="category/[slug]"
+          options={{ headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="search-filters"
+          options={{ title: "Filters", presentation: "modal" }}
+        />
+        <Stack.Screen
+          name="create/[[...step]]"
+          options={{ title: "Create Listing", headerShown: false }}
+        />
+        <Stack.Screen
+          name="create/publish"
+          options={{ title: "Publish", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/edit"
+          options={{ title: "Edit Profile", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/listings"
+          options={{ title: "My Listings", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/listings/[id]/edit"
+          options={{ title: "Edit Listing", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/credits"
+          options={{ title: "Credits", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/credits/purchase"
+          options={{ title: "Buy Credits", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/payments"
+          options={{ title: "Payment History", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/saved"
+          options={{ title: "Saved Listings", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/settings"
+          options={{ title: "Settings", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="profile/settings/delete"
+          options={{ title: "Delete Account", presentation: "modal" }}
+        />
+      </Stack>
+      </View>
+    </ClerkAuthProvider>
+  );
+}

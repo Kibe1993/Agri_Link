@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { auth } from "@clerk/nextjs/server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 /**
  * Authenticated SSR Supabase client using Clerk Third-Party Auth.
@@ -34,7 +34,32 @@ export async function getSupabaseAuthenticated(): Promise<SupabaseClient<Databas
 
   const clerkSession = await auth();
   if (!clerkSession?.userId) {
-    throw new Error("User not authenticated — no Clerk session");
+    // Bearer-token fallback for mobile clients (additive — cookie path unchanged)
+    const headerStore = await headers();
+    const authHeader = headerStore.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      const bearerToken = authHeader.slice(7);
+      return createServerClient<Database>(url, anonKey, {
+        global: {
+          headers: { Authorization: `Bearer ${bearerToken}` },
+        },
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll(cookiesToSet) {
+            try {
+              cookiesToSet.forEach(({ name, value, options }) => {
+                cookieStore.set(name, value, options);
+              });
+            } catch {
+              // Called from a Server Component — safe to ignore in Route Handlers.
+            }
+          },
+        },
+      });
+    }
+    throw new Error("User not authenticated — no Clerk session or Bearer token");
   }
 
   const templateName = process.env.CLERK_JWT_TEMPLATE_NAME ?? "supabase";

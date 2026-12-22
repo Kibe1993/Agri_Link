@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Reply } from "lucide-react";
 import type { CommentDto, OfferingTargetRef } from "@/types/interaction.types";
 import { CommentAuthor } from "./comment-author";
 import { CommentBody } from "./comment-body";
 import { ReactionRow } from "./reaction-row";
 import { CommentActions } from "./comment-actions";
+import { CommentComposer } from "./comment-composer";
 import { ReportCommentButton } from "./report-comment-button";
 import { ReplyThread } from "./reply-thread";
 import styles from "./comment-item.module.css";
@@ -19,6 +20,7 @@ type CommentItemProps = {
 
 export function CommentItem({ comment, targetRef, isOwnComment }: CommentItemProps) {
   const [showReplies, setShowReplies] = useState(false);
+  const [showReplyComposer, setShowReplyComposer] = useState(false);
 
   const formattedTime = formatRelativeTime(comment.createdAt);
 
@@ -35,6 +37,18 @@ export function CommentItem({ comment, targetRef, isOwnComment }: CommentItemPro
           initialDislikeCount={comment.dislikeCount}
           initialOwnReaction={comment.ownReaction}
         />
+        {!comment.deletedAt && (
+          <button
+            type="button"
+            className={styles.replyButton}
+            onClick={() => setShowReplyComposer((v) => !v)}
+            aria-expanded={showReplyComposer}
+            aria-label="Reply to comment"
+          >
+            <Reply size={12} />
+            Reply
+          </button>
+        )}
         {!comment.deletedAt && (
           <CommentActions comment={comment} targetRef={targetRef} />
         )}
@@ -53,6 +67,16 @@ export function CommentItem({ comment, targetRef, isOwnComment }: CommentItemPro
           </button>
         )}
       </div>
+
+      {showReplyComposer && !comment.deletedAt && (
+        <CommentComposer
+          targetRef={targetRef}
+          parentCommentId={comment.id}
+          depth={comment.depth + 1}
+          placeholder="Write a reply..."
+          onCancel={() => setShowReplyComposer(false)}
+        />
+      )}
 
       {showReplies && (
         <ReplyThread

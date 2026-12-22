@@ -1,0 +1,93 @@
+.overlay {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  color: var(--color-text);
+}
+
+.overlay:hover {
+  background-color: var(--color-surface);
+  transform: scale(1.1);
+}
+
+.overlay:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.overlay:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.inline:hover {
+  border-color: var(--color-leaf);
+  background-color: var(--color-sage);
+}
+
+.inline:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.inline:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.outline {
+  color: var(--color-text-secondary);
+}
+
+.filled {
+  color: var(--color-error);
+}
+
+.spinner {
+  color: var(--color-text-secondary);
+  animation: spin 0.8s linear infinite;
+}
+
+.error {
+  border-color: var(--color-error);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay:hover {
+    transform: none;
+  }
+  .spinner {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@ import { Star, MapPin } from "lucide-react";
 import type { ListingSummary } from "@/types/search.types";
 import type { VerificationStatus } from "@/types/auth.types";
 import { CardShell } from "@/components/cards/card-shell";
+import { FavoriteButton } from "@/components/favorite-button";
 import { VerificationIndicator } from "@/components/ui/verification-indicator";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getCategoryImage } from "@/lib/category-images";
@@ -12,9 +13,10 @@ type ProductsCardProps = {
     card_type?: "products";
     verification_status?: VerificationStatus;
   };
+  initialIsFavorited?: boolean;
 };
 
-export function ProductsCard({ listing }: ProductsCardProps) {
+export function ProductsCard({ listing, initialIsFavorited }: ProductsCardProps) {
   const featuredBadge = listing.is_featured ? (
     <span className={styles.featuredBadge}>
       <Star className={styles.starIcon} aria-hidden="true" />
@@ -32,6 +34,7 @@ export function ProductsCard({ listing }: ProductsCardProps) {
       }
       fallbackImageSrc={getCategoryImage(listing.category_slug) ?? undefined}
       badge={featuredBadge}
+      action={<FavoriteButton listingId={listing.id} variant="overlay" size="sm" initialIsFavorited={initialIsFavorited} />}
     >
       <div className={styles.metaRow}>
         <span className={styles.category}>{listing.category_name}</span>

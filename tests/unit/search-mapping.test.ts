@@ -210,3 +210,97 @@ describe("searchListings — error handling", () => {
     expect(result.pagination.total).toBe(0);
   });
 });
+describe("searchListings — attribute and radius mapping", () => {
+  it("maps attributes filter to p_attributes as JSON", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({
+      attributes: { variety: "hybrid", grade: "A" },
+    });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_attributes).toEqual({ variety: "hybrid", grade: "A" });
+  });
+
+  it("maps radiusKm to p_radius_km", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({
+      radiusKm: 50,
+    });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_radius_km).toBe(50);
+  });
+
+  it("maps originLat/originLng to p_origin as POINT WKT", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({
+      originLat: -1.2864,
+      originLng: 36.8172,
+      radiusKm: 25,
+    });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_origin).toBe("POINT(36.8172 -1.2864)");
+    expect(args[1].p_radius_km).toBe(25);
+  });
+
+  it("passes null p_origin when origin coords are missing", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({ radiusKm: 25 });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_origin).toBeNull();
+  });
+});
+
+describe("searchListings — subcategory and listingType mapping", () => {
+  it("maps subcategory to p_subcategory_id", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({ subcategory: "sub-uuid-2" });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_subcategory_id).toBe("sub-uuid-2");
+  });
+
+  it("maps listingType to p_listing_type when provided", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({ listingType: "produce" });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_listing_type).toBe("produce");
+  });
+
+  it("omits p_listing_type when listingType is undefined", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({});
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1].p_listing_type).toBeUndefined();
+  });
+
+  it("combines subcategory with category and attributes", async () => {
+    const rpcMock = mockRpc({ data: { results: [], total: 0 }, error: null });
+
+    await searchListings({
+      category: "cat-1",
+      subcategory: "sub-1",
+      attributes: { variety: "hybrid" },
+      q: "maize",
+    });
+
+    const args = rpcMock.mock.calls[0] as [string, RpcArgs];
+    expect(args[1]).toMatchObject({
+      p_query: "maize",
+      p_category_id: "cat-1",
+      p_subcategory_id: "sub-1",
+      p_attributes: { variety: "hybrid" },
+    });
+  });
+});

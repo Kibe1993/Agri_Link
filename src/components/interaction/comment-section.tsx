@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare } from "lucide-react";
 import type { CommentDto, OfferingTargetRef, Paginated } from "@/types/interaction.types";
 import { CommentComposer } from "./comment-composer";
 import { CommentList } from "./comment-list";
@@ -18,6 +19,7 @@ export function CommentSection({ targetRef }: CommentSectionProps) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [allComments, setAllComments] = useState<CommentDto[]>([]);
+  const [showComposer, setShowComposer] = useState(false);
 
   const queryKey = ["comments", targetRef.category, targetRef.offeringId, page];
 
@@ -47,7 +49,29 @@ export function CommentSection({ targetRef }: CommentSectionProps) {
 
   return (
     <div className={styles.commentSection}>
-      <CommentComposer targetRef={targetRef} depth={0} />
+      <div className={styles.commentSectionHeader}>
+        <h3 className={styles.commentSectionTitle}>
+          Comments{currentData.total > 0 ? ` (${currentData.total})` : ""}
+        </h3>
+        {!showComposer && (
+          <button
+            type="button"
+            className={styles.addCommentTrigger}
+            onClick={() => setShowComposer(true)}
+          >
+            <MessageSquare size={16} aria-hidden="true" />
+            <span>Write a comment</span>
+          </button>
+        )}
+      </div>
+
+      {showComposer && (
+        <CommentComposer
+          targetRef={targetRef}
+          depth={0}
+          onCancel={() => setShowComposer(false)}
+        />
+      )}
 
       {isLoading && comments.length === 0 && <CommentSkeleton />}
 
@@ -61,7 +85,9 @@ export function CommentSection({ targetRef }: CommentSectionProps) {
       )}
 
       {!isLoading && !isError && comments.length === 0 && (
-        <p className={styles.emptyState}>No comments yet. Start the discussion.</p>
+        <p className={styles.emptyState}>
+          {showComposer ? "Be the first to comment." : "No comments yet. Start the discussion."}
+        </p>
       )}
 
       {comments.length > 0 && (

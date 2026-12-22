@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ShieldCheck, MapPin, Calendar, Package, Mail, Phone } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { getSupplierStorefront } from "@/services/supplier.service";
+import { getSession } from "@/services/auth.service";
+import { getFavoritedListingIds } from "@/services/favorite.service";
 import { ListingCard } from "@/components/listing-card";
 
 import styles from "./page.module.css";
@@ -17,6 +19,9 @@ export default async function SupplierStorefrontPage({ params }: { params: Promi
   const isLoggedIn = Boolean(session?.userId);
   const phoneNumber = isLoggedIn ? storefront.business_phone : null;
   const email = isLoggedIn ? storefront.business_email : null;
+
+  const favSession = await getSession().catch(() => null);
+  const favoritedIds = favSession ? await getFavoritedListingIds(favSession).catch(() => new Set<string>()) : new Set<string>();
 
   const memberSince = new Date(storefront.member_since).toLocaleDateString("en-KE", {
     year: "numeric",
@@ -124,7 +129,7 @@ export default async function SupplierStorefrontPage({ params }: { params: Promi
         ) : (
           <div className={styles.grid}>
             {storefront.products.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} initialIsFavorited={favoritedIds.has(listing.id)} />
             ))}
           </div>
         )}

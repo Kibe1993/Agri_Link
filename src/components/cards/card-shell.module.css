@@ -12,6 +12,20 @@
     box-shadow var(--transition-fast);
 }
 
+.wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.actionOverlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  pointer-events: auto;
+}
+
 .card:hover {
   border-color: var(--color-leaf);
   box-shadow: var(--shadow-md);

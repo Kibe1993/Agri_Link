@@ -4,7 +4,7 @@ import { createNotification } from "@/services/notification.service";
 import { logInfo, logError } from "@/lib/logger";
 import type { BuyerRequest } from "@/types/buyer-request.types";
 import { applyBehaviouralDecay } from "@/services/behavioural.service";
-import { drainMatchQueue } from "@/services/saved-search.service";
+
 
 const EXPIRY_WARNING_WINDOW_DAYS = 7;
 
@@ -168,17 +168,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    let drainedMatches = 0;
-    try {
-      logInfo("saved_search.queue.drain_started", {});
-      drainedMatches = await drainMatchQueue();
-      logInfo("saved_search.queue.drain_completed", { drained: drainedMatches });
-    } catch (err) {
-      logError("saved_search.queue.drain_failed", {
-        error: err instanceof Error ? err.message : "Unknown error",
-      });
-    }
-
     return NextResponse.json(
       {
         listingsExpired: listingResults.length,
@@ -188,7 +177,6 @@ export async function POST(request: NextRequest) {
         requestResults,
         warningResults,
         behaviouralDecayedEvents: decayedEvents,
-        savedSearchMatchesDrained: drainedMatches,
       },
       { status: 200 },
     );

@@ -14,8 +14,9 @@ type Props = {
         card_type: "products";
         verification_status?: VerificationStatus;
       });
+  initialIsFavorited?: boolean;
 };
 
-export function ListingCard({ listing }: Props) {
-  return <ListingCardDispatcher listing={listing} />;
+export function ListingCard({ listing, initialIsFavorited }: Props) {
+  return <ListingCardDispatcher listing={listing} initialIsFavorited={initialIsFavorited} />;
 }

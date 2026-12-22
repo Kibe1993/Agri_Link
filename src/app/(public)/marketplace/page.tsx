@@ -1,6 +1,8 @@
 import { searchListings } from "@/services/search.service";
 import { getCategoryTree } from "@/services/category.service";
 import { getCounties } from "@/services/profile.service";
+import { getSession } from "@/services/auth.service";
+import { getFavoritedListingIds } from "@/services/favorite.service";
 import { ListingCard } from "@/components/listing-card";
 import { FilterSidebar } from "@/components/filter-sidebar";
 import { PageHeader } from "@/components/ui/page-header";
@@ -66,6 +68,9 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
   const tree = categoryTree.status === "fulfilled" ? (categoryTree.value as CategoryTreeNode[]) : [];
   const countyList = counties.status === "fulfilled" ? (counties.value as County[]) : [];
 
+  const session = await getSession().catch(() => null);
+  const favoritedIds = session ? await getFavoritedListingIds(session).catch(() => new Set<string>()) : new Set<string>();
+
   const filteredTree = family
     ? tree
         .filter((cat) => cat.listing_type === family)
@@ -119,7 +124,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
               </div>
               <div className={styles.grid}>
                 {listings.results.map((listing: ListingSummary) => (
-                  <ListingCard key={listing.id} listing={listing} />
+                  <ListingCard key={listing.id} listing={listing} initialIsFavorited={favoritedIds.has(listing.id)} />
                 ))}
               </div>
               {listings.pagination.totalPages > 1 && (

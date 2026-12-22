@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Coins } from "lucide-react";
 import styles from "./credit-balance.module.css";
@@ -10,35 +10,24 @@ type CreditBalanceProps = {
 };
 
 export function CreditBalance({ username }: CreditBalanceProps) {
-  const [balance, setBalance] = useState<number | null>(null);
-
-  const fetchBalance = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/profile/${username}/credits`, {
+  const { data: balance } = useQuery<number>({
+    queryKey: ["credit-balance", username],
+    queryFn: async () => {
+      const res = await fetch(`/api/profile/${username}/credits/balance`, {
         cache: "no-store",
       });
-      if (!res.ok) return;
-      const body = (await res.json()) as {
-        credits?: { totalRemaining?: number };
-      };
-      setBalance(body.credits?.totalRemaining ?? 0);
-    } catch {
-      // network error — keep previous balance or hide
-    }
-  }, [username]);
+      if (!res.ok) throw new Error(`Failed to fetch credit balance: ${res.status}`);
+      const body = (await res.json()) as { totalRemaining?: number };
+      return body.totalRemaining ?? 0;
+    },
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  });
 
-  useEffect(() => {
-    fetchBalance();
-    const onFocus = () => fetchBalance();
-    window.addEventListener("focus", onFocus);
-    const interval = setInterval(fetchBalance, 30_000);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      clearInterval(interval);
-    };
-  }, [fetchBalance]);
-
-  if (balance === null) return null;
+  if (balance === undefined || balance === null) return null;
 
   return (
     <Link
