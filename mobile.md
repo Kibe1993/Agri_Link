@@ -93,11 +93,6 @@
 ## What Is Remaining
 
 
-### Phase 7 — Listing Detail Screens (All Four Categories)
-- 7.1 Listing Detail shell
-- 7.2–7.4 Category-specific detail sections (Produce, Products, Services, Institutions)
-- 7.5 Phase 7 exit gate
-
 ### Phase 8 — Profile and Account Management
 - 8.1–8.6 Profile screen, edit, listings management, settings, account deletion, exit gate
 
@@ -123,19 +118,17 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 7.1 — Listing Detail shell** (`mobile/src/app/listing/[id].tsx`).
+**Start at Phase 8.1 — Profile management centre** (`mobile/src/app/(tabs)/profile.tsx`).
 
-Phase 6 is fully complete. The next step is to build the listing detail screen that:
-1. Fetches a listing via `useListing(id)`
-2. Renders title, description, media gallery, location, price, seller info, contact actions, status
-3. Owner sees all statuses; non-owners see only publicly appropriate states; draft is unreachable for non-owners
-4. Category-specific sections (Produce, Products, Services, Institutions) in 7.2–7.4
+Phase 7 is fully complete. The next step is to build the profile management surface with:
+1. Profile header (avatar, name, role, verification state)
+2. Navigation to My Listings, Credits, Payment History, Saved Listings, Notifications, Settings, Logout
+3. No separate seller dashboard
 
 **Before starting, run:**
 ```bash
 cd mobile && npx tsc --noEmit
 ```
-to confirm the codebase is in a clean state. It should pass with zero errors.
 
 ---
 

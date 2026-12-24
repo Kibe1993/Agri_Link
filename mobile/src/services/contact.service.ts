@@ -5,23 +5,10 @@ import type { ContactPreferences } from "@/types/listing.types";
 
 export async function contactSeller(
   listingId: string,
-  message: string,
-  preferredChannel: "telephone" | "whatsapp" = "telephone",
-): Promise<ApiResult<{ sent: boolean; channel: string }>> {
-  if (!message || message.trim().length === 0) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: "Message is required",
-        statusCode: 422,
-      },
-    };
-  }
-  return apiPost<{ sent: boolean; channel: string }>(endpoints.listingContact(listingId), {
-    message,
-    preferred_channel: preferredChannel,
+  contactMethod: "telephone" | "whatsapp",
+): Promise<ApiResult<{ success: boolean }>> {
+  return apiPost<{ success: boolean }>(endpoints.listingContact(listingId), {
+    contact_method: contactMethod,
   });
 }
 

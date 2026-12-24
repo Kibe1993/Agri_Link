@@ -1,20 +1,18 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { contactSeller } from "@/services/contact.service";
 
 export function useContactSeller() {
   return useMutation({
     mutationFn: async ({
       listingId,
-      message,
-      preferredChannel,
+      contactMethod,
     }: {
       listingId: string;
-      message: string;
-      preferredChannel?: "telephone" | "whatsapp";
+      contactMethod: "telephone" | "whatsapp";
     }) => {
-      const result = await contactSeller(listingId, message, preferredChannel ?? "telephone");
+      const result = await contactSeller(listingId, contactMethod);
       if (!result.ok || !result.data) {
-        throw new Error(result.error?.message ?? "Failed to send message");
+        throw new Error(result.error?.message ?? "Failed to record contact");
       }
       return result.data;
     },
