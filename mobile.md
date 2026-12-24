@@ -180,6 +180,15 @@
   - Updated `mobile/src/app/profile/credits/index.tsx` to show full `CreditSummary` with transaction history
   - Balance is read-only (no mutation UI); credits array shows purchase amount, remaining, and date
 - 10.4–10.6 Credit purchase, payment history, exit gate
+- **10.4** Credit Purchase flow — COMPLETE
+  - `mobile/src/app/profile/credits/purchase.tsx` — bundle selection, payment initiation, status polling
+  - `mobile/src/components/profile/payment-status-poller.tsx` — reusable payment status display
+  - Initiates payment via `useInitiatePayment` with `credit_bundle_id` and idempotency key
+  - Polls `usePaymentStatus` for authoritative terminal state
+  - Credits only shown granted when backend reports `fulfilment_status === "fulfilled"`
+  - Payment failure/cancellation shows reason with retry; no credits granted on failure
+  - Derived state from query data (no setState in useEffect)
+- 10.5–10.6 Payment history, exit gate
 
 ### Phase 11 — Social Interactions and Notifications
 - 11.1–11.6 Comments, reactions, reports, notifications UI, exit gate
