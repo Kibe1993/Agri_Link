@@ -163,7 +163,12 @@
   - Lint ✅ (0 new errors; only pre-existing warnings)
 
 ### Phase 10 — Media, Credits, Payments
-- 10.1–10.6 Media upload UI, credit purchase, payment initiation, payment status polling, exit gate
+- **10.1** Media upload service — COMPLETE
+  - `mobile/src/lib/device/media-picker.ts` — Expo Image Picker + Camera wrapper returning `PickedMedia[]` with file metadata
+  - `mobile/src/components/feedback/upload-progress.tsx` — per-item progress, error, retry/remove actions
+  - `mobile/src/services/media.service.ts` — added `uploadMedia()` orchestrating: get signed URL → upload to Cloudinary via XHR with progress → confirm upload
+  - No signing secrets in the bundle; backend records ownership
+- 10.2–10.6 Media wizard integration, credits, payments, exit gate
 
 ### Phase 11 — Social Interactions and Notifications
 - 11.1–11.6 Comments, reactions, reports, notifications UI, exit gate
