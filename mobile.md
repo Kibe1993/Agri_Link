@@ -189,6 +189,14 @@
   - Payment failure/cancellation shows reason with retry; no credits granted on failure
   - Derived state from query data (no setState in useEffect)
 - 10.5–10.6 Payment history, exit gate
+- **10.5** Payment History screen — COMPLETE (`mobile/src/app/profile/payments.tsx`)
+  - Shows payment status (`initiated`/`pending`/`successful`/`failed`/`cancelled`/`reversed`)
+  - Shows fulfilment state (`pending`/`fulfilled`/`failed`) per backend
+  - Refresh button for in-flight payments; "still processing" message for pending
+  - Never assumes success; failure reason displayed when available
+- **10.6** Phase 10 exit gate — COMPLETE
+  - `npx tsc --noEmit` ✅ (0 errors)
+  - Lint ✅ (0 new errors)
 
 ### Phase 11 — Social Interactions and Notifications
 - 11.1–11.6 Comments, reactions, reports, notifications UI, exit gate
