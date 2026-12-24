@@ -2,15 +2,16 @@ import { StyleSheet, View, Text, Pressable, ScrollView } from "react-native";
 import { Link } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
-import { CreditCard, Plus, TrendingUp, TrendingDown } from "lucide-react-native";
-import { useProfile, useCreditBalance } from "@/lib/query/hooks/use-profile";
+import { Plus } from "lucide-react-native";
+import { useCredits, useCreditBalance } from "@/lib/query/hooks/use-profile";
+import { CreditSummaryCard } from "@/components/profile/credit-summary";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 
 export default function CreditsScreen() {
   const { user } = useUser();
   const username = user?.username ?? null;
-  const { data: profile } = useProfile(username);
-  const { data: creditSummary, isLoading, isError, error } = useCreditBalance(username);
+  const { data: creditSummary, isLoading, isError, error } = useCredits(username);
+  const { data: balanceData } = useCreditBalance(username);
 
   if (isLoading) {
     return <View style={styles.container}><LoadingState label="Loading credits..." /></View>;
@@ -23,12 +24,11 @@ export default function CreditsScreen() {
     );
   }
 
-  const balance = creditSummary?.balance ?? 0;
+  const balance = balanceData?.balance ?? creditSummary?.totalRemaining ?? 0;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.balanceCard}>
-        <CreditCard size={24} color={colors.surface} />
         <Text style={styles.balanceLabel}>Available credits</Text>
         <Text style={styles.balanceValue}>{balance}</Text>
         <Link href="/profile/credits/purchase" asChild>
@@ -38,6 +38,8 @@ export default function CreditsScreen() {
           </Pressable>
         </Link>
       </View>
+
+      {creditSummary ? <CreditSummaryCard summary={creditSummary} /> : null}
 
       <View style={styles.infoCard}>
         <Text style={styles.infoTitle}>How credits work</Text>

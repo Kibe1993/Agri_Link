@@ -175,6 +175,11 @@
   - Blocks submission while uploads in-flight or failed (via `onUploadStateChange` callback)
   - When `listingId` is null (pre-draft), stores URIs locally; uploads after draft creation
 - 10.3–10.6 Credits, payments, exit gate
+- **10.3** Credits screen — COMPLETE
+  - `mobile/src/components/profile/credit-summary.tsx` — balance, purchased/consumed stats, credit history
+  - Updated `mobile/src/app/profile/credits/index.tsx` to show full `CreditSummary` with transaction history
+  - Balance is read-only (no mutation UI); credits array shows purchase amount, remaining, and date
+- 10.4–10.6 Credit purchase, payment history, exit gate
 
 ### Phase 11 — Social Interactions and Notifications
 - 11.1–11.6 Comments, reactions, reports, notifications UI, exit gate
