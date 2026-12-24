@@ -1,7 +1,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete, ok, fail, normaliseError, getIdempotencyKey } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
-import type { Listing, ListingWithRelations } from "@/types/listing.types";
+import type { Listing, ListingWithRelations, PublishInput, PublishResult } from "@/types/listing.types";
 import type { SearchResult, ListingSummary, ListingDetail } from "@/types/search.types";
 import { createDraftSchema, updateListingSchema } from "@/schemas/listing.schema";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
@@ -44,11 +44,11 @@ export async function getListingWithRelations(id: string): Promise<ApiResult<Lis
   return apiGet<ListingWithRelations>(endpoints.listing(id));
 }
 
-export async function publishListing(id: string): Promise<ApiResult<{ published: boolean; listing: Listing }>> {
+export async function publishListing(id: string, input?: PublishInput): Promise<ApiResult<PublishResult>> {
   const idempotencyKey = getIdempotencyKey();
-  return apiPost<{ published: boolean; listing: Listing }>(
+  return apiPost<PublishResult>(
     endpoints.listingPublish(id),
-    { idempotencyKey },
+    { ...input, idempotencyKey },
   );
 }
 

@@ -143,6 +143,16 @@
   - RHF + Zod with `wizardFormSchema` (`mobile/src/schemas/create-listing.schema.ts`)
   - Save Draft via `useCreateDraft` — never sends `status: 'active'`; navigates to publish screen on success
 - 9.5–9.7 Publish/pay, moderation outcomes, exit gate
+- **9.5** Publish/Pay screen — COMPLETE (`mobile/src/app/create/publish.tsx`)
+  - `PublishSummary` component (`mobile/src/components/create/publish-summary.tsx`)
+  - Calls `usePublishListing` with `{ useCredit, useSubscription }` options
+  - If response is `{ status: "active" }` → navigates to listing detail
+  - If response is `{ status: "pending", paymentId, fee, customerMessage }` → polls `usePaymentStatus(paymentId)` every 3s until terminal
+  - Payment confirmed server-side (`fulfilment_status === "fulfilled"`) → navigates to detail
+  - Payment failed/cancelled → retry option, listing stays in pre-payment state
+  - Never marks payment successful client-side; never treats button press as publication
+  - Fixed `publishListing` service/hook to match actual backend contract (`PublishResult` type)
+- 9.6–9.7 Moderation outcomes, exit gate
 
 ### Phase 10 — Media, Credits, Payments
 - 10.1–10.6 Media upload UI, credit purchase, payment initiation, payment status polling, exit gate
@@ -163,9 +173,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 9.5 — Publish/Pay screen** (`mobile/src/app/create/publish.tsx`).
+**Start at Phase 9.6 — Moderation outcomes** (`rejected` / `corrections_requested` handling).
 
-Phases 9.1–9.4 are complete (onboarding gates, profile-completion, first-listing context, create wizard). The next step is the Publish/Pay screen with M-Pesa STK Push and payment status polling.
+Phases 9.1–9.5 are complete (onboarding gates, profile-completion, first-listing context, create wizard, publish/pay screen). The next step is surfacing moderation outcomes from the backend.
 
 **Before starting, run:**
 ```bash

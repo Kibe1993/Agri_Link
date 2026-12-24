@@ -103,3 +103,16 @@ export type ContactPreferences = {
   telephone: boolean;
   whatsapp: boolean;
 };
+export type PublishInput = {
+  useCredit?: boolean;
+  useSubscription?: boolean;
+};
+
+export type PublishResult =
+  | { status: "active"; message: string }
+  | {
+      status: "pending";
+      paymentId: string;
+      fee: number;
+      customerMessage: string;
+    };

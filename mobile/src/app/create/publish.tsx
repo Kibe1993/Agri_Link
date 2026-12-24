@@ -1,4 +1,209 @@
-import { Placeholder } from "@/components/primitives/placeholder";
+import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { Button } from "@/components/primitives/button";
+import { PublishSummary } from "@/components/create/publish-summary";
+import { useListing, usePublishListing } from "@/lib/query/hooks/use-listing";
+import { usePaymentStatus } from "@/lib/query/hooks/use-payment";
+import type { PublishResult } from "@/types/listing.types";
+
+type PublishState = "idle" | "publishing" | "pending" | "active" | "failed";
+
 export default function PublishScreen() {
-  return <Placeholder title="Publish Listing" subtitle="Review and publish" />;
+  const params = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const listingId = params.id ?? null;
+
+  const { data: listing } = useListing(listingId ?? "");
+  const publishMutation = usePublishListing();
+
+  const [publishResult, setPublishResult] = useState<PublishResult | null>(null);
+  const [useCredit, setUseCredit] = useState(false);
+  const [useSubscription, setUseSubscription] = useState(false);
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+  const handledRef = useRef(false);
+
+  const paymentStatus = usePaymentStatus(paymentId);
+
+  const publishState: PublishState = (() => {
+    if (publishMutation.isPending) return "publishing";
+    if (!publishResult) return "idle";
+    if (publishResult.status === "active") return "active";
+    const payment = paymentStatus.data;
+    if (!payment) return "pending";
+    if (payment.status === "successful" && payment.fulfilment_status === "fulfilled") return "active";
+    if (payment.status === "failed" || payment.status === "cancelled" || payment.status === "reversed") return "failed";
+    return "pending";
+  })();
+
+  useEffect(() => {
+    if (handledRef.current) return;
+    if (publishState === "active" && listingId) {
+      handledRef.current = true;
+      const message = publishResult?.status === "active" ? publishResult.message : "Your listing is now live.";
+      Alert.alert("Published", message, [
+        { text: "View listing", onPress: () => router.replace(`/listing/${listingId}`) },
+      ]);
+    } else if (publishState === "failed") {
+      handledRef.current = true;
+      const payment = paymentStatus.data;
+      const reason = payment?.failure_reason ?? payment?.status ?? "Payment failed";
+      Alert.alert("Payment failed", reason);
+    }
+  }, [publishState, listingId, router, publishResult, paymentStatus.data]);
+
+  const handlePublish = useCallback(() => {
+    if (!listingId) {
+      Alert.alert("Error", "No listing to publish");
+      return;
+    }
+    handledRef.current = false;
+    publishMutation.mutate(
+      { id: listingId, input: { useCredit, useSubscription } },
+      {
+        onSuccess: (result) => {
+          setPublishResult(result);
+          if (result.status === "pending") {
+            setPaymentId(result.paymentId);
+          }
+        },
+        onError: (err: Error) => {
+          Alert.alert("Publish failed", err.message);
+        },
+      },
+    );
+  }, [listingId, publishMutation, useCredit, useSubscription]);
+
+  const handleRetry = useCallback(() => {
+    setPublishResult(null);
+    setPaymentId(null);
+    handledRef.current = false;
+  }, []);
+
+  if (!listingId) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>No listing ID provided.</Text>
+      </View>
+    );
+  }
+
+  const fee = publishResult?.status === "pending" ? publishResult.fee : null;
+  const customerMessage = publishResult?.status === "pending" ? publishResult.customerMessage : null;
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>Publish Listing</Text>
+      <Text style={styles.subtitle}>Review and publish your listing</Text>
+
+      {listing ? (
+        <PublishSummary
+          title={listing.title}
+          price={listing.price}
+          priceUnit={listing.price_unit}
+          categoryName={listing.category?.name ?? null}
+          fee={fee}
+          status={publishState}
+          customerMessage={customerMessage}
+        />
+      ) : (
+        <Text style={styles.loadingText}>Loading listing...</Text>
+      )}
+
+      {publishState === "idle" || publishState === "failed" ? (
+        <View style={styles.optionsSection}>
+          <Text style={styles.sectionLabel}>Payment options</Text>
+          <Pressable
+            style={[styles.optionRow, useCredit && styles.optionRowActive]}
+            onPress={() => {
+              setUseCredit(!useCredit);
+              if (!useCredit) setUseSubscription(false);
+            }}
+          >
+            <View style={[styles.checkbox, useCredit && styles.checkboxActive]} />
+            <View style={styles.optionInfo}>
+              <Text style={styles.optionLabel}>Use a credit</Text>
+              <Text style={styles.optionDescription}>If you have available credits</Text>
+            </View>
+          </Pressable>
+          <Pressable
+            style={[styles.optionRow, useSubscription && styles.optionRowActive]}
+            onPress={() => {
+              setUseSubscription(!useSubscription);
+              if (!useSubscription) setUseCredit(false);
+            }}
+          >
+            <View style={[styles.checkbox, useSubscription && styles.checkboxActive]} />
+            <View style={styles.optionInfo}>
+              <Text style={styles.optionLabel}>Use subscription</Text>
+              <Text style={styles.optionDescription}>If you have an active subscription</Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={styles.actionRow}>
+        {publishState === "failed" ? (
+          <Button label="Retry" onPress={handleRetry} variant="outline" fullWidth />
+        ) : null}
+        {publishState === "idle" ? (
+          <Button
+            label="Publish"
+            onPress={handlePublish}
+            disabled={publishMutation.isPending}
+            fullWidth
+          />
+        ) : null}
+        {publishState === "publishing" ? (
+          <Button label="Publishing..." onPress={() => undefined} disabled fullWidth />
+        ) : null}
+        {publishState === "pending" ? (
+          <Button label="Waiting for payment..." onPress={() => undefined} disabled fullWidth />
+        ) : null}
+        {publishState === "active" ? (
+          <Button
+            label="View listing"
+            onPress={() => router.replace(`/listing/${listingId}`)}
+            fullWidth
+          />
+        ) : null}
+      </View>
+    </ScrollView>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.ivory },
+  content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
+  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
+  subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
+  loadingText: { fontSize: typography.body, color: colors.textSecondary, textAlign: "center", padding: spacing[4] },
+  errorText: { fontSize: typography.body, color: colors.error, textAlign: "center", padding: spacing[4] },
+  optionsSection: { gap: spacing[2] },
+  sectionLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
+  optionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    padding: spacing[3],
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    minHeight: layout.touchTargetMin,
+  },
+  optionRowActive: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.border,
+  },
+  checkboxActive: { borderColor: colors.primary, backgroundColor: colors.primary },
+  optionInfo: { flex: 1, gap: 2 },
+  optionLabel: { fontSize: typography.body, fontWeight: "600", color: colors.text },
+  optionDescription: { fontSize: typography.metadata, color: colors.textSecondary },
+  actionRow: { marginTop: spacing[4] },
+});

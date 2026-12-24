@@ -8,6 +8,7 @@ import {
   publishListing,
 } from "@/services/listing.service";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
+import type { PublishInput, PublishResult } from "@/types/listing.types";
 
 export function useListing(id: string) {
   return useQuery({
@@ -75,16 +76,17 @@ export function useDeleteListing() {
 export function usePublishListing() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const result = await publishListing(id);
+    mutationFn: async ({ id, input }: { id: string; input?: PublishInput }) => {
+      const result = await publishListing(id, input);
       if (!result.ok || !result.data) {
         throw new Error(result.error?.message ?? "Failed to publish listing");
       }
       return result.data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.listing(data.listing.id) });
-      queryClient.invalidateQueries({ queryKey: ["listings"] });
+      if (data.status === "active") {
+        queryClient.invalidateQueries({ queryKey: ["listings"] });
+      }
     },
   });
 }
