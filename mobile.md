@@ -198,8 +198,28 @@
   - `npx tsc --noEmit` ✅ (0 errors)
   - Lint ✅ (0 new errors)
 
-### Phase 11 — Social Interactions and Notifications
-- 11.1–11.6 Comments, reactions, reports, notifications UI, exit gate
+### Phase 11 — Social Interactions and Notifications (COMPLETE)
+- **11.1** Comment thread + nested replies — COMPLETE
+  - `mobile/src/components/listing/comment-input.tsx` — comment input with submit
+  - `mobile/src/components/composite/comment-thread.tsx` — flat list with reply support up to `MAX_THREAD_DEPTH` (3); removed comments hidden, hidden comments show moderation notice
+- **11.2** Reaction bar (like/dislike) — COMPLETE
+  - `mobile/src/components/listing/reaction-bar.tsx` — optimistic toggling with server-authoritative state on success
+  - Integrated into listing detail for active listings
+- **11.3** Report flows — COMPLETE
+  - `mobile/src/components/listing/report-modal.tsx` — report listing modal with reason selection
+  - `mobile/src/components/composite/report-comment-modal.tsx` — report comment modal
+  - Wired into `DetailActions` via modal state (replaces route navigation)
+- **11.4** Notifications screen + push registration — COMPLETE
+  - `mobile/src/app/(tabs)/notifications.tsx` — full notifications screen with mark-read, mark-all-read, pull-to-refresh, deep-link navigation
+  - `mobile/src/lib/device/push-registrar.ts` — Expo push token registration via `notificationsRegister`/`notificationsUnregister` endpoints
+  - `mobile/src/lib/device/deep-linking.ts` — deep link parser with QueryParams normalization
+  - Added `notificationsRegister`, `notificationsUnregister`, `notificationsUnreadCount` to endpoints
+- **11.5** Moderation outcomes on social content — COMPLETE
+  - Removed comments not displayed; hidden comments show moderation notice in `CommentThread`
+  - Rejected/corrections listings show `ModerationOutcome` in listing detail
+- **11.6** Phase 11 exit gate — COMPLETE
+  - `npx tsc --noEmit` ✅ (0 errors)
+  - Lint ✅ (0 new errors; only pre-existing warnings in listing/[id].tsx)
 
 ### Phase 12 — Automated Testing
 - 12.1–12.6 Jest unit tests, Maestro E2E flows, coverage targets, exit gate
@@ -214,9 +234,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 10.1 — Media upload service** (signed Cloudinary workflow).
+**Start at Phase 12.1 — Jest unit test suites.**
 
-Phase 9 is fully complete (onboarding gates, profile-completion, first-listing context, create wizard, publish/pay, moderation outcomes). The next step is the media upload service with signed Cloudinary workflow and expo-image-picker integration.
+Phase 11 is fully complete (comments, reactions, reports, notifications, push registration, deep linking). The next step is automated testing: Jest unit tests for services/schemas/hooks/components, then Maestro E2E flows.
 
 **Before starting, run:**
 ```bash

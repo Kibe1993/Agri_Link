@@ -27,6 +27,9 @@ export const endpoints = {
   favorite: (listingId: string) => `/favorites/${listingId}`,
   notifications: "/notifications",
   notification: (id: string) => `/notifications/${id}`,
+  notificationsRegister: "/notifications/register",
+  notificationsUnregister: "/notifications/unregister",
+  notificationsUnreadCount: "/notifications/unread-count",
   comments: (category: string, offeringId: string) =>
     `/offerings/${category}/${offeringId}/comments`,
   comment: (commentId: string) => `/comments/${commentId}`,

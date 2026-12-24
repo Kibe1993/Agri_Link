@@ -1,10 +1,11 @@
 import { StyleSheet, View, Text, Pressable, Alert, Share } from "react-native";
-import { useCallback } from "react";
+import { useState, useCallback } from "react";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Heart, Share2, Flag, LogIn } from "lucide-react-native";
 import { Link, useRouter } from "expo-router";
 import { useToggleFavorite, useFavorites } from "@/lib/query/hooks/use-interactions";
 import { useSessionRestore } from "@/lib/clerk/use-session-restore";
+import { ReportModal } from "@/components/listing/report-modal";
 
 interface DetailActionsProps {
   listingId: string;
@@ -18,6 +19,7 @@ export function DetailActions({ listingId, listingTitle, publicUrl }: DetailActi
   const isSignedIn = session.state === "authenticated";
   const toggleFavorite = useToggleFavorite();
   const favoritesQuery = useFavorites();
+  const [reportVisible, setReportVisible] = useState(false);
 
   const isFavorited = useCallback(
     () => {
@@ -56,8 +58,8 @@ export function DetailActions({ listingId, listingTitle, publicUrl }: DetailActi
       router.push("/(auth)/sign-in");
       return;
     }
-    router.push(`/listing/${listingId}/report`);
-  }, [isSignedIn, router, listingId]);
+    setReportVisible(true);
+  }, [isSignedIn, router]);
 
   return (
     <View style={styles.container}>
@@ -94,6 +96,12 @@ export function DetailActions({ listingId, listingTitle, publicUrl }: DetailActi
           </Pressable>
         </Link>
       )}
+
+      <ReportModal
+        listingId={listingId}
+        visible={reportVisible}
+        onClose={() => setReportVisible(false)}
+      />
     </View>
   );
 }

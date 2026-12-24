@@ -26,6 +26,8 @@ import { MediaGallery, type MediaItem } from "@/components/composite/media-galle
 import { ContactActions } from "@/components/listing/contact-actions";
 import { DetailActions } from "@/components/listing/detail-actions";
 import { ModerationOutcome } from "@/components/create/moderation-outcome";
+import { ReactionBar } from "@/components/listing/reaction-bar";
+import { CommentThread } from "@/components/composite/comment-thread";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import type { ListingDetail } from "@/types/search.types";
 
@@ -231,6 +233,25 @@ export default function ListingDetailScreen() {
               sellerPhone={listing.seller?.phone_number ?? null}
             />
           </View>
+
+          {listing.status === "active" ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Reactions</Text>
+              <ReactionBar
+                category="listings"
+                offeringId={listing.id}
+                likeCount={0}
+                dislikeCount={0}
+                ownReaction={null}
+              />
+            </View>
+          ) : null}
+
+          {listing.status === "active" ? (
+            <View style={styles.section}>
+              <CommentThread category="listings" offeringId={listing.id} />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 

@@ -1,4 +1,222 @@
-import { Placeholder } from "@/components/primitives/placeholder";
-export default function NotificationsScreen() {
-  return <Placeholder title="Notifications" subtitle="No notifications yet" />;
+import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
+import { useCallback, useEffect } from "react";
+import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { Bell, CheckCheck, Circle } from "lucide-react-native";
+import {
+  useNotifications,
+  useMarkNotificationRead,
+  useMarkAllNotificationsRead,
+  useUnreadNotificationCount,
+} from "@/lib/query/hooks/use-notifications";
+import { registerForPushNotifications } from "@/lib/device/push-registrar";
+import { useDeepLinkHandler } from "@/lib/device/deep-linking";
+import { LoadingState, EmptyState, ErrorState } from "@/components/primitives/states";
+import type { Notification, NotificationType } from "@/types/notification.types";
+
+const TYPE_ICON_COLOR: Partial<Record<NotificationType, string>> = {
+  moderation_approved: colors.success,
+  moderation_rejected: colors.error,
+  corrections_requested: colors.warning,
+  payment_confirmed: colors.success,
+  listing_expiry: colors.warning,
+  comment_received: colors.secondary,
+  reply_received: colors.secondary,
+};
+
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  const now = Date.now();
+  const diffMs = now - date.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHr / 24);
+
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return date.toLocaleDateString("en-KE", { month: "short", day: "numeric" });
 }
+
+export default function NotificationsScreen() {
+
+  const { data: notificationsData, isLoading, isError, error, refetch, isFetching } = useNotifications();
+  const { data: unreadCountData } = useUnreadNotificationCount();
+  const markReadMutation = useMarkNotificationRead();
+  const markAllReadMutation = useMarkAllNotificationsRead();
+  const { handleDeepLink } = useDeepLinkHandler();
+
+  useEffect(() => {
+    registerForPushNotifications().catch(() => {});
+  }, []);
+
+  const notifications = notificationsData?.items ?? [];
+  const unreadCount = unreadCountData?.count ?? 0;
+
+  const handleNotificationPress = useCallback(
+    (notification: Notification) => {
+      if (!notification.is_read) {
+        markReadMutation.mutate(notification.id);
+      }
+      if (notification.related_entity_id) {
+        const target = inferDeepLink(notification.notification_type, notification.related_entity_id);
+        if (target) {
+          handleDeepLink(target);
+        }
+      }
+    },
+    [markReadMutation, handleDeepLink],
+  );
+
+  const handleMarkAllRead = useCallback(() => {
+    markAllReadMutation.mutate();
+  }, [markAllReadMutation]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Notification }) => {
+      const accentColor = TYPE_ICON_COLOR[item.notification_type] ?? colors.secondary;
+      return (
+        <Pressable
+          style={[styles.item, !item.is_read && styles.itemUnread]}
+          onPress={() => handleNotificationPress(item)}
+        >
+          <View style={styles.itemHeader}>
+            <View style={[styles.iconBadge, { backgroundColor: accentColor }]}>
+              <Bell size={14} color={colors.surface} />
+            </View>
+            <Text style={styles.itemTitle} numberOfLines={1}>
+              {item.title}
+            </Text>
+            {!item.is_read ? (
+              <Circle size={8} color={colors.primary} fill={colors.primary} />
+            ) : null}
+          </View>
+          <Text style={styles.itemMessage} numberOfLines={2}>
+            {item.message}
+          </Text>
+          <Text style={styles.itemTimestamp}>{formatTimestamp(item.created_at)}</Text>
+        </Pressable>
+      );
+    },
+    [handleNotificationPress],
+  );
+
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+        </View>
+        <LoadingState label="Loading notifications..." />
+      </View>
+    );
+  }
+
+  if (isError) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+        </View>
+        <ErrorState
+          title="Failed to load"
+          message={error?.message}
+          onRetry={() => refetch()}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Notifications</Text>
+        {unreadCount > 0 ? (
+          <Pressable style={styles.markAllButton} onPress={handleMarkAllRead}>
+            <CheckCheck size={16} color={colors.primary} />
+            <Text style={styles.markAllText}>Mark all read</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {notifications.length === 0 ? (
+        <EmptyState title="No notifications" message="You're all caught up" />
+      ) : (
+        <FlatList
+          data={notifications}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isFetching}
+              onRefresh={() => { void refetch(); }}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+            />
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+function inferDeepLink(type: NotificationType, entityId: string): string | null {
+  switch (type) {
+    case "listing_submitted":
+    case "moderation_approved":
+    case "moderation_rejected":
+    case "corrections_requested":
+    case "listing_expiry":
+    case "renewal":
+      return `agrilink://listing/${entityId}`;
+    case "comment_received":
+    case "reply_received":
+    case "comment_moderation":
+      return `agrilink://listing/${entityId}`;
+    case "saved_search_match":
+      return `agrilink://create`;
+    default:
+      return null;
+  }
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.ivory },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: spacing[4],
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  markAllButton: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
+  markAllText: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "600" },
+  listContent: { padding: spacing[3], gap: spacing[2] },
+  item: {
+    padding: spacing[3],
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing[1],
+  },
+  itemUnread: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary10,
+  },
+  itemHeader: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  iconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  itemTitle: { flex: 1, fontSize: typography.body, fontWeight: "600", color: colors.text },
+  itemMessage: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.lineHeightRelaxed },
+  itemTimestamp: { fontSize: typography.metadata, color: colors.textSecondary },
+});
