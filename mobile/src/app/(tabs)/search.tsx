@@ -1,13 +1,20 @@
 import { StyleSheet, View, Text, Pressable, FlatList, TextInput } from "react-native";
 import { Link, useRouter } from "expo-router";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
 import { Search, SlidersHorizontal, X } from "lucide-react-native";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
-import type { SearchParamsInput } from "@/schemas/search.schema";
-import type { SortOption } from "@/types/search.types";
+import {
+  useSearchFilters,
+  filtersToSearchParams,
+  hasActiveFilters,
+  clearFilters,
+  applyFilters,
+  type SearchFilters,
+} from "@/lib/search/filter-store";
+import type { ListingSummary, SortOption } from "@/types/search.types";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "recent", label: "Recent" },
@@ -19,40 +26,57 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 export default function SearchScreen() {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortOption>("recent");
+  const appliedFilters = useSearchFilters();
+  const [query, setQuery] = useState(appliedFilters.q ?? "");
   const [page, setPage] = useState(1);
-  const [allResults, setAllResults] = useState<ReturnType<typeof Array.from>>([]);
+  const [allResults, setAllResults] = useState<ListingSummary[]>([]);
 
-  const searchParams: SearchParamsInput = {
-    q: query || undefined,
-    sort,
-    page,
-    pageSize: 20,
-  };
+  const searchParams = useMemo(
+    () => ({ ...filtersToSearchParams(appliedFilters), page, pageSize: 20 }),
+    [appliedFilters, page],
+  );
 
   const { data, isLoading, isError, error, refetch } = useSearch(searchParams);
 
   const handleSearch = useCallback((text: string) => {
     setQuery(text);
+    const next: SearchFilters = { ...appliedFilters, q: text || undefined };
+    applyFilters(next);
     setPage(1);
     setAllResults([]);
-  }, []);
+  }, [appliedFilters]);
 
   const handleSortChange = useCallback((newSort: SortOption) => {
-    setSort(newSort);
+    applyFilters({ ...appliedFilters, sort: newSort });
+    setPage(1);
+    setAllResults([]);
+  }, [appliedFilters]);
+
+  const handleClearFilters = useCallback(() => {
+    clearFilters();
+    setQuery("");
     setPage(1);
     setAllResults([]);
   }, []);
 
-  const handleLoadMore = useCallback(() => {
-    if (data?.pagination && page < data.pagination.totalPages) {
-      setPage((p) => p + 1);
-    }
-  }, [data, page]);
-
   const results = data?.results ?? [];
+
+  const handleLoadMore = useCallback(() => {
+    if (!data?.pagination || page >= data.pagination.totalPages) return;
+    setAllResults((prev) => {
+      const existingIds = new Set(prev.map((r) => r.id));
+      const merged = [...prev];
+      for (const r of results) {
+        if (!existingIds.has(r.id)) merged.push(r);
+      }
+      return merged;
+    });
+    setPage((p) => p + 1);
+  }, [data, page, results]);
+
   const displayResults = page === 1 ? results : [...allResults, ...results];
+  const activeFilters = hasActiveFilters(appliedFilters);
+  const currentSort = appliedFilters.sort ?? "recent";
 
   return (
     <View style={styles.container}>
@@ -68,14 +92,14 @@ export default function SearchScreen() {
             returnKeyType="search"
           />
           {query ? (
-            <Pressable onPress={() => handleSearch("")}>
+            <Pressable onPress={() => handleSearch("")} hitSlop={12}>
               <X size={18} color={colors.textSecondary} />
             </Pressable>
           ) : null}
         </View>
         <Link href="/search-filters" asChild>
           <Pressable style={styles.filterButton}>
-            <SlidersHorizontal size={18} color={colors.primary} />
+            <SlidersHorizontal size={18} color={activeFilters ? colors.copper : colors.primary} />
           </Pressable>
         </Link>
       </View>
@@ -85,13 +109,13 @@ export default function SearchScreen() {
         {SORT_OPTIONS.map((opt) => (
           <Pressable
             key={opt.value}
-            style={[styles.sortChip, sort === opt.value && styles.sortChipActive]}
+            style={[styles.sortChip, currentSort === opt.value && styles.sortChipActive]}
             onPress={() => handleSortChange(opt.value)}
           >
             <Text
               style={[
                 styles.sortChipText,
-                sort === opt.value && styles.sortChipTextActive,
+                currentSort === opt.value && styles.sortChipTextActive,
               ]}
             >
               {opt.label}
@@ -99,6 +123,15 @@ export default function SearchScreen() {
           </Pressable>
         ))}
       </View>
+
+      {activeFilters ? (
+        <View style={styles.activeFiltersRow}>
+          <Text style={styles.activeFiltersText}>Filters active</Text>
+          <Pressable onPress={handleClearFilters} hitSlop={8}>
+            <Text style={styles.clearFiltersLink}>Clear</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {isLoading && page === 1 ? (
         <LoadingState label="Searching..." />
@@ -117,7 +150,7 @@ export default function SearchScreen() {
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
           ListFooterComponent={
-            isLoading && page > 1 ? <LoadingState /> : null
+            isLoading && page > 1 ? <LoadingState /> : undefined
           }
         />
       ) : (
@@ -198,6 +231,24 @@ const styles = StyleSheet.create({
   },
   sortChipTextActive: {
     color: colors.surface,
+    fontWeight: "600",
+  },
+  activeFiltersRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[1],
+    backgroundColor: colors.secondaryLight,
+  },
+  activeFiltersText: {
+    fontSize: typography.metadata,
+    color: colors.secondary,
+    fontWeight: "600",
+  },
+  clearFiltersLink: {
+    fontSize: typography.metadata,
+    color: colors.copper,
     fontWeight: "600",
   },
   resultsList: {

@@ -65,35 +65,33 @@
 - **5.9** Error normalisation and user-message mapping (`mobile/src/lib/errors/error-mapping.ts`)
 - **5.10** Exit gate: `npx tsc --noEmit` passes with zero errors
 
-### Phase 6 — Home, Search, Listing Discovery (IN PROGRESS)
-- **6.6** ListingCard composite component — COMPLETE (`mobile/src/components/composite/listing-card.tsx`)
-  - Displays thumbnail, title, price, location, category badge, featured indicator
-  - Works with both `DiscoveryFeedItem` and `ListingSummary` types
-- **6.5** Location-aware discovery — COMPLETE (`mobile/src/lib/device/geo-service.ts`)
-  - `requestLocationPermission()` and `getLocationPreferences()` using expo-location
-  - Graceful fallback to non-location-aware if permission denied
-- **6.1** Home screen — COMPLETE (updated `mobile/src/app/(tabs)/index.tsx`)
-  - Agrilink branding (forest green/ivory/copper)
-  - Four-category navigation (Produce, Products, Services, Institutions)
-  - Search entry, featured/recent listings from `useDiscoveryFeed`
-  - Empty state when no listings, error state with retry
-- **6.2** Search screen — COMPLETE (updated `mobile/src/app/(tabs)/search.tsx`)
-  - Keyword input, paginated results via `useSearch` (pageSize ≤ 50)
-  - Infinite scroll with `FlatList` onEndReached
-  - Sort selector (recent, price_low, price_high, relevant, featured)
-  - "No results" empty state with filter-clear action
-- **6.3** Search Filters screen — NOT STARTED (still placeholder)
-- **6.4** Category Browse screen — NOT STARTED (still placeholder)
-- **6.7** Phase 6 exit gate — NOT STARTED
+### Phase 6 — Home, Search, Listing Discovery (COMPLETE)
+- **6.6** ListingCard composite component — COMPLETE
+- **6.5** Location-aware discovery — COMPLETE
+- **6.1** Home screen — COMPLETE
+- **6.2** Search screen — COMPLETE
+  - Fixed 3 pre-existing typecheck errors (unknown[] state typing, null ListFooterComponent)
+  - Refactored pagination to synchronous accumulation in handleLoadMore (no useEffect)
+  - Wired to shared filter store
+- **6.3** Search Filters screen — COMPLETE (`mobile/src/app/search-filters.tsx`)
+  - Full filter UI: keyword, category, subcategory, county, locality, price range, seller type, condition, sort, radius (5/10/25/50/100 km/Nationwide)
+  - Category selection surfaces that category's filterable attributes (select → chips, text/number → input)
+  - County selection surfaces localities via `useLocalities`
+  - Apply/Clear actions; shared filter store via `useSyncExternalStore` (`mobile/src/lib/search/filter-store.ts`)
+  - Only backend-supported filters presented (per search.schema.ts)
+- **6.4** Category Browse screen — COMPLETE (`mobile/src/app/category/[slug].tsx`)
+  - Resolves slug → category via `useCategoryBySlug`, then `useSearch({ category: id })`
+  - Paginated listing cards with infinite scroll
+  - Empty state, error state, loading state, back navigation, filter link
+  - Covers all four categories (Produce, Products, Services, Institutions)
+- **6.7** Phase 6 exit gate — COMPLETE
+  - `npx tsc --noEmit` ✅ (0 errors)
+  - `npm run lint` ✅ (0 new errors; 4 pre-existing errors in unrelated files: metro.config, index.tsx, offline-banner, use-session-restore)
 
 ---
 
 ## What Is Remaining
 
-### Phase 6 (finish)
-- **6.3** Build Search Filters screen — `mobile/src/app/search-filters.tsx` with backend-supported filters (keyword, category, subcategory, county, locality, price range, seller type, condition, category-specific attributes, sort, radius 5/10/25/50/100 km/Nationwide) sourced from `useCategories` + `useCounties`
-- **6.4** Build Category Browse screen — `mobile/src/app/category/[slug].tsx` calling `useSearch({ category: slug })` with paginated listing cards; covers all four categories
-- **6.7** Phase 6 exit gate — verify home/search/category/filter flows
 
 ### Phase 7 — Listing Detail Screens (All Four Categories)
 - 7.1 Listing Detail shell
@@ -123,20 +121,15 @@
 
 ---
 
-## Where We Will Start Tomorrow
+## Where We Will Start Next
 
-**Start at Phase 6.3 — Search Filters screen.**
+**Start at Phase 7.1 — Listing Detail shell** (`mobile/src/app/listing/[id].tsx`).
 
-The file `mobile/src/app/search-filters.tsx` is currently a placeholder. It needs to be replaced with a full filter UI that:
-1. Sources filter options from `useCategories` and `useCounties` hooks
-2. Offers only backend-supported filters: keyword, category, subcategory, county, locality, price range, seller type, condition, category-specific attributes, sort, radius (5/10/25/50/100 km/Nationwide)
-3. Has apply and clear actions
-4. Passes selected filters back to the Search screen via router params or a shared store
-
-After 6.3, continue immediately to:
-- **6.4** Category Browse screen (`mobile/src/app/category/[slug].tsx`)
-- **6.7** Phase 6 exit gate (typecheck + verify)
-- Then proceed to **Phase 7** (Listing Detail Screens)
+Phase 6 is fully complete. The next step is to build the listing detail screen that:
+1. Fetches a listing via `useListing(id)`
+2. Renders title, description, media gallery, location, price, seller info, contact actions, status
+3. Owner sees all statuses; non-owners see only publicly appropriate states; draft is unreachable for non-owners
+4. Category-specific sections (Produce, Products, Services, Institutions) in 7.2–7.4
 
 **Before starting, run:**
 ```bash
