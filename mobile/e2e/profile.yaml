@@ -1,0 +1,15 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Home"
+- tapOn: "Profile"
+- assertVisible: "My Listings"
+- tapOn: "My Listings"
+- assertVisible: "listing"
+- back
+- tapOn: "Credits"
+- assertVisible: "Credit Balance"
+- back
+- tapOn: "Payment History"
+- assertVisible: "Payment"

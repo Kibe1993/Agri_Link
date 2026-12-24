@@ -1,0 +1,15 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Home"
+- assertVisible: "Discover"
+- swipe:
+    direction: UP
+- tapOn:
+    text: ".*"
+    regex: true
+    index: 0
+- assertVisible: "Description"
+- back
+- assertVisible: "Home"

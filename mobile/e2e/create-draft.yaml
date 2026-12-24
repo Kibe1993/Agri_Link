@@ -1,0 +1,21 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Home"
+- tapOn: "Create"
+- assertVisible: "What would you like to list?"
+- tapOn: "Produce"
+- assertVisible: "Listing Details"
+- tapOn:
+    id: "title-input"
+- inputText: "Test Maize Batch"
+- tapOn:
+    id: "price-input"
+- inputText: "1500"
+- tapOn: "Next"
+- assertVisible: "Media"
+- tapOn: "Next"
+- assertVisible: "Review"
+- tapOn: "Save Draft"
+- assertVisible: "Draft saved"

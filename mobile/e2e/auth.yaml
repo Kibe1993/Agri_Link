@@ -1,0 +1,15 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome to Agrilink"
+- tapOn: "Sign In"
+- assertVisible: "Sign in to your account"
+- tapOn:
+    id: "email-input"
+- inputText: "test+farmer@agrilink.ke"
+- tapOn:
+    id: "password-input"
+- inputText: "TestPass123!"
+- tapOn: "Continue"
+- assertVisible: "Home"

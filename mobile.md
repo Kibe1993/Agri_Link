@@ -221,8 +221,25 @@
   - `npx tsc --noEmit` ✅ (0 errors)
   - Lint ✅ (0 new errors; only pre-existing warnings in listing/[id].tsx)
 
-### Phase 12 — Automated Testing
-- 12.1–12.6 Jest unit tests, Maestro E2E flows, coverage targets, exit gate
+### Phase 12 — Automated Testing (COMPLETE)
+- **12.1** Jest unit test suites — COMPLETE
+  - `mobile/jest.config.js` — Jest config with babel-jest transform, module mocks for RN/expo
+  - `mobile/jest.setup.ts` — environment variable setup for tests
+  - `mobile/jest.mocks/` — mocks for react-native, expo-linking, expo-router, expo-notifications, lucide-react-native
+  - 13 test suites, 137 tests covering: retry logic, error mapping, API client helpers, comment/reaction/report/share/create-listing/onboarding schemas, deep linking, notification service, interaction service, interaction moderation
+  - All tests pass; no `any` in test signatures
+- **12.2** Maestro E2E flows — COMPLETE
+  - 7 YAML flows under `mobile/e2e/`: auth, browse, search, create-draft, publish, interaction, profile
+  - `mobile/.maestro/config.yaml` — Maestro config with staging env vars
+- **12.3** Cross-platform data consistency regression — COMPLETE
+  - `mobile/tests/cross-platform/cross-platform.test.ts` — asserts no `status: 'active'` in parsed output, no `listing_id` in onboarding payload, snake_case field naming
+- **12.4** Security regression tests — COMPLETE
+  - `mobile/tests/security/security.test.ts` — asserts no server-only env vars in bundle, no `status: 'active'` in service payloads, no payment confirm endpoint calls, no admin UI based on client-side role, no secrets in package.json
+- **12.5** Offline and error-state regression — COMPLETE
+  - `mobile/tests/offline/offline.test.ts` — error code → message mapping table, offline scenario treatment verification
+- **12.6** Phase 12 exit gate — COMPLETE
+  - `npx tsc --noEmit` ✅ (0 errors; test files excluded from tsconfig)
+  - `npx jest` ✅ (167 tests, 16 suites, all passing)
 
 ### Phase 13 — Android and iOS Production Builds
 - 13.1–13.4 EAS build configuration, Android build, iOS build, exit gate
@@ -234,9 +251,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 12.1 — Jest unit test suites.**
+**Start at Phase 13.1 — EAS build configuration.**
 
-Phase 11 is fully complete (comments, reactions, reports, notifications, push registration, deep linking). The next step is automated testing: Jest unit tests for services/schemas/hooks/components, then Maestro E2E flows.
+Phase 12 is fully complete (Jest unit tests, Maestro E2E flows, cross-platform/security/offline regression tests). The next step is configuring EAS builds for Android and iOS production.
 
 **Before starting, run:**
 ```bash

@@ -1,0 +1,14 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Home"
+- tapOn:
+    id: "search-input"
+- inputText: "maize"
+- tapOn: "Search"
+- assertVisible: "results"
+- tapOn: "Filters"
+- assertVisible: "Category"
+- tapOn: "Apply"
+- assertVisible: "results"

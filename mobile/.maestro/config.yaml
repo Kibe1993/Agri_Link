@@ -1,0 +1,6 @@
+flowconfig:
+  includeTags: [e2e]
+  excludeTags: []
+env:
+  MAESTRO_APP_ID: "ke.agrilink.app"
+  MAESTRO_API_URL: "https://staging-api.agrilink.ke"

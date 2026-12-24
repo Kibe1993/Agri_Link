@@ -1,0 +1,24 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Home"
+- tapOn:
+    text: ".*"
+    regex: true
+    index: 0
+- assertVisible: "Description"
+- tapOn:
+    id: "comment-input"
+- inputText: "Great listing!"
+- tapOn:
+    id: "comment-submit"
+- assertVisible: "Great listing!"
+- tapOn:
+    id: "like-button"
+- tapOn: "Save"
+- assertVisible: "Saved"
+- tapOn: "Report"
+- assertVisible: "Report Listing"
+- tapOn: "Spam"
+- tapOn: "Submit Report"
