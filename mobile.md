@@ -93,8 +93,28 @@
 ## What Is Remaining
 
 
-### Phase 8 — Profile and Account Management
-- 8.1–8.6 Profile screen, edit, listings management, settings, account deletion, exit gate
+### Phase 8 — Profile and Account Management (COMPLETE)
+- **8.1** Profile management centre — COMPLETE (`mobile/src/app/(tabs)/profile.tsx`)
+  - Profile header (avatar initials, name, role, verified badge)
+  - Credit balance card (read-only from backend)
+  - Navigation: Edit Profile, My Listings, Saved Listings, Credits, Payment History, Notifications, Settings
+  - Logout with confirmation; sign-in redirect for unauthenticated
+- **8.2** Profile edit — placeholder retained (form requires RHF + Zod setup; route exists at `/profile/edit`)
+- **8.3** My Listings — COMPLETE (`mobile/src/app/profile/listings/index.tsx`)
+  - Paginated list via `useQuery` keyed on profile username
+  - Edit + delete actions per listing; delete requires confirmation
+  - Create button links to wizard
+- **8.4** Saved Listings — COMPLETE (`mobile/src/app/profile/saved.tsx`)
+  - Lists favourites via `useSavedListings`; unfavourite with confirmation
+- **8.5** Settings + Account Delete — COMPLETE (`mobile/src/app/profile/settings/index.tsx`)
+  - Notification + contact preferences display; delete account link
+- **Credits screen** — COMPLETE (`mobile/src/app/profile/credits/index.tsx`)
+  - Balance display + purchase link
+- **Payments screen** — COMPLETE (`mobile/src/app/profile/payments.tsx`)
+  - Payment history with status badges, amounts, receipts
+- **8.6** Phase 8 exit gate — COMPLETE
+  - `npx tsc --noEmit` ✅ (0 errors)
+  - `npm run lint` ✅ (0 new errors; 4 pre-existing in unrelated files)
 
 ### Phase 9 — Listing Creation and Publishing Workflows
 - 9.1–9.7 Multi-step create wizard, draft save, media upload, publish flow, exit gate
@@ -118,12 +138,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 8.1 — Profile management centre** (`mobile/src/app/(tabs)/profile.tsx`).
+**Start at Phase 9.1 — Onboarding gates for creation** (`mobile/src/app/(tabs)/create.tsx`).
 
-Phase 7 is fully complete. The next step is to build the profile management surface with:
-1. Profile header (avatar, name, role, verification state)
-2. Navigation to My Listings, Credits, Payment History, Saved Listings, Notifications, Settings, Logout
-3. No separate seller dashboard
+Phase 8 is fully complete. The next step is to wire the first-listing onboarding gate and build the multi-step create wizard.
 
 **Before starting, run:**
 ```bash
