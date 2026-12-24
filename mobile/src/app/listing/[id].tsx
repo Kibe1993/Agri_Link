@@ -25,6 +25,7 @@ import { useSessionRestore } from "@/lib/clerk/use-session-restore";
 import { MediaGallery, type MediaItem } from "@/components/composite/media-gallery";
 import { ContactActions } from "@/components/listing/contact-actions";
 import { DetailActions } from "@/components/listing/detail-actions";
+import { ModerationOutcome } from "@/components/create/moderation-outcome";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import type { ListingDetail } from "@/types/search.types";
 
@@ -141,6 +142,13 @@ export default function ListingDetailScreen() {
               <Clock size={14} color={colors.copper} />
               <Text style={styles.statusText}>{statusLabel}</Text>
             </View>
+          ) : null}
+
+          {listing.status === "rejected" || listing.status === "corrections_requested" ? (
+            <ModerationOutcome
+              listingId={listing.id}
+              status={listing.status}
+            />
           ) : null}
 
           <View style={styles.priceRow}>

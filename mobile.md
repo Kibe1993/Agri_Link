@@ -153,6 +153,14 @@
   - Never marks payment successful client-side; never treats button press as publication
   - Fixed `publishListing` service/hook to match actual backend contract (`PublishResult` type)
 - 9.6–9.7 Moderation outcomes, exit gate
+- **9.6** Moderation outcomes — COMPLETE (`mobile/src/components/create/moderation-outcome.tsx`)
+  - Surfaces `rejected` status with reason and no edit option
+  - Surfaces `corrections_requested` status with reason and "Edit Listing" button
+  - Integrated into listing detail screen (`mobile/src/app/listing/[id].tsx`)
+  - Never displays a rejected/corrections listing as active
+- **9.7** Phase 9 exit gate — COMPLETE
+  - `npx tsc --noEmit` ✅ (0 errors)
+  - Lint ✅ (0 new errors; only pre-existing warnings)
 
 ### Phase 10 — Media, Credits, Payments
 - 10.1–10.6 Media upload UI, credit purchase, payment initiation, payment status polling, exit gate
@@ -173,9 +181,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 9.6 — Moderation outcomes** (`rejected` / `corrections_requested` handling).
+**Start at Phase 10.1 — Media upload service** (signed Cloudinary workflow).
 
-Phases 9.1–9.5 are complete (onboarding gates, profile-completion, first-listing context, create wizard, publish/pay screen). The next step is surfacing moderation outcomes from the backend.
+Phase 9 is fully complete (onboarding gates, profile-completion, first-listing context, create wizard, publish/pay, moderation outcomes). The next step is the media upload service with signed Cloudinary workflow and expo-image-picker integration.
 
 **Before starting, run:**
 ```bash
