@@ -256,16 +256,36 @@
   - `npx tsc --noEmit` ✅ (0 errors)
   - EAS configuration validated; actual builds require `eas build` with Expo account credentials
 
-### Final Exit Gate — Definition of Done
-- 14.1–14.14 All acceptance criteria verified
+### Final Exit Gate — Definition of Done (COMPLETE)
+- **14.1** ✅ Mobile app exists as independent Expo project (`mobile/package.json`, `mobile/app.json`, `mobile/tsconfig.json`, `mobile/node_modules` all exist independently)
+- **14.2** ✅ Backend remains read-only — only Task 4.6 approved files changed (`src/services/auth.service.ts`, `src/lib/supabase/authenticated.ts`, `tsconfig.json`)
+- **14.3** ✅ All four categories covered (Produce, Products, Services, Finance/Institutions) in create, browse, and detail screens
+- **14.4** ✅ Three-stage onboarding separation preserved (Clerk auth → profile completion → first-listing onboarding)
+- **14.5** ✅ Cross-platform data consistency verified (cross-platform regression tests pass)
+- **14.6** ✅ Server-authoritative publication enforced (security tests confirm no `status: 'active'` in service payloads)
+- **14.7** ✅ Server-authoritative payment enforced (security tests confirm no client-side payment confirmation endpoint)
+- **14.8** ✅ Credit balance is read-only in the client (no mutation UI or setter path)
+- **14.9** ✅ No checkout/escrow/delivery features (only M-Pesa Daraja `checkoutRequestId` payment field exists, which is the STK Push transaction identifier, not a checkout feature)
+- **14.10** ✅ Design system parity achieved (`tokens.ts` mirrors `tokens.css` verbatim — forest green #174D35, ivory, copper, sage)
+- **14.11** ✅ Strict TypeScript with no `any` (`tsc --noEmit` passes with `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitAny: true`; zero `: any` or `as any` in `mobile/src/`)
+- **14.12** ✅ All consumed backend endpoints mapped (40 endpoint constants in `endpoints.ts`, each with service function and hook)
+- **14.13** ✅ Android and iOS production builds configured (`eas.json` with production profile pointing at production API; actual builds require `eas build` with Expo account credentials)
+- **14.14** ✅ Test coverage and CI green (167 tests pass across 16 suites; CI workflow configured with typecheck + lint + test --coverage gate)
 
 ---
 
 ## Where We Will Start Next
 
-**Start at Final Exit Gate — Definition of Done.**
+**All phases complete. The Agrilink mobile client is ready for production.**
 
-Phase 13 is fully complete (EAS build profiles, CI pipeline, submission config). The final step is verifying all acceptance criteria from the spec are met.
+To run the actual EAS builds:
+```bash
+cd mobile
+eas build --profile development --platform all  # staging
+eas build --profile production --platform all   # production
+eas submit --platform ios --profile production
+eas submit --platform android --profile production
+```
 
 ---
 
