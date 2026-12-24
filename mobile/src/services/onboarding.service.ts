@@ -18,6 +18,10 @@ import type {
   ProfessionalOnboardingInput,
   InstitutionOnboardingInput,
 } from "@/schemas/onboarding.schema";
+import {
+  listingContextOnboardingSchema,
+  type ListingContextOnboardingInput,
+} from "@/schemas/onboarding-listing.schema";
 
 export async function simplifiedOnboarding(input: ProgressiveOnboardingInput): Promise<ApiResult<Profile>> {
   const parsed = progressiveOnboardingSchema.safeParse(input);
@@ -115,6 +119,18 @@ export async function institutionOnboarding(input: InstitutionOnboardingInput): 
   return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function listingContextOnboarding(listingId: string, input: Record<string, unknown>): Promise<ApiResult<Profile>> {
-  return apiPost<Profile>(endpoints.onboardingListingContext, { listing_id: listingId, ...input });
+export async function listingContextOnboarding(input: ListingContextOnboardingInput): Promise<ApiResult<Profile>> {
+  const parsed = listingContextOnboardingSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      data: null,
+      error: {
+        code: "validation.failed",
+        message: parsed.error.issues[0]?.message ?? "Invalid listing context input",
+        statusCode: 422,
+      },
+    };
+  }
+  return apiPost<Profile>(endpoints.onboardingListingContext, parsed.data);
 }

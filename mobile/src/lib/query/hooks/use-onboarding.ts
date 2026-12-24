@@ -6,6 +6,7 @@ import {
   supplierOnboarding,
   professionalOnboarding,
   institutionOnboarding,
+  listingContextOnboarding,
 } from "@/services/onboarding.service";
 import type {
   ProgressiveOnboardingInput,
@@ -15,6 +16,7 @@ import type {
   ProfessionalOnboardingInput,
   InstitutionOnboardingInput,
 } from "@/schemas/onboarding.schema";
+import type { ListingContextOnboardingInput } from "@/schemas/onboarding-listing.schema";
 
 function useOnboardingMutation() {
   const queryClient = useQueryClient();
@@ -100,6 +102,19 @@ export function useInstitutionOnboarding() {
   return useMutation({
     mutationFn: async (input: InstitutionOnboardingInput) => {
       const result = await institutionOnboarding(input);
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Onboarding failed");
+      }
+      return result.data;
+    },
+    onSuccess: invalidate,
+  });
+}
+export function useCompleteListingContext() {
+  const { invalidate } = useOnboardingMutation();
+  return useMutation({
+    mutationFn: async (input: ListingContextOnboardingInput) => {
+      const result = await listingContextOnboarding(input);
       if (!result.ok || !result.data) {
         throw new Error(result.error?.message ?? "Onboarding failed");
       }

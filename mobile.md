@@ -117,7 +117,22 @@
   - `npm run lint` ✅ (0 new errors; 4 pre-existing in unrelated files)
 
 ### Phase 9 — Listing Creation and Publishing Workflows
-- 9.1–9.7 Multi-step create wizard, draft save, media upload, publish flow, exit gate
+- **9.1** Onboarding gates — COMPLETE (`mobile/src/lib/clerk/onboarding-gate.ts`, `mobile/src/app/(tabs)/create.tsx`)
+  - Profile-completion gate redirects to `/(onboarding)/profile` when `profileCompleted === false`
+  - First-listing gate redirects to `/(onboarding)/first-listing` when `firstListingOnboardingCompleted === false`
+  - Four-category selection screen (Produce, Products, Services, Institutions)
+- **9.2** Profile-completion onboarding — COMPLETE (`mobile/src/app/(onboarding)/profile.tsx`)
+  - RHF + Zod form with `progressiveOnboardingSchema`
+  - Capabilities multi-select, county/locality cascading, account type toggle
+  - Conditional business fields (when `account_type === "business"`) and specialisation (when `service_provider`)
+  - Submit via `useSimplifiedOnboarding`; routes to home on success
+- **9.3** First-listing onboarding — COMPLETE (`mobile/src/app/(onboarding)/first-listing.tsx`)
+  - RHF + Zod form with `listingContextOnboardingSchema` (`mobile/src/schemas/onboarding-listing.schema.ts`)
+  - Activities multi-select (7 marketplace activities: sell_produce, sell_livestock, sell_inputs, offer_services, sell_equipment, buy_produce, other)
+  - Participation mode toggle (individual/business)
+  - Submit via `useCompleteListingContext` hook; routes to create wizard on success
+  - Fixed `listingContextOnboarding` service signature (removed erroneous `listingId` parameter)
+- 9.4–9.7 Multi-step create wizard, draft save, media upload, publish flow, exit gate
 
 ### Phase 10 — Media, Credits, Payments
 - 10.1–10.6 Media upload UI, credit purchase, payment initiation, payment status polling, exit gate
@@ -138,9 +153,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 9.1 — Onboarding gates for creation** (`mobile/src/app/(tabs)/create.tsx`).
+**Start at Phase 9.4 — Create Wizard** (`mobile/src/app/create/[[...step]].tsx`).
 
-Phase 8 is fully complete. The next step is to wire the first-listing onboarding gate and build the multi-step create wizard.
+Phases 9.1–9.3 are complete (onboarding gates, profile-completion screen, first-listing context screen). The next step is the multi-step Create Wizard (category → details → media → review) with category-specific fields and draft save.
 
 **Before starting, run:**
 ```bash
