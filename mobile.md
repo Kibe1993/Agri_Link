@@ -133,6 +133,16 @@
   - Submit via `useCompleteListingContext` hook; routes to create wizard on success
   - Fixed `listingContextOnboarding` service signature (removed erroneous `listingId` parameter)
 - 9.4–9.7 Multi-step create wizard, draft save, media upload, publish flow, exit gate
+- **9.4** Create Wizard — COMPLETE (`mobile/src/app/create/[[...step]].tsx`)
+  - 4-step wizard: Category → Details → Media → Review
+  - `WizardProgress` indicator component (`mobile/src/components/create/wizard-progress.tsx`)
+  - Category step filters categories by listing type from URL param
+  - Details step: title, description, price + unit, quantity + unit, condition, county/locality, contact preferences
+  - Media step: expo-image-picker gallery + camera (`mobile/src/components/create/media-step.tsx`); image URIs stored in form state (upload deferred to Phase 10)
+  - Review step: summary of all entered data
+  - RHF + Zod with `wizardFormSchema` (`mobile/src/schemas/create-listing.schema.ts`)
+  - Save Draft via `useCreateDraft` — never sends `status: 'active'`; navigates to publish screen on success
+- 9.5–9.7 Publish/pay, moderation outcomes, exit gate
 
 ### Phase 10 — Media, Credits, Payments
 - 10.1–10.6 Media upload UI, credit purchase, payment initiation, payment status polling, exit gate
@@ -153,9 +163,9 @@
 
 ## Where We Will Start Next
 
-**Start at Phase 9.4 — Create Wizard** (`mobile/src/app/create/[[...step]].tsx`).
+**Start at Phase 9.5 — Publish/Pay screen** (`mobile/src/app/create/publish.tsx`).
 
-Phases 9.1–9.3 are complete (onboarding gates, profile-completion screen, first-listing context screen). The next step is the multi-step Create Wizard (category → details → media → review) with category-specific fields and draft save.
+Phases 9.1–9.4 are complete (onboarding gates, profile-completion, first-listing context, create wizard). The next step is the Publish/Pay screen with M-Pesa STK Push and payment status polling.
 
 **Before starting, run:**
 ```bash
