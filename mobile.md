@@ -169,6 +169,12 @@
   - `mobile/src/services/media.service.ts` — added `uploadMedia()` orchestrating: get signed URL → upload to Cloudinary via XHR with progress → confirm upload
   - No signing secrets in the bundle; backend records ownership
 - 10.2–10.6 Media wizard integration, credits, payments, exit gate
+- **10.2** Media upload in Create Wizard — COMPLETE
+  - Upgraded `media-step.tsx` to use `media-picker.ts` helper and `uploadMedia` service
+  - Shows `UploadProgress` with per-item progress, retry, and remove
+  - Blocks submission while uploads in-flight or failed (via `onUploadStateChange` callback)
+  - When `listingId` is null (pre-draft), stores URIs locally; uploads after draft creation
+- 10.3–10.6 Credits, payments, exit gate
 
 ### Phase 11 — Social Interactions and Notifications
 - 11.1–11.6 Comments, reactions, reports, notifications UI, exit gate

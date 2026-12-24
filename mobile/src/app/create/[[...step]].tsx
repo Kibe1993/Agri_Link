@@ -167,6 +167,7 @@ export default function CreateWizardScreen() {
 
         {step === 2 ? (
           <MediaStep
+            listingId={null}
             uris={watchedMediaUris}
             onChange={(uris) => setValue("media_uris", uris)}
           />
