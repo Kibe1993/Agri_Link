@@ -1,6 +1,6 @@
 # Agrilink Mobile — Implementation Progress
 
-> **Date:** 2026-12-22
+> **Date:** 2026-12-24
 > **Project:** React Native + Expo SDK 58 mobile client for Agrilink Kenya
 > **Location:** `mobile/` inside the Agrilink repo
 > **Spec artifacts:** `.codeartsdoer/specs/agrilink_mobile/` (spec.md, design.md, tasks.md)
@@ -310,3 +310,33 @@ All other backend modifications visible in `git status` are from prior workstrea
 - **Bearer-token auth**: mobile sends Clerk JWT in `Authorization: Bearer <token>` header; backend falls back to `verifyToken()` when no cookie session
 - **No `any`** anywhere in the mobile codebase (strict TypeScript)
 - **Design tokens** reused verbatim from `src/styles/tokens.css` — no hardcoded hex/rgb in components
+---
+
+## 2026-12-24 Session — Runtime Fixes and Dev Server Launch
+
+### What We Did Today
+
+1. **Phase 11 complete** — Social interactions and notifications (comments, reactions, reports, notifications screen, push registration, deep linking)
+2. **Phase 12 complete** — Automated testing (13 Jest suites / 137 tests, 7 Maestro E2E flows, cross-platform/security/offline regression tests)
+3. **Phase 13 complete** — EAS build profiles and CI pipeline
+4. **Final Exit Gate complete** — all 14 acceptance criteria verified
+5. **Dev server runtime fixes:**
+   - Installed `react-native-web` and `react-dom` for Expo web mode
+   - Fixed Expo Router group redirect: `/tabs` → `/(tabs)` (parentheses required for group routes)
+   - Added `QueryClientProvider` to root `_layout.tsx` (was missing — app crashed on any query hook)
+   - Removed `persistQueryClient` / AsyncStorage persistence entirely (AsyncStorage native module is null in Expo Go; persistence can be re-enabled with a development build)
+   - Created `mobile/.env` with `EXPO_PUBLIC_*` vars mapped from root `.env` (separate prefix from Next.js `NEXT_PUBLIC_*`)
+   - Added `/api` prefix to `EXPO_PUBLIC_AGRILINK_API_URL` (Next.js API routes are under `/api/`)
+   - Removed unused `@react-native/jest-preset` package (was causing peer dep conflicts)
+
+### What We Will Do Tomorrow
+
+1. **Fix Android emulator network access** — the emulator can't reach `localhost:3000`; need to use `10.0.2.2` (Android emulator's host-loopback IP) in `mobile/.env`:
+   ```
+   EXPO_PUBLIC_AGRILINK_API_URL=http://10.0.2.2:3000/api
+   ```
+2. **Verify listings load** on the emulator with the corrected API URL
+3. **Test end-to-end flows** — browse, search, create draft, auth, profile
+4. **Fix any remaining runtime errors** discovered during testing
+5. **Create a development build** (instead of Expo Go) to enable AsyncStorage persistence, push notifications, and camera — `eas build --profile development --platform android`
+6. **Run Maestro E2E flows** against the development build

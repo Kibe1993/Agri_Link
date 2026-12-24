@@ -1,8 +1,10 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { colors } from "@/styles/tokens";
 import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
+import { queryClient } from "@/lib/query/query-client";
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
@@ -11,8 +13,9 @@ const styles = StyleSheet.create({
 export default function RootLayout() {
   return (
     <ClerkAuthProvider>
-      <View style={styles.container}>
-        <StatusBar style="dark" />
+      <QueryClientProvider client={queryClient}>
+        <View style={styles.container}>
+          <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.ivory },
@@ -83,6 +86,7 @@ export default function RootLayout() {
         />
       </Stack>
       </View>
+      </QueryClientProvider>
     </ClerkAuthProvider>
   );
 }
