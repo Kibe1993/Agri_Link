@@ -7,6 +7,8 @@ import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Button } from "@/components/primitives/button";
 import { WizardProgress } from "@/components/create/wizard-progress";
 import { MediaStep } from "@/components/create/media-step";
+import { UnitPicker } from "@/components/create/unit-picker";
+import { SelectPicker } from "@/components/create/select-picker";
 import { useCategories } from "@/lib/query/hooks/use-categories";
 import { useCreateDraft } from "@/lib/query/hooks/use-listing";
 import { useCounties, useLocalities } from "@/lib/query/hooks/use-counties";
@@ -184,18 +186,18 @@ export default function CreateWizardScreen() {
 
       <View style={styles.navBar}>
         {step > 0 ? (
-          <Button label="Back" onPress={goBack} variant="secondary" />
+          <Button label="Back" onPress={goBack} variant="outline" />
         ) : (
           <View />
         )}
         {step < TOTAL_STEPS - 1 ? (
-          <Button label="Next" onPress={handleNext} fullWidth />
+          <Button label="Next" onPress={handleNext} style={{ flex: 1 }} />
         ) : (
           <Button
             label="Save Draft"
             onPress={handleSubmit(onSaveDraft)}
             disabled={createDraftMutation.isPending}
-            fullWidth
+            style={{ flex: 1 }}
           />
         )}
       </View>
@@ -323,28 +325,17 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           {errors.price ? <Text style={styles.errorText}>{errors.price.message}</Text> : null}
         </View>
 
-        <View style={[styles.field, { flex: 1 }]}>
-          <Text style={styles.label}>Per unit</Text>
+        <View style={{ flex: 1 }}>
           <Controller
             control={control}
             name="price_unit"
             render={({ field: { value, onChange } }) => (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-                <View style={styles.chipRow}>
-                  {PRICE_UNITS.map((unit) => {
-                    const selected = value === unit;
-                    return (
-                      <Pressable
-                        key={unit}
-                        style={[styles.chip, selected && styles.chipActive]}
-                        onPress={() => onChange(unit)}
-                      >
-                        <Text style={[styles.chipText, selected && styles.chipTextActive]}>{unit}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+              <UnitPicker
+                label="Per unit"
+                value={value ?? ""}
+                presets={PRICE_UNITS}
+                onChange={onChange}
+              />
             )}
           />
         </View>
@@ -369,90 +360,51 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           />
         </View>
 
-        <View style={[styles.field, { flex: 1 }]}>
-          <Text style={styles.label}>Quantity unit</Text>
+        <View style={{ flex: 1 }}>
           <Controller
             control={control}
             name="quantity_unit"
             render={({ field: { value, onChange } }) => (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-                <View style={styles.chipRow}>
-                  {QUANTITY_UNITS.map((unit) => {
-                    const selected = value === unit;
-                    return (
-                      <Pressable
-                        key={unit}
-                        style={[styles.chip, selected && styles.chipActive]}
-                        onPress={() => onChange(unit)}
-                      >
-                        <Text style={[styles.chipText, selected && styles.chipTextActive]}>{unit}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+              <UnitPicker
+                label="Quantity unit"
+                value={value ?? ""}
+                presets={QUANTITY_UNITS}
+                onChange={onChange}
+              />
             )}
           />
         </View>
       </View>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Condition</Text>
-        <Controller
-          control={control}
-          name="condition"
-          render={({ field: { value, onChange } }) => (
-            <View style={styles.chipRow}>
-              {CONDITION_OPTIONS.map((opt) => {
-                const selected = value === opt.value;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    style={[styles.chip, selected && styles.chipActive]}
-                    onPress={() => onChange(opt.value)}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>{opt.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        />
-      </View>
+      <Controller
+        control={control}
+        name="condition"
+        render={({ field: { value, onChange } }) => (
+          <SelectPicker
+            label="Condition"
+            value={value}
+            options={CONDITION_OPTIONS}
+            onChange={onChange}
+          />
+        )}
+      />
 
-      <View style={styles.field}>
-        <Text style={styles.label}>County</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-          <View style={styles.chipRow}>
-            {counties.map((c) => {
-              const selected = selectedCounty === c.id;
-              return (
-                <Pressable
-                  key={c.id}
-                  style={[styles.chip, selected && styles.chipActive]}
-                  onPress={() => onSelectCounty(c.id)}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextActive]}>{c.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-      </View>
+      <SelectPicker
+        label="County"
+        value={selectedCounty}
+        options={counties.map((c) => ({ value: c.id, label: c.name }))}
+        onChange={onSelectCounty}
+        searchable
+      />
 
       {selectedCounty && localities.length > 0 ? (
-        <View style={styles.field}>
-          <Text style={styles.label}>Locality</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-            <View style={styles.chipRow}>
-              {localities.map((l) => (
-                <Pressable key={l.id} style={styles.chip} onPress={() => undefined}>
-                  <Text style={styles.chipText}>{l.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </ScrollView>
-        </View>
+        <SelectPicker
+          label="Locality"
+          value={null}
+          options={localities.map((l) => ({ value: l.id, label: l.name }))}
+          onChange={() => undefined}
+          searchable
+        />
       ) : null}
 
       <View style={styles.field}>
@@ -542,29 +494,29 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
   scroll: { flex: 1 },
-  scrollContent: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[3] },
+  scrollContent: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[5] },
   navBar: {
     flexDirection: "row",
-    gap: spacing[2],
-    padding: spacing[3],
+    gap: spacing[3],
+    padding: spacing[4],
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     alignItems: "center",
   },
-  stepContainer: { gap: spacing[3] },
-  stepTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  stepSubtitle: { fontSize: typography.bodySm, color: colors.textSecondary },
+  stepContainer: { gap: spacing[5] },
+  stepTitle: { fontSize: typography.sectionHeading, fontWeight: "700", color: colors.text },
+  stepSubtitle: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightNormal },
   emptyText: { fontSize: typography.body, color: colors.textSecondary, textAlign: "center", padding: spacing[4] },
   categoryList: { gap: spacing[2] },
   categoryCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
-    padding: spacing[3],
+    padding: spacing[4],
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     minHeight: layout.touchTargetMin,
   },
@@ -580,32 +532,32 @@ const styles = StyleSheet.create({
   categoryInfo: { flex: 1, gap: 2 },
   categoryLabel: { fontSize: typography.body, fontWeight: "600", color: colors.text },
   categoryLabelActive: { color: colors.primary },
-  categoryDescription: { fontSize: typography.metadata, color: colors.textSecondary },
-  field: { gap: spacing[1] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
+  categoryDescription: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: typography.metadata * typography.lineHeightNormal },
+  field: { gap: spacing[2] },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
-    paddingHorizontal: spacing[3],
+    paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     fontSize: typography.body,
     color: colors.text,
     backgroundColor: colors.surface,
     minHeight: layout.touchTargetMin,
   },
-  textArea: { minHeight: 100, textAlignVertical: "top" },
-  row: { flexDirection: "row", gap: spacing[3] },
+  textArea: { minHeight: 120, textAlignVertical: "top" },
+  row: { flexDirection: "row", gap: spacing[4] },
   chipScroll: { flexGrow: 0 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   chip: {
-    paddingHorizontal: spacing[3],
+    paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    minHeight: 36,
+    minHeight: 40,
     justifyContent: "center",
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
@@ -613,23 +565,23 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.surface, fontWeight: "600" },
   contactRow: { flexDirection: "row", gap: spacing[2] },
   contactChip: {
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[5],
+    paddingVertical: spacing[3],
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: "center",
   },
   errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
   reviewCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing[4],
-    gap: spacing[2],
+    padding: spacing[5],
+    gap: spacing[3],
   },
   reviewRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing[3] },
   reviewLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary, flexShrink: 0 },
@@ -638,6 +590,6 @@ const styles = StyleSheet.create({
     fontSize: typography.metadata,
     color: colors.textSecondary,
     textAlign: "center",
-    marginTop: spacing[2],
+    marginTop: spacing[3],
   },
 });

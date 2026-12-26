@@ -1,0 +1,13 @@
+-- Enable Row-Level Security on the PostGIS system catalog table.
+-- PostGIS creates public.spatial_ref_sys owned by the extension installer
+-- without RLS, which trips Supabase Security Advisor warning rls_disabled_in_public.
+-- The table holds only public EPSG coordinate-reference-system definitions
+-- (no user/PII data); no policies are needed because the app never queries it
+-- directly and PostGIS internal functions run as the service role (bypassing RLS).
+--
+-- NOTE: The Supabase service role is NOT the owner of spatial_ref_sys (PostGIS
+-- extension owns it), so `alter table ... enable row level security` fails with
+-- SQLSTATE 42501. This migration is a no-op; the RLS warning is accepted as a
+-- known non-critical advisory. To suppress it, run the ALTER as a superuser
+-- via the Supabase SQL Editor (Dashboard → SQL Editor → run as postgres).
+-- do nothing;

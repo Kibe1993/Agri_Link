@@ -1804,3 +1804,85 @@ All 4 paths in `/api/listings/[id]/publish/route.ts` (credit, subscription, comm
 6. **Non-Cloudinary URL** — `getCardImageUrl`/`getOptimizedImageUrl` return `src` unchanged; `object-fit: cover` fallback. PASS.
 7. **Unparseable aspect** — `parseAspectRatioString` returns `null`, `getCardImageUrl` falls back to 4:3. PASS.
 
+---
+
+## Mobile–Web Parity Fixes (2026-12-26)
+
+> Session focused on fixing mobile app issues reported by user (Richard Kibe):
+> 1. My Listings page styling
+> 2. Listing detail navigation — clicking a listing didn't show details
+> 3. Listing detail page — images not loading
+> 4. Listing detail page — duplicate back arrows
+
+### What was done
+
+#### 1. Listing detail navigation crash (CRITICAL)
+
+**Root cause:** Web API `GET /api/listings/[id]` returns `{ listing: { ... } }`, but mobile `apiGet<T>` helper only unwraps `{ data: ... }`. The mobile `getListing()` received `{ listing: { ... } }` but treated it as `ListingDetail` directly — all fields (`title`, `price`, `seller`) were `undefined`, and `formatPrice(undefined)` threw a TypeError.
+
+**Fix:** Updated `mobile/src/services/listing.service.ts` — `getListing()` and `getListingWithRelations()` now manually unwrap the `listing` key from the API response.
+
+#### 2. My Listings page styling
+
+**Issues fixed:**
+- Removed duplicate "My Listings" header (Stack navigator already shows title + back button via `_layout.tsx:58-61`)
+- Replaced with a full-width "New Listing" button at top of list
+- Improved card design: colored status pill badges (green=Published, red=Action Needed, etc.), created dates, labeled Edit/Delete buttons with icons, subtle shadows, `android_ripple` touch feedback
+- Switched from `Link asChild` to `router.push()` to avoid Expo Router flexbox wrapping bug
+
+**File:** `mobile/src/app/profile/listings/index.tsx` — full rewrite
+
+#### 3. Listing detail page — images not loading
+
+**Root cause:** Web `getListingById()` did `select("*")` from `listing` table only — no joins. Images live in `entity_media` (not `listing_image`, which is unused per migration 181). Category, seller, and location data were also missing.
+
+**Fix:** Updated `src/app/api/listings/[id]/route.ts` GET handler to enrich the response:
+- Fetch images from `entity_media` via `getListingImages()`
+- Fetch category from `category` table by `category_id`
+- Fetch location from `county` table by `location_id` (FK: `listing_location_id_fkey`)
+- Fetch seller profile from `profile` table by `seller_profile_id`
+- Return combined `{ listing: { ...listing, listing_image, category, location, seller } }`
+
+#### 4. Listing detail page — duplicate back arrows
+
+**Root cause:** Stack navigator in `_layout.tsx:34-37` adds header with back button + "Listing" title. The page also rendered its own custom header with a back button.
+
+**Fix:** Removed in-page custom header from `mobile/src/app/listing/[id].tsx`. Cleaned up unused imports (`ArrowLeft`, `useRouter`, `Link`, `Pressable`, `Linking`) and styles (`header`, `backButton`).
+
+#### 5. `account_type` null crash
+
+**Root cause:** `listing.seller.account_type.replace(/_/g, " ")` crashed when `account_type` was null.
+
+**Fix:** Added null fallback: `(listing.seller.account_type ?? "seller").replace(/_/g, " ")`
+
+### Files modified
+
+**Mobile:**
+- `mobile/src/services/listing.service.ts` — `getListing()` / `getListingWithRelations()` unwrap `{ listing: ... }` response
+- `mobile/src/app/profile/listings/index.tsx` — full rewrite: removed duplicate header, improved card styling, `router.push()` navigation
+- `mobile/src/app/listing/[id].tsx` — removed duplicate back button header, cleaned unused imports/styles, `account_type` null fix
+
+**Web:**
+- `src/app/api/listings/[id]/route.ts` — enriched GET response with images (entity_media), category, location (county), seller (profile)
+
+### Verification
+
+- Mobile typecheck: ✅ (2 pre-existing errors in `onboarding-gate.ts` / `deep-linking.ts` — Expo Router typed route limitation, not from our changes)
+- Web typecheck: ✅ (0 errors)
+- Emulator testing:
+  - My Listings page: clean header, "New Listing" button, two cards with status pills, dates, action buttons ✅
+  - Listing detail page: single back arrow, actual maize field photo loaded, full details (title, price, category, location, seller section) ✅
+
+### What remains (mobile–web parity)
+
+1. **Profile image upload** — currently display-only; no upload button on Edit Profile page
+2. **Broader parity audit** — admin dashboard, search filters, saved listings, credits purchase, payment history pages not yet verified on mobile
+3. **Pre-existing typecheck errors** — `onboarding-gate.ts(43,20)` and `deep-linking.ts(53,21)` — Expo Router typed route string assignment issues (framework limitation)
+
+### Where to start tomorrow
+
+1. **Profile image upload** — add image picker + upload to Edit Profile page (`mobile/src/app/profile/edit.tsx`). Web uses Cloudinary via `entity_media` with `entity_type: "profile"`. Mobile needs `expo-image-picker` + a new API endpoint or reuse `POST /api/media/upload-url`.
+2. **Search page parity** — verify mobile search results match web (filters, sorting, pagination).
+3. **Saved listings page** — verify `mobile/src/app/profile/saved/` works and matches web.
+4. **Credits & payments** — verify `mobile/src/app/profile/credits/` and `mobile/src/app/profile/payments/` pages work.
+

@@ -3,14 +3,11 @@ import {
   View,
   Text,
   ScrollView,
-  Pressable,
-  Linking,
 } from "react-native";
-import { useLocalSearchParams, Link, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
 import {
-  ArrowLeft,
   MapPin,
   Tag,
   Package,
@@ -55,7 +52,7 @@ const CATEGORY_ICONS: Record<string, typeof Tag> = {
 
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+
   const session = useSessionRestore();
   const { data: listing, isLoading, isError, error, refetch } = useListing(id ?? "");
 
@@ -112,18 +109,6 @@ export default function ListingDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          style={styles.backButton}
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.push("/(tabs)");
-          }}
-          hitSlop={12}
-        >
-          <ArrowLeft size={22} color={colors.primary} />
-        </Pressable>
-      </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <MediaGallery items={mediaItems} listingTitle={listing.title} />
@@ -211,7 +196,7 @@ export default function ListingDetailScreen() {
                 <View style={styles.sellerInfo}>
                   <Text style={styles.sellerName}>{sellerName}</Text>
                   <Text style={styles.sellerType}>
-                    {listing.seller.account_type.replace(/_/g, " ")}
+                    {(listing.seller.account_type ?? "seller").replace(/_/g, " ")}
                   </Text>
                 </View>
                 <BadgeCheck size={20} color={colors.secondary} />
@@ -273,21 +258,7 @@ function formatPrice(price: number): string {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
   center: { flex: 1, backgroundColor: colors.ivory },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: spacing[2],
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.md,
-  },
+
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: spacing[8] },
   body: { padding: spacing[4], gap: spacing[3] },
@@ -297,7 +268,7 @@ const styles = StyleSheet.create({
     fontSize: typography.cardHeading,
     fontWeight: "700",
     color: colors.text,
-    lineHeight: typography.lineHeightTight,
+    lineHeight: typography.cardHeading * typography.lineHeightTight,
   },
   featuredBadge: {
     flexDirection: "row",
@@ -336,7 +307,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: typography.body,
     color: colors.text,
-    lineHeight: typography.lineHeightRelaxed,
+    lineHeight: typography.body * typography.lineHeightRelaxed,
   },
   sellerCard: {
     flexDirection: "row",

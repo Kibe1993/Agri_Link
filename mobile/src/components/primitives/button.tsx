@@ -12,21 +12,56 @@ interface ButtonProps {
   disabled?: boolean;
   onPress?: () => void;
   style?: ViewStyle;
-
 }
 
-const variantStyles: Record<ButtonVariant, { bg: string; text: string; border: string }> = {
-  primary: { bg: colors.primary, text: colors.surface, border: colors.primary },
-  secondary: { bg: colors.secondary, text: colors.surface, border: colors.secondary },
-  outline: { bg: "transparent", text: colors.primary, border: colors.primary },
-  ghost: { bg: "transparent", text: colors.primary, border: "transparent" },
-  danger: { bg: colors.error, text: colors.surface, border: colors.error },
+const variantStyles: Record<ButtonVariant, {
+  bg: string;
+  text: string;
+  border: string;
+  borderWidth: number;
+  shadow: boolean;
+}> = {
+  primary: {
+    bg: colors.primary,
+    text: colors.surface,
+    border: colors.primary,
+    borderWidth: 0,
+    shadow: true,
+  },
+  secondary: {
+    bg: colors.secondary,
+    text: colors.surface,
+    border: colors.secondary,
+    borderWidth: 0,
+    shadow: true,
+  },
+  outline: {
+    bg: colors.surface,
+    text: colors.primary,
+    border: colors.border,
+    borderWidth: 1,
+    shadow: false,
+  },
+  ghost: {
+    bg: "transparent",
+    text: colors.primary,
+    border: "transparent",
+    borderWidth: 0,
+    shadow: false,
+  },
+  danger: {
+    bg: colors.error,
+    text: colors.surface,
+    border: colors.error,
+    borderWidth: 0,
+    shadow: true,
+  },
 };
 
 const sizeStyles: Record<ButtonSize, { paddingV: number; paddingH: number; fontSize: number }> = {
-  sm: { paddingV: spacing[2], paddingH: spacing[3], fontSize: typography.bodySm },
-  md: { paddingV: spacing[3], paddingH: spacing[4], fontSize: typography.body },
-  lg: { paddingV: spacing[4], paddingH: spacing[5], fontSize: typography.cardHeading },
+  sm: { paddingV: spacing[2], paddingH: spacing[4], fontSize: typography.bodySm },
+  md: { paddingV: spacing[3], paddingH: spacing[5], fontSize: typography.body },
+  lg: { paddingV: spacing[4], paddingH: spacing[6], fontSize: typography.cardHeading },
 };
 
 export function Button({ variant = "primary", size = "md", label, fullWidth, style, disabled, onPress }: ButtonProps) {
@@ -35,15 +70,22 @@ export function Button({ variant = "primary", size = "md", label, fullWidth, sty
 
   const buttonStyle: ViewStyle = {
     backgroundColor: v.bg,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     paddingVertical: s.paddingV,
     paddingHorizontal: s.paddingH,
-    minHeight: layout.touchTargetMin,
+    minHeight: 48,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: variant === "outline" ? 1.5 : 0,
+    borderWidth: v.borderWidth,
     borderColor: v.border,
-    opacity: disabled ? 0.5 : 1,
+    opacity: disabled ? 0.4 : 1,
+    ...(v.shadow ? {
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.15,
+      shadowRadius: 4,
+      elevation: 2,
+    } : {}),
     ...(fullWidth ? { width: "100%" as unknown as number } : {}),
   };
 
@@ -52,6 +94,7 @@ export function Button({ variant = "primary", size = "md", label, fullWidth, sty
     fontSize: s.fontSize,
     fontWeight: "600",
     textAlign: "center",
+    letterSpacing: 0.3,
   };
 
   return (

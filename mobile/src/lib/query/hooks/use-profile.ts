@@ -4,7 +4,10 @@ import {
   getProfile,
   getProfileOverview,
   getPublicProfile,
+  getMyProfile,
+  getMyCreditBalance,
   updateProfile,
+  updateMyProfile,
   updateProfileSettings,
   deleteAccount,
   getCredits,
@@ -13,6 +16,65 @@ import {
   getSavedListings,
 } from "@/services/profile.service";
 import type { Profile } from "@/types/auth.types";
+
+/**
+ * useMyProfile — fetches the authenticated user's own profile via
+ * /api/profile/me (resolved by Clerk user ID, not username).
+ * Pass `clerkUserId` (user.id from Clerk) — always present for signed-in users.
+ */
+export function useMyProfile(clerkUserId: string | null) {
+  return useQuery({
+    queryKey: clerkUserId ? ["profile", "me", clerkUserId] : ["profile", "me"],
+    queryFn: async () => {
+      const result = await getMyProfile();
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Failed to load profile");
+      }
+      return result.data;
+    },
+    enabled: !!clerkUserId,
+  });
+}
+
+/**
+ * useMyCreditBalance — fetches the authenticated user's credit balance via
+ * /api/profile/me/credits/balance (resolved by Clerk user ID).
+ */
+export function useMyCreditBalance(clerkUserId: string | null) {
+  return useQuery({
+    queryKey: clerkUserId ? ["credits", "me", clerkUserId] : ["credits", "me"],
+    queryFn: async () => {
+      const result = await getMyCreditBalance();
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Failed to load credit balance");
+      }
+      return result.data;
+    },
+    enabled: !!clerkUserId,
+  });
+}
+
+/**
+ * useUpdateMyProfile — updates the authenticated user's own profile via
+ * PATCH /api/profile/me (resolved by Clerk user ID, not username).
+ */
+export function useUpdateMyProfile(clerkUserId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: Partial<Profile>) => {
+      const result = await updateMyProfile(input);
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Failed to update profile");
+      }
+      return result.data;
+    },
+    onSuccess: () => {
+      if (clerkUserId) {
+        queryClient.invalidateQueries({ queryKey: ["profile", "me", clerkUserId] });
+      }
+    },
+  });
+}
 
 export function useProfile(username: string | null) {
   return useQuery({

@@ -36,12 +36,15 @@ export const onboardingSchema = z.object({
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
 
 export const profileUpdateSchema = z.object({
-  full_name: z.string().min(2).optional(),
-  phone_number: z.string().min(10).optional(),
-  email: z.string().email().optional(),
-  county_id: z.string().uuid().optional(),
-  locality: z.string().min(1).optional(),
+  full_name: z.string().min(2).optional().nullable(),
+  phone_number: z.string().min(10).optional().nullable(),
+  email: z.string().email().optional().nullable(),
+  county_id: z.string().uuid().optional().nullable(),
+  locality: z.string().min(1).optional().nullable(),
   profile_image_url: z.string().url().optional().nullable(),
+  profile_description: z.string().max(500).optional().nullable(),
+  whatsapp_number: z.string().min(10).optional().nullable(),
+  agricultural_operating_location: z.string().optional().nullable(),
 });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

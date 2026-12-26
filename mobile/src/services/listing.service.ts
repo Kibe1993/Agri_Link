@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch, apiDelete, ok, fail, normaliseError, getIdempotencyKey } from "@/lib/api/api-client";
+import { apiGet, apiPost, apiPatch, apiDelete, ok, fail, normaliseError, getIdempotencyKey, getApiClient } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
 import type { Listing, ListingWithRelations, PublishInput, PublishResult } from "@/types/listing.types";
@@ -37,11 +37,37 @@ export async function deleteListing(id: string): Promise<ApiResult<{ deleted: bo
 }
 
 export async function getListing(id: string): Promise<ApiResult<ListingDetail>> {
-  return apiGet<ListingDetail>(endpoints.listing(id));
+  try {
+    const response = await getApiClient().get(endpoints.listing(id));
+    const body = response.data as { listing?: ListingDetail };
+    if (body.listing) {
+      return ok(body.listing);
+    }
+    return fail({
+      code: "parse_failed",
+      message: "Unexpected response shape from listing endpoint",
+      statusCode: 500,
+    });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function getListingWithRelations(id: string): Promise<ApiResult<ListingWithRelations>> {
-  return apiGet<ListingWithRelations>(endpoints.listing(id));
+  try {
+    const response = await getApiClient().get(endpoints.listing(id));
+    const body = response.data as { listing?: ListingWithRelations };
+    if (body.listing) {
+      return ok(body.listing);
+    }
+    return fail({
+      code: "parse_failed",
+      message: "Unexpected response shape from listing endpoint",
+      statusCode: 500,
+    });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function publishListing(id: string, input?: PublishInput): Promise<ApiResult<PublishResult>> {

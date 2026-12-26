@@ -21,7 +21,7 @@ export function ModerationOutcome({ listingId, status, reason }: Props) {
   const message = reason ?? defaultMessage;
 
   const handleEdit = () => {
-    router.push({ pathname: "/create/[[...step]]", params: { step: "1", editId: listingId } });
+    router.push({ pathname: "/create/[step]", params: { step: "1", editId: listingId } });
   };
 
   return (
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.body, fontWeight: "700" },
   rejectedTitle: { color: colors.errorText },
   correctionsTitle: { color: colors.warningText },
-  message: { fontSize: typography.bodySm, color: colors.text, lineHeight: typography.lineHeightRelaxed },
+  message: { fontSize: typography.bodySm, color: colors.text, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
   editButton: {
     flexDirection: "row",
     alignItems: "center",

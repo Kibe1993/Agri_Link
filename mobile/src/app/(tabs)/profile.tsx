@@ -1,6 +1,6 @@
-import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
+import { StyleSheet, View, Text, Pressable, ScrollView, Alert, Linking, Image } from "react-native";
 import { Link, useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, type ComponentProps } from "react";
 import { useAuth, useUser } from "@clerk/expo";
 import {
   colors,
@@ -22,20 +22,27 @@ import {
   Pencil,
   BadgeCheck,
   ShieldCheck,
+  Phone,
+  Mail,
+  MapPin,
 } from "lucide-react-native";
-import { useProfile, useCreditBalance } from "@/lib/query/hooks/use-profile";
+import { useMyProfile, useMyCreditBalance } from "@/lib/query/hooks/use-profile";
+import { useCounties } from "@/lib/query/hooks/use-counties";
 import { useSessionRestore } from "@/lib/clerk/use-session-restore";
+import { isAdminRole } from "@/lib/clerk/onboarding-gate";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
+import type { County } from "@/types/auth.types";
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { signOut } = useAuth();
   const { user } = useUser();
   const session = useSessionRestore();
-  const username = user?.username ?? null;
+  const userId = user?.id ?? null;
 
-  const { data: profile, isLoading, isError, error } = useProfile(username);
-  const { data: creditBalance } = useCreditBalance(username);
+  const { data: profile, isLoading, isError, error } = useMyProfile(userId);
+  const { data: creditBalance } = useMyCreditBalance(userId);
+  const { data: counties = [] } = useCounties();
 
   const handleLogout = useCallback(() => {
     Alert.alert("Sign out", "Are you sure you want to sign out?", [
@@ -50,6 +57,10 @@ export default function ProfileScreen() {
       },
     ]);
   }, [signOut, router]);
+
+  const handleOpenAdmin = useCallback(() => {
+    void Linking.openURL("http://10.0.2.2:3000/admin");
+  }, []);
 
   if (session.state === "loading" || isLoading) {
     return (
@@ -75,6 +86,7 @@ export default function ProfileScreen() {
     );
   }
 
+
   if (isError || !profile) {
     return (
       <View style={styles.container}>
@@ -86,36 +98,102 @@ export default function ProfileScreen() {
     );
   }
 
-  const displayName = profile.full_name ?? user?.fullName ?? username ?? "User";
+  const displayName = profile.full_name ?? user?.fullName ?? profile.username ?? "User";
   const initials = displayName.charAt(0).toUpperCase();
-  const roleLabel = profile.account_type
-    ? profile.account_type.replace(/_/g, " ")
-    : "Member";
+  const isAdmin = isAdminRole(session.role);
+  const adminRoleLabel = isAdmin && session.role
+    ? session.role.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+    : null;
+  const roleLabel = adminRoleLabel
+    ?? (profile.account_type
+      ? profile.account_type.replace(/_/g, " ")
+      : "Member");
   const isVerified = profile.commercial_onboarding_completed;
   const balance = creditBalance?.balance ?? 0;
 
+  const countyName = profile.county_id
+    ? (counties as County[]).find((c) => c.id === profile.county_id)?.name ?? null
+    : null;
+  const locationParts = [
+    profile.locality,
+    countyName,
+  ].filter(Boolean) as string[];
+  const hasLocation = locationParts.length > 0;
+  const hasBio = !!profile.profile_description;
+  const hasPhone = !!profile.phone_number;
+  const hasEmail = !!profile.email;
+  const hasContact = hasPhone || hasEmail;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <View style={styles.avatar}>
-          {profile.profile_image_url ? (
-            <Text style={styles.avatarText}>{initials}</Text>
-          ) : (
-            <Text style={styles.avatarText}>{initials}</Text>
-          )}
-        </View>
-        <View style={styles.headerInfo}>
-          <Text style={styles.name}>{displayName}</Text>
-          <Text style={styles.role}>{roleLabel}</Text>
-          {isVerified ? (
-            <View style={styles.verifiedBadge}>
-              <BadgeCheck size={14} color={colors.success} />
-              <Text style={styles.verifiedText}>Verified</Text>
+      {/* Header card with avatar, name, location, bio */}
+      <View style={styles.headerCard}>
+        <View style={styles.headerRow}>
+          <View style={styles.avatar}>
+            {profile.profile_image_url ? (
+              <Image
+                source={{ uri: profile.profile_image_url }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
+            )}
+          </View>
+          <View style={styles.headerInfo}>
+            <Text style={styles.name}>{displayName}</Text>
+            <Text style={styles.role}>{roleLabel}</Text>
+            <View style={styles.badgeRow}>
+              {isAdmin ? (
+                <View style={styles.adminBadge}>
+                  <ShieldCheck size={12} color={colors.surface} />
+                  <Text style={styles.adminText}>Admin</Text>
+                </View>
+              ) : null}
+              {isVerified ? (
+                <View style={styles.verifiedBadge}>
+                  <BadgeCheck size={12} color={colors.successText} />
+                  <Text style={styles.verifiedText}>Verified</Text>
+                </View>
+              ) : null}
             </View>
-          ) : null}
+          </View>
         </View>
+
+        {/* Overview section: location + bio */}
+        {hasLocation || hasBio ? (
+          <View style={styles.overview}>
+            {hasLocation ? (
+              <View style={styles.overviewRow}>
+                <MapPin size={16} color={colors.textSecondary} />
+                <Text style={styles.overviewText}>{locationParts.join(", ")}</Text>
+              </View>
+            ) : null}
+            {hasBio ? (
+              <Text style={styles.bio}>{profile.profile_description}</Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Contact info */}
+        {hasContact ? (
+          <View style={styles.contactSection}>
+            {hasPhone ? (
+              <View style={styles.contactRow}>
+                <Phone size={16} color={colors.textSecondary} />
+                <Text style={styles.contactText}>{profile.phone_number}</Text>
+              </View>
+            ) : null}
+            {hasEmail ? (
+              <View style={styles.contactRow}>
+                <Mail size={16} color={colors.textSecondary} />
+                <Text style={styles.contactText}>{profile.email}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
+      {/* Credit balance */}
       <View style={styles.creditCard}>
         <View style={styles.creditCardLeft}>
           <CreditCard size={20} color={colors.surface} />
@@ -124,39 +202,43 @@ export default function ProfileScreen() {
         <Text style={styles.creditValue}>{balance}</Text>
       </View>
 
+      {/* Admin section */}
+      {isAdmin ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Administration</Text>
+          <Pressable style={styles.menuRow} onPress={handleOpenAdmin}>
+            <View style={styles.menuRowLeft}>
+              <ShieldCheck size={20} color={colors.primary} />
+              <Text style={styles.menuLabel}>Admin Dashboard</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Account section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Account</Text>
-        <Link href="/profile/edit" asChild>
-          <MenuRow icon={Pencil} label="Edit profile" />
-        </Link>
-        <Link href="/profile/listings" asChild>
-          <MenuRow icon={Package} label="My listings" />
-        </Link>
-        <Link href="/profile/saved" asChild>
-          <MenuRow icon={Heart} label="Saved listings" />
-        </Link>
+        <MenuRow icon={Pencil} label="Edit profile" onPress={() => router.push("/profile/edit")} />
+        <MenuRow icon={Package} label="My listings" onPress={() => router.push("/profile/listings")} />
+        <MenuRow icon={Heart} label="Saved listings" onPress={() => router.push("/profile/saved")} />
       </View>
 
+      {/* Financial section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Financial</Text>
-        <Link href="/profile/credits" asChild>
-          <MenuRow icon={CreditCard} label="Credits" />
-        </Link>
-        <Link href="/profile/payments" asChild>
-          <MenuRow icon={Receipt} label="Payment history" />
-        </Link>
+        <MenuRow icon={CreditCard} label="Credits" onPress={() => router.push("/profile/credits")} />
+        <MenuRow icon={Receipt} label="Payment history" onPress={() => router.push("/profile/payments")} />
       </View>
 
+      {/* App section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>App</Text>
-        <Link href="/(tabs)/notifications" asChild>
-          <MenuRow icon={Bell} label="Notifications" />
-        </Link>
-        <Link href="/profile/settings" asChild>
-          <MenuRow icon={Settings} label="Settings" />
-        </Link>
+        <MenuRow icon={Bell} label="Notifications" onPress={() => router.push("/(tabs)/notifications")} />
+        <MenuRow icon={Settings} label="Settings" onPress={() => router.push("/profile/settings")} />
       </View>
 
+      {/* Sign out */}
       <Pressable style={styles.logoutRow} onPress={handleLogout}>
         <LogOut size={20} color={colors.error} />
         <Text style={styles.logoutText}>Sign out</Text>
@@ -168,12 +250,13 @@ export default function ProfileScreen() {
 function MenuRow({
   icon: Icon,
   label,
+  ...pressableProps
 }: {
   icon: typeof ChevronRight;
   label: string;
-}) {
+} & Omit<ComponentProps<typeof Pressable>, "style">) {
   return (
-    <Pressable style={styles.menuRow}>
+    <Pressable style={styles.menuRow} {...pressableProps}>
       <View style={styles.menuRowLeft}>
         <Icon size={20} color={colors.primary} />
         <Text style={styles.menuLabel}>{label}</Text>
@@ -186,41 +269,99 @@ function MenuRow({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[4],
-    padding: spacing[4],
+
+  // Header card
+  headerCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.sm,
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[4],
+    padding: spacing[4],
+  },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+    flexShrink: 0,
   },
+  avatarImage: { width: 72, height: 72, resizeMode: "cover" },
   avatarText: { fontSize: 28, fontWeight: "700", color: colors.surface },
   headerInfo: { flex: 1, gap: 2 },
   name: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  role: { fontSize: typography.bodySm, color: colors.textSecondary, textTransform: "capitalize" },
+  role: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    textTransform: "capitalize",
+  },
+  badgeRow: { flexDirection: "row", alignItems: "center", gap: spacing[2], marginTop: 4 },
+
+  // Overview (location + bio)
+  overview: {
+    paddingHorizontal: spacing[4],
+    paddingBottom: spacing[3],
+    gap: spacing[2],
+  },
+  overviewRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  overviewText: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  bio: {
+    fontSize: typography.bodySm,
+    color: colors.text,
+    lineHeight: typography.bodySm * typography.lineHeightNormal,
+  },
+
+  // Contact info
+  contactSection: {
+    paddingHorizontal: spacing[4],
+    paddingBottom: spacing[4],
+    paddingTop: spacing[2],
+    gap: spacing[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  contactRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  contactText: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    flex: 1,
+  },
+
+  // Badges
   verifiedBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: 4,
     backgroundColor: colors.successBg,
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.pill,
-    alignSelf: "flex-start",
   },
   verifiedText: { fontSize: typography.metadata, color: colors.successText, fontWeight: "600" },
+  adminBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing[2],
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  adminText: { fontSize: typography.metadata, color: colors.surface, fontWeight: "600" },
+
+  // Credit card
   creditCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -233,6 +374,8 @@ const styles = StyleSheet.create({
   creditCardLeft: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   creditLabel: { fontSize: typography.bodySm, color: colors.surface, opacity: 0.9 },
   creditValue: { fontSize: 28, fontWeight: "700", color: colors.surface },
+
+  // Sections
   section: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -247,8 +390,9 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
-    marginBottom: spacing[1],
-    paddingHorizontal: spacing[2],
+    paddingHorizontal: spacing[4],
+    paddingTop: spacing[3],
+    paddingBottom: spacing[1],
   },
   menuRow: {
     flexDirection: "row",
@@ -262,6 +406,8 @@ const styles = StyleSheet.create({
   },
   menuRowLeft: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
   menuLabel: { fontSize: typography.body, color: colors.text, fontWeight: "500" },
+
+  // Sign out
   logoutRow: {
     flexDirection: "row",
     alignItems: "center",

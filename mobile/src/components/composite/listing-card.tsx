@@ -29,9 +29,16 @@ export function ListingCard({ item, variant = "default" }: ListingCardProps) {
 
   const locationText = locality ?? countyName ?? "Kenya";
 
+  // Flatten the conditional style so it is a single object — expo-router's
+  // <Slot> (used by <Link asChild>) throws on array styles.
+  const cardStyle =
+    variant === "compact"
+      ? StyleSheet.flatten([styles.card, styles.compact])
+      : styles.card;
+
   return (
     <Link href={`/listing/${id}`} asChild>
-      <Pressable style={[styles.card, variant === "compact" && styles.compact]}>
+      <Pressable style={cardStyle}>
         {primaryImage ? (
           <Image source={{ uri: primaryImage }} style={styles.image} resizeMode="cover" />
         ) : (

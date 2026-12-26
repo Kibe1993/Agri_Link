@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   infoTitle: { fontSize: typography.body, fontWeight: "600", color: colors.text, marginBottom: spacing[2] },
-  infoText: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.lineHeightRelaxed },
+  infoText: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
 });

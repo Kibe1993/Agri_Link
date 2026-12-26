@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing[3],
     fontSize: typography.bodySm,
     color: colors.textSecondary,
-    lineHeight: typography.lineHeightNormal,
+    lineHeight: typography.bodySm * typography.lineHeightNormal,
   },
   list: { padding: spacing[4], gap: spacing[3] },
 });

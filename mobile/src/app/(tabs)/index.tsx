@@ -2,7 +2,7 @@ import { StyleSheet, View, Text, Pressable, ScrollView, FlatList } from "react-n
 import { Link } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
 import { Search, MapPin } from "lucide-react-native";
-import { useDiscoveryFeed } from "@/lib/query/hooks/use-discovery-feed";
+import { useHomeFeed } from "@/lib/query/hooks/use-home-feed";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 
@@ -14,16 +14,17 @@ const categories = [
 ] as const;
 
 export default function HomeScreen() {
-  const { data: feed, isLoading, isError, error, refetch } = useDiscoveryFeed(1, 10);
+  const { items, isLoading, isError, error, refetch, source } = useHomeFeed(1, 10);
+
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Text style={styles.brandTitle}>Agrilink</Text>
-        <Text style={styles.brandSubtitle}>Kenya's agricultural marketplace</Text>
+        <Text style={styles.brandSubtitle}>Kenya&rsquo;s agricultural marketplace</Text>
       </View>
 
-      <Link href="/tabs/search" style={styles.searchBar} asChild>
+      <Link href="/(tabs)/search" style={styles.searchBar} asChild>
         <Pressable style={styles.searchInner}>
           <Search size={20} color={colors.textSecondary} />
           <Text style={styles.searchPlaceholder}>Search listings...</Text>
@@ -56,10 +57,16 @@ export default function HomeScreen() {
           message={error?.message}
           onRetry={() => refetch()}
         />
-      ) : feed && feed.items.length > 0 ? (
+      ) : items.length > 0 ? (
         <View style={styles.feedList}>
-          {feed.items.map((item) => (
-            <ListingCard key={item.listing_id} item={item} />
+          {source === "discovery" ? (
+            <Text style={styles.feedLabel}>Personalized for you</Text>
+          ) : null}
+          {items.map((item) => (
+            <ListingCard
+              key={"listing_id" in item ? item.listing_id : item.id}
+              item={item}
+            />
           ))}
         </View>
       ) : (
@@ -107,4 +114,11 @@ const styles = StyleSheet.create({
   categoryLabel: { fontSize: typography.body, fontWeight: "600", color: colors.primary },
   categoryDesc: { fontSize: typography.metadata, color: colors.textSecondary, marginTop: spacing[1] },
   feedList: { gap: spacing[3] },
+  feedLabel: {
+    fontSize: typography.metadata,
+    fontWeight: "600",
+    color: colors.copper,
+    textTransform: "uppercase" as const,
+    letterSpacing: 0.5,
+  },
 });

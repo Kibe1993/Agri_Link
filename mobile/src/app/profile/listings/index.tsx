@@ -1,51 +1,97 @@
 import { StyleSheet, View, Text, Pressable, FlatList, Alert } from "react-native";
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useUser } from "@clerk/expo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { colors, spacing, typography, radius, shadows, layout } from "@/styles/tokens";
 import { Plus, Trash2, Pencil, Package } from "lucide-react-native";
-import { useProfile } from "@/lib/query/hooks/use-profile";
 import { useDeleteListing } from "@/lib/query/hooks/use-listing";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
-import { apiGet } from "@/lib/api/api-client";
+import { getApiClient } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
-import type { ListingSummary } from "@/types/search.types";
 
-async function getMyListings(username: string): Promise<ApiResult<ListingSummary[]>> {
-  return apiGet<ListingSummary[]>(`${endpoints.profile(username)}/listings`);
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  active: colors.success,
-  draft: colors.textSecondary,
-  paused: colors.warning,
-  sold: colors.secondary,
-  expired: colors.textSecondary,
-  pending_review: colors.copper,
-  corrections_requested: colors.error,
-  rejected: colors.error,
+type MyListingRow = {
+  id: string;
+  title: string;
+  slug: string | null;
+  price: number | null;
+  currency: string | null;
+  status: string | null;
+  publication_state: string | null;
+  payment_state: string | null;
+  entitlement_state: string | null;
+  verification_state: string | null;
+  moderation_status: string | null;
+  commercial_classification: string | null;
+  commercial_bracket_id: string | null;
+  created_at: string;
+  updated_at: string | null;
 };
 
+async function getMyListings(): Promise<ApiResult<MyListingRow[]>> {
+  try {
+    const response = await getApiClient().get(endpoints.profileMeListings);
+    const body = response.data as { posts?: MyListingRow[] };
+    return { ok: true, data: body.posts ?? [], error: null };
+  } catch (error) {
+    return {
+      ok: false,
+      data: null,
+      error: {
+        code: "fetch_failed",
+        message: error instanceof Error ? error.message : "Failed to load listings",
+        statusCode: 500,
+      },
+    };
+  }
+}
+
+type StatusStyle = { bg: string; text: string; label: string };
+
+function getStatusStyle(state: string | null): StatusStyle {
+  switch (state) {
+    case "published":
+      return { bg: colors.successBg, text: colors.successText, label: "Published" };
+    case "draft":
+      return { bg: colors.neutralBg, text: colors.neutralText, label: "Draft" };
+    case "paused":
+      return { bg: colors.warningBg, text: colors.warningText, label: "Paused" };
+    case "expired":
+      return { bg: colors.neutralBg, text: colors.neutralText, label: "Expired" };
+    case "pending_review":
+      return { bg: colors.warningBg, text: colors.warningText, label: "Pending Review" };
+    case "corrections_requested":
+      return { bg: colors.errorBg, text: colors.errorText, label: "Action Needed" };
+    case "rejected":
+      return { bg: colors.errorBg, text: colors.errorText, label: "Rejected" };
+    default:
+      return { bg: colors.neutralBg, text: colors.neutralText, label: state?.replace(/_/g, " ") ?? "Unknown" };
+  }
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-KE", { month: "short", day: "numeric", year: "numeric" });
+}
+
 export default function MyListingsScreen() {
+  const router = useRouter();
   const { user } = useUser();
-  const username = user?.username ?? null;
-  const { data: profile } = useProfile(username);
+  const userId = user?.id ?? null;
   const deleteMutation = useDeleteListing();
   const queryClient = useQueryClient();
 
   const { data: listings, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["my-listings", profile?.username],
+    queryKey: ["my-listings", "me", userId],
     queryFn: async () => {
-      if (!profile?.username) throw new Error("Username required");
-      const result = await getMyListings(profile.username);
+      const result = await getMyListings();
       if (!result.ok || !result.data) {
         throw new Error(result.error?.message ?? "Failed to load listings");
       }
       return result.data;
     },
-    enabled: !!profile?.username,
+    enabled: !!userId,
   });
 
   const handleDelete = useCallback((id: string, title: string) => {
@@ -78,129 +124,161 @@ export default function MyListingsScreen() {
 
   const items = listings ?? [];
 
+  if (items.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.emptyContainer}>
+          <EmptyState title="No listings yet" message="Create your first listing to get started" />
+          <Pressable
+            style={styles.newButton}
+            onPress={() => router.push("/(tabs)/create")}
+          >
+            <Plus size={18} color={colors.surface} />
+            <Text style={styles.newButtonText}>New Listing</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>My Listings</Text>
-        <Link href="/(tabs)/create" asChild>
-          <Pressable style={styles.createButton}>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <Pressable
+            style={styles.newButton}
+            onPress={() => router.push("/(tabs)/create")}
+          >
             <Plus size={18} color={colors.surface} />
-            <Text style={styles.createText}>New</Text>
+            <Text style={styles.newButtonText}>New Listing</Text>
           </Pressable>
-        </Link>
-      </View>
-
-      {items.length === 0 ? (
-        <EmptyState title="No listings yet" message="Create your first listing to get started" />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Link href={`/listing/${item.id}`} asChild>
-                <Pressable style={styles.cardBody}>
-                  <View style={styles.cardLeft}>
-                    {item.primary_image_url ? (
-                      <View style={styles.thumbnail} />
-                    ) : (
-                      <View style={[styles.thumbnail, styles.thumbnailEmpty]}>
-                        <Package size={20} color={colors.textSecondary} />
-                      </View>
-                    )}
-                  </View>
-                  <View style={styles.cardInfo}>
-                    <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
-                    <Text style={styles.cardPrice}>KES {item.price.toLocaleString()}</Text>
-                    <View style={styles.statusRow}>
-                      <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[item.condition] ?? colors.textSecondary }]} />
-                      <Text style={styles.statusText}>{item.condition}</Text>
-                    </View>
-                  </View>
-                </Pressable>
-              </Link>
-              <View style={styles.cardActions}>
-                <Link href={`/profile/listings/${item.id}/edit`} asChild>
-                  <Pressable style={styles.actionButton} hitSlop={8}>
-                    <Pencil size={16} color={colors.primary} />
-                  </Pressable>
-                </Link>
-                <Pressable
-                  style={styles.actionButton}
-                  onPress={() => handleDelete(item.id, item.title)}
-                  hitSlop={8}
-                >
-                  <Trash2 size={16} color={colors.error} />
-                </Pressable>
+        }
+        renderItem={({ item }) => {
+          const status = getStatusStyle(item.publication_state);
+          return (
+            <Pressable
+              style={styles.card}
+              onPress={() => router.push(`/listing/${item.id}`)}
+              android_ripple={{ color: colors.primary10, radius: radius.md }}
+            >
+              <View style={styles.cardHeader}>
+                <View style={styles.thumbnail}>
+                  <Package size={22} color={colors.secondary} />
+                </View>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
+                  <Text style={styles.cardPrice}>
+                    KES {(item.price ?? 0).toLocaleString("en-KE", { maximumFractionDigits: 2 })}
+                  </Text>
+                </View>
+                <View style={[styles.statusPill, { backgroundColor: status.bg }]}>
+                  <Text style={[styles.statusText, { color: status.text }]}>{status.label}</Text>
+                </View>
               </View>
-            </View>
-          )}
-        />
-      )}
+              <View style={styles.cardFooter}>
+                <Text style={styles.dateText}>Created {formatDate(item.created_at)}</Text>
+                <View style={styles.actions}>
+                  <Pressable
+                    style={styles.actionButton}
+                    onPress={() => router.push(`/profile/listings/${item.id}/edit`)}
+                    hitSlop={8}
+                  >
+                    <Pencil size={15} color={colors.secondary} />
+                    <Text style={styles.actionText}>Edit</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.actionButton, styles.deleteButton]}
+                    onPress={() => handleDelete(item.id, item.title)}
+                    hitSlop={8}
+                  >
+                    <Trash2 size={15} color={colors.error} />
+                    <Text style={[styles.actionText, { color: colors.error }]}>Delete</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
-  header: {
+  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing[4] },
+  list: { padding: spacing[4], gap: spacing[3] },
+  newButton: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    padding: spacing[4],
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.primary },
-  createButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[1],
+    justifyContent: "center",
+    gap: spacing[2],
     backgroundColor: colors.primary,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
+    paddingVertical: spacing[3],
     borderRadius: radius.md,
     minHeight: layout.touchTargetMin,
+    marginBottom: spacing[2],
   },
-  createText: { fontSize: typography.bodySm, color: colors.surface, fontWeight: "600" },
-  list: { padding: spacing[4], gap: spacing[3] },
+  newButtonText: { fontSize: typography.bodySm, color: colors.surface, fontWeight: "600" },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden",
+    ...shadows.sm,
   },
-  cardBody: { flexDirection: "row", padding: spacing[3], gap: spacing[3] },
-  cardLeft: {},
-  thumbnail: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.sm,
-    backgroundColor: colors.secondaryLight,
-  },
-  thumbnailEmpty: { alignItems: "center", justifyContent: "center" },
-  cardInfo: { flex: 1, gap: 2 },
-  cardTitle: { fontSize: typography.body, fontWeight: "600", color: colors.text },
-  cardPrice: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "600" },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing[1], marginTop: 2 },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: typography.metadata, color: colors.textSecondary, textTransform: "capitalize" },
-  cardActions: {
+  cardHeader: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: spacing[2],
-    paddingHorizontal: spacing[3],
-    paddingBottom: spacing[3],
+    alignItems: "flex-start",
+    padding: spacing[4],
+    gap: spacing[3],
   },
-  actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
+  thumbnail: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
     backgroundColor: colors.secondaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
+  cardInfo: { flex: 1, gap: spacing[1] },
+  cardTitle: {
+    fontSize: typography.body,
+    fontWeight: "600",
+    color: colors.text,
+    lineHeight: typography.body * typography.lineHeightTight,
+  },
+  cardPrice: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "700" },
+  statusPill: {
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radius.pill,
+    alignSelf: "flex-start",
+  },
+  statusText: { fontSize: typography.metadata, fontWeight: "600" },
+  cardFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  dateText: { fontSize: typography.metadata, color: colors.textSecondary },
+  actions: { flexDirection: "row", gap: spacing[3] },
+  actionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+    paddingVertical: spacing[1],
+    paddingHorizontal: spacing[2],
+    minHeight: layout.touchTargetMin,
+  },
+  actionText: { fontSize: typography.metadata, color: colors.secondary, fontWeight: "600" },
+  deleteButton: {},
 });

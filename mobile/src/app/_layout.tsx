@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { colors } from "@/styles/tokens";
 import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
+import { ApiAuthBridge } from "@/lib/clerk/api-auth-bridge";
 import { queryClient } from "@/lib/query/query-client";
 
 const styles = StyleSheet.create({
@@ -13,6 +14,7 @@ const styles = StyleSheet.create({
 export default function RootLayout() {
   return (
     <ClerkAuthProvider>
+      <ApiAuthBridge />
       <QueryClientProvider client={queryClient}>
         <View style={styles.container}>
           <StatusBar style="dark" />
@@ -25,6 +27,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="+not-found" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -41,7 +44,7 @@ export default function RootLayout() {
           options={{ title: "Filters", presentation: "modal" }}
         />
         <Stack.Screen
-          name="create/[[...step]]"
+          name="create/[step]"
           options={{ title: "Create Listing", headerShown: false }}
         />
         <Stack.Screen

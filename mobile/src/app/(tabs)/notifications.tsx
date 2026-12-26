@@ -217,6 +217,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   itemTitle: { flex: 1, fontSize: typography.body, fontWeight: "600", color: colors.text },
-  itemMessage: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.lineHeightRelaxed },
+  itemMessage: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
   itemTimestamp: { fontSize: typography.metadata, color: colors.textSecondary },
 });

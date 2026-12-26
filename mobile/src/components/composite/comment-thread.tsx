@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   commentHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   author: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
   timestamp: { fontSize: typography.metadata, color: colors.textSecondary },
-  body: { fontSize: typography.body, color: colors.text, lineHeight: typography.lineHeightRelaxed },
+  body: { fontSize: typography.body, color: colors.text, lineHeight: typography.body * typography.lineHeightRelaxed },
   commentActions: { flexDirection: "row", gap: spacing[3], alignItems: "center", marginTop: spacing[1] },
   reactionCount: { fontSize: typography.metadata, color: colors.textSecondary },
   replyButton: { flexDirection: "row", alignItems: "center", gap: spacing[1] },

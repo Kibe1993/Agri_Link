@@ -1,5 +1,7 @@
 export { useDiscoveryFeed } from "./use-discovery-feed";
 export { useSearch } from "./use-search";
+export { useHomeFeed } from "./use-home-feed";
+export type { HomeFeedResult, HomeFeedSource } from "./use-home-feed";
 export {
   useListing,
   useCreateDraft,

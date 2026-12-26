@@ -56,7 +56,7 @@ export default function CreateScreen() {
   }
 
   const handleSelect = (type: ListingType) => {
-    router.push({ pathname: "/create/[[...step]]", params: { step: "0", category: type } });
+    router.push({ pathname: "/create/[step]", params: { step: "0", category: type } });
   };
 
   return (
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   },
   categoryInfo: { flex: 1, gap: 2 },
   categoryLabel: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  categoryDescription: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.lineHeightNormal },
+  categoryDescription: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightNormal },
 });

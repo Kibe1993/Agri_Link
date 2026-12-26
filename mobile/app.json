@@ -41,6 +41,8 @@
     },
     "plugins": [
       "expo-router",
+      "@clerk/expo-native-components",
+      "./plugins/with-cleartext-traffic",
       [
         "expo-secure-store",
         {
