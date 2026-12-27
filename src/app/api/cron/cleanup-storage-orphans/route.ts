@@ -2,11 +2,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { processStorageOrphanQueue } from "@/services/storage-orphan.service";
 import { logInfo, logError } from "@/lib/logger";
+import { verifyCronAuth } from "@/lib/cron-auth";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authHeader = request.headers.get("authorization");
   const env = getEnv();
-  if (authHeader !== `Bearer ${env.CRON_SECRET}`) {
+  if (!verifyCronAuth(authHeader, env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

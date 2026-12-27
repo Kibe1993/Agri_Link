@@ -6,7 +6,7 @@ import { Search, SlidersHorizontal, X, Sparkles, BookmarkPlus } from "lucide-rea
 import { useAuth } from "@clerk/expo";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { useCreateSavedSearch } from "@/lib/query/hooks/use-saved-searches";
-import { naturalLanguageSearch } from "@/services/search.service";
+import { naturalLanguageSearch, interpretedFiltersToSearchParams, search as searchListingsApi } from "@/services/search.service";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import {
@@ -43,6 +43,7 @@ export default function SearchScreen() {
   const [nlError, setNlError] = useState<string | null>(null);
   const createSavedSearchMutation = useCreateSavedSearch();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nlDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Debounce search query: update applied filters 400ms after typing stops
   useEffect(() => {
@@ -124,11 +125,21 @@ export default function SearchScreen() {
     setNlLoading(true);
     setNlError(null);
     try {
-      const result = await naturalLanguageSearch(text.trim());
-      if (result.ok && result.data) {
-        setNlResults(result.data.results);
+      // NF-04 fix: NL search returns an interpretation, not search results.
+      // Step 1: interpret the phrase → get filters.
+      // Step 2: call regular search with those filters → get listings.
+      const interpretation = await naturalLanguageSearch(text.trim());
+      if (!interpretation.ok || !interpretation.data) {
+        setNlError(interpretation.error?.message ?? "Search failed");
+        setNlResults([]);
+        return;
+      }
+      const searchParams = interpretedFiltersToSearchParams(interpretation.data.interpretedFilters);
+      const searchResult = await searchListingsApi(searchParams);
+      if (searchResult.ok && searchResult.data) {
+        setNlResults(searchResult.data.results);
       } else {
-        setNlError(result.error?.message ?? "Search failed");
+        setNlError(searchResult.error?.message ?? "Search failed");
         setNlResults([]);
       }
     } catch (err) {
@@ -149,7 +160,7 @@ export default function SearchScreen() {
       query: appliedFilters.q,
       category_id: appliedFilters.categoryId,
       subcategory_id: appliedFilters.subcategoryId,
-      county: appliedFilters.countyId,
+      geo_entity_id: appliedFilters.countyId,
       locality: appliedFilters.locality,
       min_price: appliedFilters.minPrice,
       max_price: appliedFilters.maxPrice,
@@ -225,7 +236,14 @@ export default function SearchScreen() {
               placeholder="e.g. fresh tomatoes in Nakuru under 200 KES"
               placeholderTextColor={colors.textSecondary}
               value={nlQuery}
-              onChangeText={handleNlSearch}
+              onChangeText={(text) => {
+                setNlQuery(text);
+                // L-21 fix: debounce NL search to avoid excessive API calls.
+                if (nlDebounceRef.current) clearTimeout(nlDebounceRef.current);
+                nlDebounceRef.current = setTimeout(() => {
+                  handleNlSearch(text);
+                }, 500);
+              }}
               returnKeyType="search"
             />
           </View>

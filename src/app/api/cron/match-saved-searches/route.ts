@@ -1,12 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { drainMatchQueue } from "@/services/saved-search.service";
 import { logInfo, logError } from "@/lib/logger";
+import { verifyCronAuth } from "@/lib/cron-auth";
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!verifyCronAuth(authHeader, cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

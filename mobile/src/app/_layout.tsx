@@ -1,11 +1,29 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
+import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { colors } from "@/styles/tokens";
 import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
 import { ApiAuthBridge } from "@/lib/clerk/api-auth-bridge";
 import { queryClient } from "@/lib/query/query-client";
+import { useDeepLinkHandler } from "@/lib/device/deep-linking";
+import { initCrashReporting } from "@/lib/device/crash-reporting";
+
+// NF-13 fix: Subscribe to OS deep link events at the root level.
+// This component renders nothing — it just sets up the event listener.
+function DeepLinkListener() {
+  useDeepLinkHandler();
+  return null;
+}
+
+// NF-12 fix: Initialize crash reporting at the root level.
+function CrashReportingInit() {
+  useEffect(() => {
+    initCrashReporting();
+  }, []);
+  return null;
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
@@ -18,6 +36,8 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <View style={styles.container}>
           <StatusBar style="dark" />
+          <CrashReportingInit />
+          <DeepLinkListener />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.ivory },

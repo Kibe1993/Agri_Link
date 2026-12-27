@@ -1,4 +1,5 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { clerkClient } from "@clerk/nextjs/server";
 
 import { addCapability } from "@/services/capability.service";
 import { ensureProfileUsername } from "@/services/profile.service";
@@ -134,6 +135,20 @@ export async function completeSimplifiedOnboarding(
   }
   console.log(`${tag} profile updated ok — profile_completed=true`);
 
+  // NF-02 fix: Sync profile_completed to Clerk publicMetadata so the mobile
+  // onboarding gate (which reads from Clerk) can detect completion.
+  try {
+    const client = await clerkClient();
+    await client.users.updateUser(clerkUserId, {
+      publicMetadata: { profile_completed: true },
+    });
+  } catch (clerkError) {
+    console.warn(
+      `${tag} Failed to sync profile_completed to Clerk metadata:`,
+      clerkError instanceof Error ? clerkError.message : "unknown error",
+    );
+  }
+
   const generatedUsername = await ensureProfileUsername(profileId, clerkUserId, displayName);
   if (generatedUsername) {
     console.log(`${tag} username generated — ${generatedUsername}`);
@@ -192,6 +207,20 @@ export async function completeListingContextOnboarding(
     throw new Error(`Failed to update profile: ${updateError.message}`);
   }
   console.log(`${tag} marketplace participation saved ok`);
+
+  // NF-02 fix: Sync first_listing_onboarding_completed to Clerk publicMetadata
+  // so the mobile onboarding gate can detect completion.
+  try {
+    const client = await clerkClient();
+    await client.users.updateUser(clerkUserId, {
+      publicMetadata: { first_listing_onboarding_completed: true },
+    });
+  } catch (clerkError) {
+    console.warn(
+      `${tag} Failed to sync first_listing_onboarding_completed to Clerk metadata:`,
+      clerkError instanceof Error ? clerkError.message : "unknown error",
+    );
+  }
 
   const { data: rpcData, error: rpcError } = await serviceClient
     .rpc("resolve_credit_rules", { p_participation_categories: parsed.activities });

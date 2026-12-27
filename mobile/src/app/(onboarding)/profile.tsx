@@ -39,9 +39,12 @@ export default function ProfileOnboardingScreen() {
     (data: FormValues) => {
       onboardingMutation.mutate(data, {
         onSuccess: () => {
-          Alert.alert("Profile complete", "Your profile has been saved.", [
-            { text: "Continue", onPress: () => router.replace("/(tabs)") },
-          ]);
+          // NF-02 fix (revised): Navigate to home after profile completion,
+          // matching the web flow (SimplifiedOnboardingForm → router.push("/")).
+          // The listing-context onboarding (Stage 3) is only triggered when
+          // the user taps "Create" and the onboarding gate detects
+          // first_listing_onboarding_completed === false.
+          router.replace("/(tabs)");
         },
         onError: (err: Error) => {
           Alert.alert("Onboarding failed", err.message);

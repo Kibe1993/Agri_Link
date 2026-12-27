@@ -1,4 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { persistQueryClient } from "@tanstack/react-query-persist-client";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,6 +14,27 @@ export const queryClient = new QueryClient({
     mutations: {
       retry: 0,
       networkMode: "online",
+    },
+  },
+});
+
+// L-23 fix: Persist query cache to AsyncStorage so cached data survives
+// app restarts. This reduces API calls on startup and enables offline-first
+// behaviour. The persister is initialized asynchronously — the app starts
+// with an empty cache and the persisted state is restored when ready.
+const asyncStoragePersister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key: "agrilink-query-cache",
+  throttleTime: 2000,
+});
+
+void persistQueryClient({
+  queryClient,
+  persister: asyncStoragePersister,
+  dehydrateOptions: {
+    shouldDehydrateQuery: (query) => {
+      // Don't persist queries that are loading or have errors.
+      return query.state.status === "success";
     },
   },
 });

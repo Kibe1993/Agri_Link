@@ -5,6 +5,7 @@ export const savedSearchCriteriaSchema = z.object({
   category_id: z.string().uuid().optional(),
   subcategory_id: z.string().uuid().optional(),
   county: z.string().max(100).optional(),
+  geo_entity_id: z.string().uuid().optional(),
   locality: z.string().max(100).optional(),
   min_price: z.number().nonnegative().optional(),
   max_price: z.number().nonnegative().optional(),

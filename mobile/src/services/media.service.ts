@@ -168,7 +168,8 @@ export async function reorderMedia(
   orderedMediaIds: string[],
 ): Promise<ApiResult<{ updated: boolean }>> {
   try {
-    await getApiClient().post(endpoints.mediaReorder, {
+    // NF-05 fix: web route is PATCH, not POST.
+    await getApiClient().patch(endpoints.mediaReorder, {
       entity: { entity_type: entityType, entity_id: entityId },
       ordered_media_ids: orderedMediaIds,
     });

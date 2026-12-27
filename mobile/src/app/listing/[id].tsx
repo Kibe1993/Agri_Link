@@ -86,6 +86,17 @@ export default function ListingDetailScreen() {
   const { trackListingView } = useBehaviouralTracking();
   const reactionState = useOfferingReactionState("listings", id ?? "");
 
+  // NF-01 fix: useRecommendations must be called unconditionally (Rules of Hooks).
+  // Previously this was called after early returns, causing a crash on every load.
+  const recommendationsQuery = useRecommendations(
+    {
+      categoryId: listing?.category?.id,
+      excludeListingIds: listing ? [listing.id] : [],
+      limit: 6,
+    },
+    { enabled: !!listing && listing.status === "active" },
+  );
+
   useEffect(() => {
     if (listing && listing.status === "active") {
       trackListingView(listing.id, {
@@ -233,14 +244,7 @@ export default function ListingDetailScreen() {
     .filter(Boolean)
     .join(", ");
 
-  const recommendationsQuery = useRecommendations(
-    {
-      categoryId: listing.category?.id,
-      excludeListingIds: [listing.id],
-      limit: 6,
-    },
-    { enabled: listing.status === "active" },
-  );
+
   const similarListings = recommendationsQuery.data?.recommendations ?? [];
 
   return (

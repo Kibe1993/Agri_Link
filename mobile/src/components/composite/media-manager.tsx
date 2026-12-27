@@ -14,9 +14,10 @@ import type { MediaAsset } from "@/types/media.types";
 interface MediaManagerProps {
   listingId: string;
   onMediaChanged?: () => void;
+  editable?: boolean;
 }
 
-export function MediaManager({ listingId, onMediaChanged }: MediaManagerProps) {
+export function MediaManager({ listingId, onMediaChanged, editable = true }: MediaManagerProps) {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
@@ -130,45 +131,49 @@ export function MediaManager({ listingId, onMediaChanged }: MediaManagerProps) {
                 </View>
               ) : null}
               <View style={styles.itemActions}>
-                <Pressable
-                  style={styles.actionBtn}
-                  onPress={() => handleSetPrimary(asset.id)}
-                  disabled={isBusy || asset.isPrimary}
-                  hitSlop={4}
-                >
-                  <Star
-                    size={14}
-                    color={asset.isPrimary ? colors.copper : colors.textSecondary}
-                    fill={asset.isPrimary ? colors.copper : "none"}
-                  />
-                </Pressable>
-                <Pressable
-                  style={styles.actionBtn}
-                  onPress={() => handleReorder(index, "up")}
-                  disabled={isBusy || index === 0}
-                  hitSlop={4}
-                >
-                  <ChevronUp size={14} color={index === 0 ? colors.textSecondary : colors.primary} />
-                </Pressable>
-                <Pressable
-                  style={styles.actionBtn}
-                  onPress={() => handleReorder(index, "down")}
-                  disabled={isBusy || index === assets.length - 1}
-                  hitSlop={4}
-                >
-                  <ChevronDown
-                    size={14}
-                    color={index === assets.length - 1 ? colors.textSecondary : colors.primary}
-                  />
-                </Pressable>
-                <Pressable
-                  style={styles.actionBtn}
-                  onPress={() => handleDelete(asset.id)}
-                  disabled={isBusy}
-                  hitSlop={4}
-                >
-                  <Trash2 size={14} color={colors.error} />
-                </Pressable>
+                {editable ? (
+                  <>
+                    <Pressable
+                      style={styles.actionBtn}
+                      onPress={() => handleSetPrimary(asset.id)}
+                      disabled={isBusy || asset.isPrimary}
+                      hitSlop={4}
+                    >
+                      <Star
+                        size={14}
+                        color={asset.isPrimary ? colors.copper : colors.textSecondary}
+                        fill={asset.isPrimary ? colors.copper : "none"}
+                      />
+                    </Pressable>
+                    <Pressable
+                      style={styles.actionBtn}
+                      onPress={() => handleReorder(index, "up")}
+                      disabled={isBusy || index === 0}
+                      hitSlop={4}
+                    >
+                      <ChevronUp size={14} color={index === 0 ? colors.textSecondary : colors.primary} />
+                    </Pressable>
+                    <Pressable
+                      style={styles.actionBtn}
+                      onPress={() => handleReorder(index, "down")}
+                      disabled={isBusy || index === assets.length - 1}
+                      hitSlop={4}
+                    >
+                      <ChevronDown
+                        size={14}
+                        color={index === assets.length - 1 ? colors.textSecondary : colors.primary}
+                      />
+                    </Pressable>
+                    <Pressable
+                      style={styles.actionBtn}
+                      onPress={() => handleDelete(asset.id)}
+                      disabled={isBusy}
+                      hitSlop={4}
+                    >
+                      <Trash2 size={14} color={colors.error} />
+                    </Pressable>
+                  </>
+                ) : null}
               </View>
             </View>
           ))}

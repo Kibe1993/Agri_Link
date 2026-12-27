@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
-import { addFavorite, getFavorites } from "@/services/favorite.service";
+import { addFavorite, getFavorites, isFavorited, removeFavorite } from "@/services/favorite.service";
 import { z } from "zod";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 
@@ -43,6 +43,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // L-01 fix: POST /favorites is a toggle — if already favorited, remove it.
+    const alreadyFavorited = await isFavorited(session, parsed.data.listing_id);
+    if (alreadyFavorited) {
+      await removeFavorite(session, parsed.data.listing_id);
+      return NextResponse.json({ favorited: false }, { status: 200 });
+    }
     const favorite = await addFavorite(session, parsed.data.listing_id);
     return NextResponse.json({ favorited: true, favorite }, { status: 201 });
   } catch (error) {

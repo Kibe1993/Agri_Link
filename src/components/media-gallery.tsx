@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import { FileText, ImageOff, Play, AlertTriangle, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { EntityType, MediaAsset } from "@/types/media.types";
 import styles from "./media-gallery.module.css";
@@ -110,15 +111,18 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
     <div className={styles.gallery}>
       <div className={styles.hero}>
         {active && active.mediaType === "image" && (
-          <img
+          <Image
             src={active.publicUrl}
             alt={active.originalFilename}
+            fill
+            sizes="(max-width: 768px) 100vw, 800px"
             className={styles.heroImage}
             onClick={openLightbox}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLightbox(); } }}
             aria-label="Open full-size image"
+            style={{ objectFit: "cover" }}
           />
         )}
         {active && active.mediaType === "video" && (
@@ -170,21 +174,25 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
               }}
             >
               {item.mediaType === "image" && (
-                <img
+                <Image
                   src={item.thumbnailUrl ?? item.publicUrl}
                   alt={item.originalFilename}
-                  loading="lazy"
+                  fill
+                  sizes="100px"
                   className={styles.thumbImage}
+                  style={{ objectFit: "cover" }}
                 />
               )}
               {item.mediaType === "video" && (
                 <div className={styles.thumbVideo}>
                   {item.thumbnailUrl ? (
-                    <img
+                    <Image
                       src={item.thumbnailUrl}
                       alt={item.originalFilename}
-                      loading="lazy"
+                      fill
+                      sizes="100px"
                       className={styles.thumbImage}
+                      style={{ objectFit: "cover" }}
                     />
                   ) : (
                     <div className={styles.thumbImage} aria-hidden="true" />
@@ -223,11 +231,14 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
           >
             <X aria-hidden="true" />
           </button>
-          <img
+          <Image
             src={active.publicUrl}
             alt={active.originalFilename}
+            fill
+            sizes="90vw"
             className={styles.lightboxImage}
             onClick={(e) => e.stopPropagation()}
+            style={{ objectFit: "contain" }}
           />
           {showArrows && (
             <>

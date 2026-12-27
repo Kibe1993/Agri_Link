@@ -1,6 +1,7 @@
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { writeAuditLog } from "@/services/audit.service";
 import { requirePermission } from "@/lib/permissions";
+import { clerkClient } from "@clerk/nextjs/server";
 import type { AuditLog } from "@/types/audit.types";
 import type { Payment } from "@/types/payment.types";
 import type { PricingConfig } from "@/types/payment.types";
@@ -268,8 +269,31 @@ export async function updateTicket(
 export async function suspendUser(session: Session, userId: string): Promise<void> {
   requirePermission(session, "admin:users:manage");
   const supabase = await getSupabase();
+
+  // NF-03 fix: Fetch clerk_user_id before suspending, then ban in Clerk
+  // to immediately revoke all sessions. Without this, a suspended user
+  // retains full API access until their Clerk session expires naturally.
+  const { data: profile } = await supabase
+    .from("profile")
+    .select("clerk_user_id")
+    .eq("id", userId)
+    .maybeSingle();
+
   const { error } = await supabase.from("profile").update({ is_active: false }).eq("id", userId);
   if (error) throw new Error(`Failed to suspend user: ${error.message}`);
+
+  // Best-effort Clerk ban — log warning if it fails but don't block the suspension.
+  if (profile?.clerk_user_id) {
+    try {
+      const client = await clerkClient();
+      await client.users.banUser(profile.clerk_user_id);
+    } catch (clerkError) {
+      console.warn(
+        "[admin.service] Failed to ban user in Clerk — profile suspended but session may remain active:",
+        clerkError instanceof Error ? clerkError.message : "unknown error",
+      );
+    }
+  }
 
   await writeAuditLog({
     admin_clerk_user_id: session.clerkUserId,
@@ -283,8 +307,28 @@ export async function suspendUser(session: Session, userId: string): Promise<voi
 export async function reactivateUser(session: Session, userId: string): Promise<void> {
   requirePermission(session, "admin:users:manage");
   const supabase = await getSupabase();
+
+  // NF-03 fix: Also unban in Clerk to restore session access.
+  const { data: profile } = await supabase
+    .from("profile")
+    .select("clerk_user_id")
+    .eq("id", userId)
+    .maybeSingle();
+
   const { error } = await supabase.from("profile").update({ is_active: true }).eq("id", userId);
   if (error) throw new Error(`Failed to reactivate user: ${error.message}`);
+
+  if (profile?.clerk_user_id) {
+    try {
+      const client = await clerkClient();
+      await client.users.unbanUser(profile.clerk_user_id);
+    } catch (clerkError) {
+      console.warn(
+        "[admin.service] Failed to unban user in Clerk:",
+        clerkError instanceof Error ? clerkError.message : "unknown error",
+      );
+    }
+  }
 
   await writeAuditLog({
     admin_clerk_user_id: session.clerkUserId,

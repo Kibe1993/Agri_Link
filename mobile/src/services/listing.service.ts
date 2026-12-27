@@ -18,7 +18,7 @@ export async function createDraft(input: CreateDraftInput): Promise<ApiResult<Li
       statusCode: 422,
     });
   }
-  console.log("[createDraft] Payload being sent to API:", JSON.stringify(parsed.data, null, 2));
+  // NF-14 fix: removed debug console.log that logged full listing payload in production.
   try {
     const response = await getApiClient().post(endpoints.listings, parsed.data);
     const body = response.data as { listing?: Listing };

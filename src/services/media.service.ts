@@ -16,7 +16,7 @@ import { verifyEntityOwnership } from "./media-ownership.service";
 import { verifyMimeType } from "./media-mime.service";
 import { logInfo, logError } from "@/lib/logger";
 import { enqueueStorageOrphan } from "./storage-orphan.service";
-import { COUNT_LIMITS, COUNT_LIMIT_TOTAL } from "@/types/media.types";
+import { COUNT_LIMITS, COUNT_LIMIT_TOTAL, SIZE_LIMITS } from "@/types/media.types";
 
 type EntityMediaRow = {
   id: string;
@@ -154,6 +154,18 @@ export async function confirmMediaUpload(
   const adapter = getStorageAdapter();
 
   const confirm = await adapter.confirmUpload(storagePath);
+
+  // NF-10 fix: Re-verify file size at confirmation time. The client claims
+  // a size during upload initiation, but the actual uploaded file could be
+  // larger. The storage adapter returns the real byte count from the provider.
+  const sizeLimit = SIZE_LIMITS[pendingRow.media_type as MediaType] ?? SIZE_LIMITS.image;
+  if (confirm.bytes > sizeLimit) {
+    await adapter.deleteAsset(storagePath).catch(() => {});
+    const limitMB = (sizeLimit / (1024 * 1024)).toFixed(0);
+    throw new MediaValidationError(
+      `File size ${(confirm.bytes / (1024 * 1024)).toFixed(1)}MB exceeds the ${limitMB}MB limit for ${pendingRow.media_type}`,
+    );
+  }
 
   const mimeResult = await verifyMimeType(
     adapter,

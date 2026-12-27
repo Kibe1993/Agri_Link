@@ -651,6 +651,54 @@ export async function refundPayment(
     }
   }
 
+  // NF-11 fix: Un-publish or un-feature listings when their payment is refunded.
+  // Without this, a refunded listing remains visible on the marketplace,
+  // allowing the seller to benefit from publication without paying.
+  const refundListingId =
+    payment.listing_id ??
+    (payment.payment_purpose === "credit_bundle" && payment.metadata?.listing_id
+      ? (payment.metadata.listing_id as string)
+      : null);
+
+  if (refundListingId) {
+    if (payment.payment_purpose === "featured_upgrade") {
+      // Just remove the featured flag — the listing stays published.
+      const { error: featureError } = await supabase
+        .from("listing")
+        .update({ is_featured: false })
+        .eq("id", refundListingId);
+
+      if (featureError) {
+        logError("payment.refund.unfeature_failed", {
+          payment_id: paymentId,
+          listing_id: refundListingId,
+          error: featureError.message,
+        });
+      }
+    } else {
+      // listing_fee or credit_bundle: transition back to draft.
+      const { error: statusError } = await supabase.rpc("transition_listing_status", {
+        p_actor: "system",
+        p_listing_id: refundListingId,
+        p_new_status: "draft",
+        p_reason: `Payment refunded: ${reason}`,
+      });
+
+      if (statusError) {
+        logError("payment.refund.unpublish_failed", {
+          payment_id: paymentId,
+          listing_id: refundListingId,
+          error: statusError.message,
+        });
+      } else {
+        logInfo("payment.refund.unpublished", {
+          payment_id: paymentId,
+          listing_id: refundListingId,
+        });
+      }
+    }
+  }
+
   logInfo("payment.refund.completed", {
     payment_id: paymentId,
     actor: actorProfileId,

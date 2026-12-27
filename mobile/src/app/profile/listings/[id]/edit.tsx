@@ -125,7 +125,29 @@ export default function EditListingScreen() {
     );
   }
 
-  const canEdit = listing.status === "draft" || listing.status === "corrections_requested";
+  // L-15 fix: Field-level gating matching web's getAllowedEditFields logic.
+  // Full edit (draft, corrections_requested): all fields editable.
+  // Limited edit (active, paused): only description, price, quantity_available, quantity_unit.
+  // No edit (sold, expired, suspended, etc.): all fields read-only.
+  const FULL_EDIT_STATUSES = new Set(["draft", "corrections_requested"]);
+  const LIMITED_EDIT_STATUSES = new Set(["active", "paused"]);
+  const LIMITED_EDIT_FIELDS = new Set([
+    "description",
+    "price",
+    "quantity_available",
+    "quantity_unit",
+  ]);
+
+  const listingStatus = listing.status ?? "";
+  const isFullEdit = FULL_EDIT_STATUSES.has(listingStatus);
+  const isLimitedEdit = LIMITED_EDIT_STATUSES.has(listingStatus);
+  const canEditAny = isFullEdit || isLimitedEdit;
+
+  const isFieldEditable = (fieldName: string): boolean => {
+    if (isFullEdit) return true;
+    if (isLimitedEdit) return LIMITED_EDIT_FIELDS.has(fieldName);
+    return false;
+  };
 
   return (
     <KeyboardAvoidingView
@@ -140,17 +162,27 @@ export default function EditListingScreen() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        {!canEdit ? (
+        {!canEditAny ? (
           <View style={styles.notice}>
             <Text style={styles.noticeText}>
-              This listing is {listing.status?.replace(/_/g, " ")}. Only draft or
-              corrections-requested listings can be fully edited. Title and price changes
-              are allowed but may trigger re-review.
+              This listing is {listing.status?.replace(/_/g, " ")}. Editing is disabled for
+              listings in this status.
+            </Text>
+          </View>
+        ) : !isFullEdit ? (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>
+              This listing is {listing.status?.replace(/_/g, " ")}. Only price, description,
+              and quantity fields can be edited. Changes may trigger re-review.
             </Text>
           </View>
         ) : null}
 
-        <MediaManager listingId={listing.id} onMediaChanged={() => refetch()} />
+        <MediaManager
+          listingId={listing.id}
+          onMediaChanged={() => refetch()}
+          editable={isFullEdit}
+        />
 
         <View style={styles.field}>
           <Text style={styles.label}>Title *</Text>
@@ -161,11 +193,12 @@ export default function EditListingScreen() {
             render={({ field: { value, onChange }, fieldState: { error } }) => (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, !isFieldEditable("title") && styles.inputDisabled]}
                   value={value}
                   onChangeText={onChange}
                   placeholder="Listing title"
                   placeholderTextColor={colors.textSecondary}
+                  editable={isFieldEditable("title")}
                 />
                 {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
               </>
@@ -180,7 +213,7 @@ export default function EditListingScreen() {
             name="description"
             render={({ field: { value, onChange } }) => (
               <TextInput
-                style={[styles.input, styles.textArea]}
+                style={[styles.input, styles.textArea, !isFieldEditable("description") && styles.inputDisabled]}
                 value={value}
                 onChangeText={onChange}
                 placeholder="Describe your listing..."
@@ -188,6 +221,7 @@ export default function EditListingScreen() {
                 multiline
                 numberOfLines={5}
                 textAlignVertical="top"
+                editable={isFieldEditable("description")}
               />
             )}
           />
@@ -205,12 +239,13 @@ export default function EditListingScreen() {
             render={({ field: { value, onChange }, fieldState: { error } }) => (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, !isFieldEditable("price") && styles.inputDisabled]}
                   value={value}
                   onChangeText={onChange}
                   placeholder="0.00"
                   placeholderTextColor={colors.textSecondary}
                   keyboardType="numeric"
+                  editable={isFieldEditable("price")}
                 />
                 {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
               </>
@@ -225,11 +260,12 @@ export default function EditListingScreen() {
             name="price_unit"
             render={({ field: { value, onChange } }) => (
               <TextInput
-                style={styles.input}
+                style={[styles.input, !isFieldEditable("price_unit") && styles.inputDisabled]}
                 value={value}
                 onChangeText={onChange}
                 placeholder="e.g. per kg, per bag"
                 placeholderTextColor={colors.textSecondary}
+                editable={isFieldEditable("price_unit")}
               />
             )}
           />
@@ -243,12 +279,13 @@ export default function EditListingScreen() {
               name="quantity_available"
               render={({ field: { value, onChange } }) => (
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, !isFieldEditable("quantity_available") && styles.inputDisabled]}
                   value={value}
                   onChangeText={onChange}
                   placeholder="0"
                   placeholderTextColor={colors.textSecondary}
                   keyboardType="numeric"
+                  editable={isFieldEditable("quantity_available")}
                 />
               )}
             />
@@ -260,11 +297,12 @@ export default function EditListingScreen() {
               name="quantity_unit"
               render={({ field: { value, onChange } }) => (
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, !isFieldEditable("quantity_unit") && styles.inputDisabled]}
                   value={value}
                   onChangeText={onChange}
                   placeholder="e.g. kg, bags"
                   placeholderTextColor={colors.textSecondary}
+                  editable={isFieldEditable("quantity_unit")}
                 />
               )}
             />
@@ -280,6 +318,7 @@ export default function EditListingScreen() {
               value={value}
               options={CONDITION_OPTIONS}
               onChange={onChange}
+              disabled={!isFieldEditable("condition")}
             />
           )}
         />
@@ -287,7 +326,7 @@ export default function EditListingScreen() {
         <Button
           label={updateMutation.isPending ? "Saving..." : "Save changes"}
           onPress={handleSubmit(handleSave)}
-          disabled={updateMutation.isPending || formState.isSubmitting}
+          disabled={updateMutation.isPending || formState.isSubmitting || !canEditAny}
           fullWidth
           style={{ marginTop: spacing[4] }}
         />
@@ -340,5 +379,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   textArea: { minHeight: 120, textAlignVertical: "top" },
+  inputDisabled: { opacity: 0.5, backgroundColor: colors.neutralBg },
   errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
 });

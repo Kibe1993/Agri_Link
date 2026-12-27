@@ -25,6 +25,7 @@ type Props = {
   onChange: (value: string) => void;
   searchable?: boolean;
   placeholder?: string;
+  disabled?: boolean;
 };
 
 export function SelectPicker({
@@ -34,6 +35,7 @@ export function SelectPicker({
   onChange,
   searchable = false,
   placeholder = "Select...",
+  disabled = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -67,7 +69,7 @@ export function SelectPicker({
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <Pressable style={styles.field} onPress={handleOpen}>
+      <Pressable style={[styles.field, disabled && styles.fieldDisabled]} onPress={handleOpen} disabled={disabled}>
         <Text
           style={[styles.fieldText, !selectedOption && styles.placeholder]}
           numberOfLines={1}
@@ -151,6 +153,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     minHeight: layout.touchTargetMin,
     backgroundColor: colors.surface,
+  },
+  fieldDisabled: {
+    opacity: 0.5,
   },
   fieldText: {
     fontSize: typography.body,

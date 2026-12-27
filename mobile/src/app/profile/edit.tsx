@@ -13,6 +13,7 @@ import {
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/query/hooks/use-profile";
 import { useCounties } from "@/lib/query/hooks/use-counties";
@@ -25,17 +26,10 @@ import { pickFromGallery } from "@/lib/device/media-picker";
 import { uploadProfileImage } from "@/services/profile.service";
 import { Camera } from "lucide-react-native";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { profileEditSchema, type ProfileEditInput } from "@/schemas/profile-edit.schema";
 import type { County } from "@/types/auth.types";
 
-type FormValues = {
-  full_name: string;
-  phone_number: string;
-  email: string;
-  profile_description: string;
-  county_id: string | null;
-  locality: string;
-  whatsapp_number: string;
-};
+type FormValues = ProfileEditInput;
 
 export default function ProfileEditScreen() {
   const router = useRouter();
@@ -49,7 +43,8 @@ export default function ProfileEditScreen() {
   const { data: counties = [] } = useCounties();
   const updateMutation = useUpdateMyProfile(userId);
 
-  const { control, handleSubmit, reset } = useForm<FormValues>({
+  const { control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+    resolver: zodResolver(profileEditSchema),
     defaultValues: {
       full_name: "",
       phone_number: "",
@@ -185,7 +180,6 @@ export default function ProfileEditScreen() {
           <Controller
             control={control}
             name="full_name"
-            rules={{ required: "Name is required", minLength: { value: 2, message: "Min 2 characters" } }}
             render={({ field: { value, onChange }, fieldState: { error } }) => (
               <>
                 <TextInput
@@ -206,15 +200,18 @@ export default function ProfileEditScreen() {
           <Controller
             control={control}
             name="phone_number"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.input}
-                value={value}
-                onChangeText={onChange}
-                placeholder="0712345678"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="phone-pad"
-              />
+            render={({ field: { value, onChange }, fieldState: { error } }) => (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="0712345678"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="phone-pad"
+                />
+                {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
+              </>
             )}
           />
         </View>
@@ -224,16 +221,19 @@ export default function ProfileEditScreen() {
           <Controller
             control={control}
             name="email"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.input}
-                value={value}
-                onChangeText={onChange}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
+            render={({ field: { value, onChange }, fieldState: { error } }) => (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="you@example.com"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+                {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
+              </>
             )}
           />
         </View>
@@ -243,17 +243,20 @@ export default function ProfileEditScreen() {
           <Controller
             control={control}
             name="profile_description"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                value={value}
-                onChangeText={onChange}
-                placeholder="Tell others about yourself..."
-                placeholderTextColor={colors.textSecondary}
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-              />
+            render={({ field: { value, onChange }, fieldState: { error } }) => (
+              <>
+                <TextInput
+                  style={[styles.input, styles.textArea]}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="Tell others about yourself..."
+                  placeholderTextColor={colors.textSecondary}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
+                />
+                {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
+              </>
             )}
           />
         </View>
@@ -294,15 +297,18 @@ export default function ProfileEditScreen() {
           <Controller
             control={control}
             name="whatsapp_number"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.input}
-                value={value}
-                onChangeText={onChange}
-                placeholder="0712345678"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="phone-pad"
-              />
+            render={({ field: { value, onChange }, fieldState: { error } }) => (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="0712345678"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="phone-pad"
+                />
+                {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
+              </>
             )}
           />
         </View>

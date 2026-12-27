@@ -38,6 +38,13 @@ export function useSessionRestore(): SessionInfo {
     }
 
     const role = (user?.publicMetadata?.role as string | undefined) ?? null;
+    // NF-02 fix (revised): Keep null default — the onboarding gate reads
+    // onboarding state from the Supabase profile (via useMyProfile), NOT
+    // from Clerk metadata.  Clerk metadata is a fast-path cache set by the
+    // web API after onboarding completion, but the Supabase profile is the
+    // single source of truth (matching the web's /(create)/layout.tsx gate).
+    // Defaulting to false would force existing users who completed onboarding
+    // before the metadata sync was added to repeat the entire flow.
     const profileCompleted =
       (user?.publicMetadata?.profile_completed as boolean | undefined) ?? null;
     const firstListingOnboardingCompleted =

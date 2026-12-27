@@ -3,6 +3,7 @@ export type SavedSearchCriteria = {
   category_id?: string;
   subcategory_id?: string;
   county?: string;
+  geo_entity_id?: string;
   locality?: string;
   min_price?: number;
   max_price?: number;
@@ -23,7 +24,7 @@ export type SavedSearch = {
   preferences: Record<string, unknown>;
   alert_frequency: AlertFrequency;
   is_paused: boolean;
-  last_match_count: number;
+  match_count: number;
   unread_match_count: number;
   last_checked_at: string | null;
   created_at: string;

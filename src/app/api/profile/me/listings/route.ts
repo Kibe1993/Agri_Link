@@ -50,7 +50,8 @@ export async function GET(request: NextRequest) {
     const { data, error } = await query;
     if (error) throw new Error(`Failed to fetch listings: ${error.message}`);
 
-    return NextResponse.json({ posts: data ?? [] });
+    // L-09 fix: return bare array, not { posts: [...] } — mobile expects ListingSummary[].
+    return NextResponse.json(data ?? []);
   } catch (error) {
     const status = getErrorStatusCode(error, 500);
     const message = safeErrorMessage(error, "Failed to fetch listings");
