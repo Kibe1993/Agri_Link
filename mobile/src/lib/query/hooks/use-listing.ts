@@ -3,6 +3,7 @@ import { queryKeys } from "@/lib/query/query-keys";
 import {
   getListing,
   createDraft,
+  createPost,
   updateListing,
   deleteListing,
   publishListing,
@@ -13,6 +14,7 @@ import {
 } from "@/services/listing.service";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
 import type { PublishInput, PublishResult, Listing } from "@/types/listing.types";
+import type { CreatePostResult } from "@/services/listing.service";
 import type { ApiResult } from "@/lib/api/types";
 
 export function useListing(id: string) {
@@ -36,6 +38,23 @@ export function useCreateDraft() {
       const result = await createDraft(input);
       if (!result.ok || !result.data) {
         throw new Error(result.error?.message ?? "Failed to create draft");
+      }
+      return result.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+    },
+  });
+}
+
+/** L-14: Use /api/posts/create for commercial classification + pricing */
+export function useCreatePost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateDraftInput & { activity: string }) => {
+      const result = await createPost(input);
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Failed to create post");
       }
       return result.data;
     },

@@ -45,7 +45,23 @@ export async function simplifiedOnboarding(input: ProgressiveOnboardingInput): P
   if (!parsed.success) {
     return validationError(parsed.error.issues[0]?.message ?? "Invalid onboarding input");
   }
-  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
+
+  // L-05: Split full_name into first_name + last_name for web API contract
+  const parts = parsed.data.full_name.trim().split(/\s+/);
+  const first_name = parts[0] ?? parsed.data.full_name;
+  const last_name = parts.slice(1).join(" ") || first_name;
+
+  // Only send fields the web simplifiedOnboardingSchema recognizes
+  const payload = {
+    first_name,
+    last_name,
+    phone_number: parsed.data.phone_number,
+    county_id: parsed.data.county_id,
+    locality: parsed.data.locality ?? undefined,
+    email: parsed.data.email ?? undefined,
+  };
+
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, payload);
 }
 
 export async function buyerOnboarding(input: BuyerOnboardingInput): Promise<ApiResult<OnboardingResult>> {

@@ -10,7 +10,7 @@ import { MediaStep } from "@/components/create/media-step";
 import { UnitPicker } from "@/components/create/unit-picker";
 import { SelectPicker } from "@/components/create/select-picker";
 import { useCategories } from "@/lib/query/hooks/use-categories";
-import { useCreateDraft } from "@/lib/query/hooks/use-listing";
+import { useCreateDraft, useCreatePost } from "@/lib/query/hooks/use-listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateListing } from "@/services/listing.service";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
@@ -39,6 +39,7 @@ export default function CreateWizardScreen() {
   const { data: counties } = useCounties();
   const { data: localities } = useLocalities(selectedCounty);
   const createDraftMutation = useCreateDraft();
+  const createPostMutation = useCreatePost();
   const queryClient = useQueryClient();
   const [draftId, setDraftId] = useState<string | null>(null);
   const [isPreparingDraft, setIsPreparingDraft] = useState(false);
@@ -151,8 +152,19 @@ export default function CreateWizardScreen() {
       const values = getValues();
       setIsPreparingDraft(true);
       try {
-        const created = await createDraftMutation.mutateAsync(buildDraftInput(values));
-        setDraftId(created.id);
+        // L-14: Route through /api/posts/create for commercial classification + pricing
+        const activityMap: Record<string, string> = {
+          produce: "sell_produce",
+          products: "sell_inputs",
+          services: "offer_services",
+          institutions: "other",
+        };
+        const activity = activityMap[categoryType] ?? "sell_produce";
+        const created = await createPostMutation.mutateAsync({
+          ...buildDraftInput(values),
+          activity,
+        });
+        setDraftId(created.listing.id);
       } catch (err) {
         Alert.alert(
           "Could not start draft",
@@ -164,7 +176,7 @@ export default function CreateWizardScreen() {
       setIsPreparingDraft(false);
     }
     goNext();
-  }, [step, validateStep, goNext, draftId, getValues, createDraftMutation, buildDraftInput]);
+  }, [step, validateStep, goNext, draftId, getValues, createPostMutation, buildDraftInput, categoryType]);
 
   const onSaveDraft = useCallback(
     async (data: WizardFormValues) => {
@@ -187,16 +199,26 @@ export default function CreateWizardScreen() {
         ]);
         return;
       }
-      createDraftMutation.mutate(input, {
-        onSuccess: (listing) => {
-          Alert.alert("Draft saved", "Your listing draft has been saved.", [
-            {
-              text: "Continue to publish",
-              onPress: () => router.push({ pathname: "/create/publish", params: { id: listing.id } }),
-            },
-          ]);
+      createPostMutation.mutate(
+        {
+          ...input,
+          activity: ({
+            produce: "sell_produce",
+            products: "sell_inputs",
+            services: "offer_services",
+            institutions: "other",
+          } as Record<string, string>)[categoryType] ?? "sell_produce",
         },
-        onError: (err: Error) => {
+        {
+          onSuccess: (result) => {
+            Alert.alert("Draft saved", "Your listing draft has been saved.", [
+              {
+                text: "Continue to publish",
+                onPress: () => router.push({ pathname: "/create/publish", params: { id: result.listing.id } }),
+              },
+            ]);
+          },
+          onError: (err: Error) => {
           Alert.alert("Save failed", err.message);
         },
       });

@@ -19,7 +19,47 @@ export async function createDraft(input: CreateDraftInput): Promise<ApiResult<Li
     });
   }
   console.log("[createDraft] Payload being sent to API:", JSON.stringify(parsed.data, null, 2));
-  return apiPost<Listing>(endpoints.listings, parsed.data);
+  try {
+    const response = await getApiClient().post(endpoints.listings, parsed.data);
+    const body = response.data as { listing?: Listing };
+    if (body.listing) return ok(body.listing);
+    return fail({ code: "parse_failed", message: "Unexpected response from create", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
+}
+
+/** L-14: Route through /api/posts/create for commercial classification + pricing */
+export type CreatePostResult = {
+  listing: Listing;
+  classification: unknown;
+  pricingPreview: { tokenRate: number; currency: string; bracket: unknown } | null;
+  paymentRequired: boolean;
+  paymentOptions: { creditsAvailable: number; subscriptionActive: boolean };
+};
+
+export async function createPost(
+  input: CreateDraftInput & { activity: string },
+): Promise<ApiResult<CreatePostResult>> {
+  const parsed = createDraftSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail({
+      code: "validation.failed",
+      message: parsed.error.issues[0]?.message ?? "Invalid input",
+      statusCode: 422,
+    });
+  }
+  try {
+    const response = await getApiClient().post(endpoints.postsCreate, {
+      activity: input.activity,
+      ...parsed.data,
+    });
+    const body = response.data as CreatePostResult;
+    if (body.listing) return ok(body);
+    return fail({ code: "parse_failed", message: "Unexpected response from posts/create", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function updateListing(id: string, input: UpdateListingInput): Promise<ApiResult<Listing>> {
@@ -31,7 +71,14 @@ export async function updateListing(id: string, input: UpdateListingInput): Prom
       statusCode: 422,
     });
   }
-  return apiPatch<Listing>(endpoints.listing(id), parsed.data);
+  try {
+    const response = await getApiClient().patch(endpoints.listing(id), parsed.data);
+    const body = response.data as { listing?: Listing };
+    if (body.listing) return ok(body.listing);
+    return fail({ code: "parse_failed", message: "Unexpected response from update", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function deleteListing(id: string): Promise<ApiResult<{ deleted: boolean }>> {
@@ -145,5 +192,5 @@ export async function getUserListings(params: SearchParamsInput): Promise<ApiRes
       statusCode: 422,
     });
   }
-  return apiGet<ListingSummary[]>(endpoints.listings, parsed.data as Record<string, unknown>);
+  return apiGet<ListingSummary[]>(endpoints.profileMeListings, parsed.data as Record<string, unknown>);
 }

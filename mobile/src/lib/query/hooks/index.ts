@@ -5,6 +5,7 @@ export type { HomeFeedResult, HomeFeedSource } from "./use-home-feed";
 export {
   useListing,
   useCreateDraft,
+  useCreatePost,
   useUpdateListing,
   useDeleteListing,
   usePublishListing,

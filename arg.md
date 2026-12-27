@@ -19,6 +19,7 @@
 | G | 19 medium/low audit fixes | COMPLETE | 2026-12-27 | 2026-12-27 |
 | H | Fresh web vs mobile comparison | COMPLETE | 2026-12-27 | 2026-12-27 |
 | I | Documentation consolidation + PDFs | COMPLETE | 2026-12-27 | 2026-12-27 |
+| J | Critical + high parity fixes (3C + 5H) | COMPLETE | 2026-12-27 | 2026-12-27 |
 
 ---
 
@@ -227,4 +228,12 @@
 | 2026-12-27 | I | Generated docs/dec_27_completeness.pdf and docs/PROJECT_MAP.pdf |
 | 2026-12-27 | I | Updated Agrilink-Project-Source.zip from git HEAD |
 | 2026-12-27 | I | Deleted 3 old PDFs (replaced with new comprehensive docs) |
-| 2026-12-27 | I | Phase I complete — ALL PHASES + DOCUMENTATION DONE |
+| 2026-12-27 | I | Phase I complete — ALL PHASES + DOCUMENTATION DONE || 2026-12-27 | J | Fixed L-05/L-13 (CRITICAL): Mobile onboarding schema — split full_name → first_name + last_name, made profile_image_url optional |
+| 2026-12-27 | J | Fixed L-14 (CRITICAL): Mobile listing creation now routes through /api/posts/create with commercial classification + activity mapping |
+| 2026-12-27 | J | Fixed L-02 (CRITICAL): Unwrapped { listing } envelope in createDraft + updateListing |
+| 2026-12-27 | J | Fixed L-01 (HIGH): Favorites POST now returns { favorited: true, favorite } |
+| 2026-12-27 | J | Verified L-03 (HIGH): Already aligned — mobile sends search_criteria, web expects search_criteria |
+| 2026-12-27 | J | Fixed L-07 (HIGH): Mobile error interceptor handles object error shapes (no more [object Object]) |
+| 2026-12-27 | J | Fixed L-08 (HIGH): updateProfile delegates to updateMyProfile (PATCH /api/profile/me) |
+| 2026-12-27 | J | Fixed L-09 (HIGH): getUserListings uses /api/profile/me/listings instead of /api/listings |
+| 2026-12-27 | J | Phase J complete — 3 critical + 5 high fixed, web typecheck+build PASS, mobile typecheck PASS (2 pre-existing) |

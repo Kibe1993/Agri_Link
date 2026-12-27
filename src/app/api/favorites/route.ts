@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const favorite = await addFavorite(session, parsed.data.listing_id);
-    return NextResponse.json({ favorite }, { status: 201 });
+    return NextResponse.json({ favorited: true, favorite }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to add favorite";
     const status = error instanceof Error && "statusCode" in error

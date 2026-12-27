@@ -81,10 +81,21 @@ export function normaliseError(error: unknown): ApiError {
   if (typeof error === "object" && error !== null && "response" in error) {
     const axiosError = error as AxiosError<{ error?: string; code?: string; details?: unknown }>;
     const status = axiosError.response?.status ?? 500;
-    const data = axiosError.response?.data;
+    const data = axiosError.response?.data as {
+      error?: string | { code?: string; message?: string };
+      code?: string;
+      details?: unknown;
+    };
+    const apiError = data?.error;
+    const message =
+      typeof apiError === "string"
+        ? apiError
+        : typeof apiError === "object" && apiError !== null
+          ? (apiError.message ?? apiError.code ?? axiosError.message ?? "An error occurred")
+          : axiosError.message ?? "An error occurred";
     return {
       code: data?.code ?? `http.${status}`,
-      message: data?.error ?? axiosError.message ?? "An error occurred",
+      message,
       details: data?.details,
       statusCode: status,
     };

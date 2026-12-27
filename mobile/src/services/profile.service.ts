@@ -96,8 +96,8 @@ export async function getPublicProfile(username: string): Promise<ApiResult<Prof
   }
 }
 
-export async function updateProfile(username: string, input: Partial<Profile>): Promise<ApiResult<Profile>> {
-  return apiPatch<Profile>(endpoints.profile(username), input);
+export async function updateProfile(_username: string, input: Partial<Profile>): Promise<ApiResult<Profile>> {
+  return updateMyProfile(input);
 }
 
 /** S12: web returns {profile}, unwrap to bare Profile */

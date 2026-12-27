@@ -38,7 +38,7 @@ export const simplifiedOnboardingSchema = z.object({
   first_name: z.string().min(1, "First name is required").max(100, "First name is too long"),
   last_name: z.string().min(1, "Last name is required").max(100, "Last name is too long"),
   display_name: z.string().max(200).optional().nullable(),
-  profile_image_url: z.string().url("A profile photograph is required").min(1, "A profile photograph is required"),
+  profile_image_url: z.string().url("Invalid URL").optional().nullable(),
   phone_number: z.string().min(10, "Valid phone number is required").max(20),
   county_id: z.string().uuid("Valid county required"),
   geo_entity_id: z.string().uuid().optional().nullable(),
