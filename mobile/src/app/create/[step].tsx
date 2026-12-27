@@ -153,11 +153,12 @@ export default function CreateWizardScreen() {
       setIsPreparingDraft(true);
       try {
         // L-14: Route through /api/posts/create for commercial classification + pricing
-        const activityMap: Record<string, string> = {
+        // Map mobile ListingType → web postingActivitySchema enum
+        const activityMap: Record<ListingType, string> = {
           produce: "sell_produce",
-          products: "sell_inputs",
-          services: "offer_services",
-          institutions: "other",
+          products: "advertise_inputs",
+          services: "offer_service",
+          finance: "publish_institutional_offering",
         };
         const activity = activityMap[categoryType] ?? "sell_produce";
         const created = await createPostMutation.mutateAsync({
@@ -204,10 +205,10 @@ export default function CreateWizardScreen() {
           ...input,
           activity: ({
             produce: "sell_produce",
-            products: "sell_inputs",
-            services: "offer_services",
-            institutions: "other",
-          } as Record<string, string>)[categoryType] ?? "sell_produce",
+            products: "advertise_inputs",
+            services: "offer_service",
+            finance: "publish_institutional_offering",
+          } as Record<ListingType, string>)[categoryType] ?? "sell_produce",
         },
         {
           onSuccess: (result) => {
@@ -247,7 +248,12 @@ export default function CreateWizardScreen() {
             counties={counties ?? []}
             localities={localities ?? []}
             selectedCounty={selectedCounty}
-            onSelectCounty={setSelectedCounty}
+            onSelectCounty={(id) => {
+              setSelectedCounty(id);
+              setValue("location_id", id);
+            }}
+            selectedLocality={watch("location_id") ?? null}
+            onSelectLocality={(id) => setValue("location_id", id)}
           />
         ) : null}
 
@@ -342,9 +348,11 @@ type DetailsStepProps = {
   localities: { id: string; name: string }[];
   selectedCounty: string | null;
   onSelectCounty: (id: string) => void;
+  selectedLocality: string | null;
+  onSelectLocality: (id: string) => void;
 };
 
-function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty }: DetailsStepProps) {
+function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality }: DetailsStepProps) {
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Listing Details</Text>
@@ -484,9 +492,9 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
       {selectedCounty && localities.length > 0 ? (
         <SelectPicker
           label="Locality"
-          value={null}
+          value={selectedLocality}
           options={localities.map((l) => ({ value: l.id, label: l.name }))}
-          onChange={() => undefined}
+          onChange={onSelectLocality}
           searchable
         />
       ) : null}

@@ -13,21 +13,6 @@ import {
 } from "@/schemas/onboarding.schema";
 
 
-const CAPABILITY_OPTIONS: { value: ProgressiveOnboardingInput["capabilities"][number]; label: string }[] = [
-  { value: "buyer", label: "Buyer" },
-  { value: "individual_seller", label: "Individual Seller" },
-  { value: "business_seller", label: "Business Seller" },
-  { value: "service_provider", label: "Service Provider" },
-  { value: "supplier", label: "Supplier" },
-  { value: "institution_representative", label: "Institution Rep" },
-];
-
-const ACCOUNT_TYPES: { value: "individual" | "business" | "service_provider"; label: string }[] = [
-  { value: "individual", label: "Individual" },
-  { value: "business", label: "Business" },
-  { value: "service_provider", label: "Service Provider" },
-];
-
 type FormValues = ProgressiveOnboardingInput;
 
 export default function ProfileOnboardingScreen() {
@@ -40,22 +25,15 @@ export default function ProfileOnboardingScreen() {
   const {
     control,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(progressiveOnboardingSchema),
     defaultValues: {
-      capabilities: ["buyer"],
       full_name: "",
       phone_number: "",
       county_id: "",
-      account_type: "individual",
-      business: null,
     },
   });
-
-  const accountType = watch("account_type");
-  const capabilities = watch("capabilities");
 
   const onSubmit = useCallback(
     (data: FormValues) => {
@@ -77,41 +55,6 @@ export default function ProfileOnboardingScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Complete Your Profile</Text>
       <Text style={styles.subtitle}>Tell us about yourself to get started</Text>
-
-      <View style={styles.section}>
-        <Text style={styles.label}>What do you want to do?</Text>
-        <Controller
-          control={control}
-          name="capabilities"
-          render={({ field: { value, onChange } }) => (
-            <View style={styles.chipRow}>
-              {CAPABILITY_OPTIONS.map((opt) => {
-                const selected = value.includes(opt.value);
-                return (
-                  <Pressable
-                    key={opt.value}
-                    style={[styles.chip, selected && styles.chipActive]}
-                    onPress={() => {
-                      if (selected) {
-                        onChange(value.filter((v) => v !== opt.value));
-                      } else {
-                        onChange([...value, opt.value]);
-                      }
-                    }}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        />
-        {errors.capabilities ? (
-          <Text style={styles.errorText}>{errors.capabilities.message?.toString()}</Text>
-        ) : null}
-      </View>
 
       <View style={styles.section}>
         <Text style={styles.label}>Full name *</Text>
@@ -148,25 +91,6 @@ export default function ProfileOnboardingScreen() {
           )}
         />
         {errors.phone_number ? <Text style={styles.errorText}>{errors.phone_number.message}</Text> : null}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.label}>Email (optional)</Text>
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { value, onChange } }) => (
-            <TextInput
-              style={styles.input}
-              value={value ?? ""}
-              onChangeText={onChange}
-              placeholder="you@example.com"
-              placeholderTextColor={colors.textSecondary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-          )}
-        />
       </View>
 
       <View style={styles.section}>
@@ -226,70 +150,6 @@ export default function ProfileOnboardingScreen() {
                   })}
                 </View>
               </ScrollView>
-            )}
-          />
-        </View>
-      ) : null}
-
-      <View style={styles.section}>
-        <Text style={styles.label}>Account type</Text>
-        <Controller
-          control={control}
-          name="account_type"
-          render={({ field: { value, onChange } }) => (
-            <View style={styles.chipRow}>
-              {ACCOUNT_TYPES.map((opt) => {
-                const selected = value === opt.value;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    style={[styles.chip, selected && styles.chipActive]}
-                    onPress={() => onChange(opt.value)}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        />
-      </View>
-
-      {accountType === "business" ? (
-        <View style={styles.section}>
-          <Text style={styles.label}>Business name *</Text>
-          <Controller
-            control={control}
-            name="business"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.input}
-                value={value?.business_name ?? ""}
-                onChangeText={(v) => onChange({ ...(value ?? {}), business_name: v })}
-                placeholder="Business name"
-                placeholderTextColor={colors.textSecondary}
-              />
-            )}
-          />
-        </View>
-      ) : null}
-
-      {accountType === "service_provider" ? (
-        <View style={styles.section}>
-          <Text style={styles.label}>Specialisation *</Text>
-          <Controller
-            control={control}
-            name="specialisation"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.input}
-                value={value ?? ""}
-                onChangeText={onChange}
-                placeholder="e.g. Veterinary services"
-                placeholderTextColor={colors.textSecondary}
-              />
             )}
           />
         </View>

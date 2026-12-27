@@ -71,27 +71,10 @@ export const institutionOnboardingSchema = z.object({
 export type InstitutionOnboardingInput = z.infer<typeof institutionOnboardingSchema>;
 
 export const progressiveOnboardingSchema = z.object({
-  capabilities: capabilitySelectionSchema.shape.capabilities,
-  full_name: z.string().min(1).max(200),
-  phone_number: z.string().min(10).max(20),
-  email: z.string().email().optional(),
-  county_id: z.string().uuid(),
+  full_name: z.string().min(1, "Full name is required").max(200),
+  phone_number: z.string().min(10, "Valid phone number is required").max(20),
+  county_id: z.string().uuid("Valid county is required"),
   locality: z.string().max(200).optional().nullable(),
-  account_type: z.enum(["individual", "business", "service_provider"]).default("individual"),
-  business: z
-    .object({
-      business_name: z.string().min(1).max(200),
-      business_type: z.string().max(100).optional().nullable(),
-      business_phone: z.string().min(10).max(20),
-      business_email: z.string().email(),
-      business_location: z.string().max(300).optional().nullable(),
-      business_description: z.string().max(2000).optional().nullable(),
-    })
-    .nullable()
-    .optional(),
-  specialisation: z.string().max(200).optional().nullable(),
-  qualifications: z.string().max(2000).optional().nullable(),
-  service_coverage_areas: z.array(z.string()).optional(),
 });
 
 export type ProgressiveOnboardingInput = z.infer<typeof progressiveOnboardingSchema>;

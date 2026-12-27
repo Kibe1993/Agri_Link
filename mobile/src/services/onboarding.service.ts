@@ -58,7 +58,7 @@ export async function simplifiedOnboarding(input: ProgressiveOnboardingInput): P
     phone_number: parsed.data.phone_number,
     county_id: parsed.data.county_id,
     locality: parsed.data.locality ?? undefined,
-    email: parsed.data.email ?? undefined,
+
   };
 
   return apiPost<OnboardingResult>(endpoints.onboardingSimplified, payload);
