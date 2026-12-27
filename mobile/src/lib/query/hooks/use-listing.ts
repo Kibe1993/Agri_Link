@@ -6,9 +6,14 @@ import {
   updateListing,
   deleteListing,
   publishListing,
+  renewListing,
+  pauseListing,
+  markListingSold,
+  reactivateListing,
 } from "@/services/listing.service";
 import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
-import type { PublishInput, PublishResult } from "@/types/listing.types";
+import type { PublishInput, PublishResult, Listing } from "@/types/listing.types";
+import type { ApiResult } from "@/lib/api/types";
 
 export function useListing(id: string) {
   return useQuery({
@@ -89,4 +94,35 @@ export function usePublishListing() {
       }
     },
   });
+}
+function useListingAction(actionFn: (id: string) => Promise<ApiResult<Listing>>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const result = await actionFn(id);
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Action failed");
+      }
+      return result.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+    },
+  });
+}
+
+export function useRenewListing() {
+  return useListingAction(renewListing);
+}
+
+export function usePauseListing() {
+  return useListingAction(pauseListing);
+}
+
+export function useMarkListingSold() {
+  return useListingAction(markListingSold);
+}
+
+export function useReactivateListing() {
+  return useListingAction(reactivateListing);
 }

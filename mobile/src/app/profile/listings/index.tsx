@@ -4,8 +4,8 @@ import { useCallback } from "react";
 import { useUser } from "@clerk/expo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { colors, spacing, typography, radius, shadows, layout } from "@/styles/tokens";
-import { Plus, Trash2, Pencil, Package } from "lucide-react-native";
-import { useDeleteListing } from "@/lib/query/hooks/use-listing";
+import { Plus, Trash2, Pencil, Package, Send } from "lucide-react-native";
+import { useDeleteListing, usePublishListing } from "@/lib/query/hooks/use-listing";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
 import { getApiClient } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -80,6 +80,7 @@ export default function MyListingsScreen() {
   const { user } = useUser();
   const userId = user?.id ?? null;
   const deleteMutation = useDeleteListing();
+  const publishMutation = usePublishListing();
   const queryClient = useQueryClient();
 
   const { data: listings, isLoading, isError, error, refetch } = useQuery({
@@ -110,6 +111,43 @@ export default function MyListingsScreen() {
       },
     ]);
   }, [deleteMutation, queryClient]);
+
+  const handlePublish = useCallback((id: string, title: string) => {
+    Alert.alert("Publish listing", `Publish "${title}" to the marketplace?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Publish",
+        onPress: () => {
+          publishMutation.mutate(
+            { id },
+            {
+              onSuccess: (result) => {
+                if (result.status === "active") {
+                  Alert.alert("Published", result.message ?? "Your listing is now live.");
+                } else if (result.status === "pending") {
+                  Alert.alert(
+                    "Payment required",
+                    result.customerMessage ?? `Publishing fee: KES ${result.fee}`,
+                    [
+                      {
+                        text: "Pay now",
+                        onPress: () => router.push("/profile/credits"),
+                      },
+                      { text: "Later", style: "cancel" },
+                    ],
+                  );
+                }
+                queryClient.invalidateQueries({ queryKey: ["my-listings"] });
+              },
+              onError: (err: Error) => {
+                Alert.alert("Publish failed", err.message);
+              },
+            },
+          );
+        },
+      },
+    ]);
+  }, [publishMutation, queryClient, router]);
 
   if (isLoading) {
     return <View style={styles.container}><LoadingState label="Loading your listings..." /></View>;
@@ -181,6 +219,16 @@ export default function MyListingsScreen() {
               <View style={styles.cardFooter}>
                 <Text style={styles.dateText}>Created {formatDate(item.created_at)}</Text>
                 <View style={styles.actions}>
+                  {item.publication_state === "draft" ? (
+                    <Pressable
+                      style={styles.actionButton}
+                      onPress={() => handlePublish(item.id, item.title)}
+                      hitSlop={8}
+                    >
+                      <Send size={15} color={colors.primary} />
+                      <Text style={[styles.actionText, { color: colors.primary }]}>Publish</Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     style={styles.actionButton}
                     onPress={() => router.push(`/profile/listings/${item.id}/edit`)}

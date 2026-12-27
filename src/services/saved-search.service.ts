@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getEnv } from "@/lib/env";
@@ -19,13 +20,7 @@ type SavedSearchUpdate = Database["public"]["Tables"]["saved_search"]["Update"];
 
 function computeCriteriaHash(criteria: Record<string, unknown>): string {
   const normalized = JSON.stringify(criteria, Object.keys(criteria).sort());
-  let hash = 0;
-  for (let i = 0; i < normalized.length; i++) {
-    const char = normalized.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash |= 0;
-  }
-  return Math.abs(hash).toString(16);
+  return createHash("sha256").update(normalized).digest("hex");
 }
 
 export async function createSavedSearch(
@@ -92,8 +87,7 @@ export async function getSavedSearches(
     .select(
       `
         *,
-        match_count: saved_search_match!left ( count ),
-        unread_match_count: saved_search_match!left ( count )
+        match_count: saved_search_match!left ( count )
       `,
     )
     .eq("buyer_profile_id", session.profile.id)
@@ -101,14 +95,32 @@ export async function getSavedSearches(
 
   if (!data) return [];
 
+  // Fetch unread counts (notification_sent = false) in a single batch query
+  const savedSearchIds = (data as unknown[]).map(
+    (r) => (r as Record<string, unknown>).id as string,
+  );
+  const { data: unreadData } = await supabase
+    .from("saved_search_match")
+    .select("saved_search_id")
+    .eq("notification_sent", false)
+    .in("saved_search_id", savedSearchIds);
+
+  const unreadCounts = new Map<string, number>();
+  for (const row of (unreadData ?? []) as Array<{ saved_search_id: string }>) {
+    unreadCounts.set(
+      row.saved_search_id,
+      (unreadCounts.get(row.saved_search_id) ?? 0) + 1,
+    );
+  }
+
   return (data as unknown[]).map((row) => {
     const r = row as Record<string, unknown>;
     const matchCount = r.match_count as { count: number } | null;
-    const unreadMatchCount = r.unread_match_count as { count: number } | null;
+    const id = r.id as string;
     return {
       ...(r as unknown as SavedSearch),
       match_count: matchCount?.count ?? 0,
-      unread_match_count: unreadMatchCount?.count ?? 0,
+      unread_match_count: unreadCounts.get(id) ?? 0,
     };
   });
 }
@@ -198,7 +210,7 @@ export async function drainMatchQueue(listingId?: string): Promise<number> {
     .select("id, listing_id")
     .is("processed_at", null)
     .order("enqueued_at", { ascending: true })
-    .limit(50);
+    .limit(200);
 
   if (listingId) {
     queueQuery = queueQuery.eq("listing_id", listingId);
@@ -261,6 +273,25 @@ async function sendMatchNotifications(listingId: string): Promise<void> {
 
   if (!matches) return;
 
+  // Batch fetch notification preferences for all unique buyer profile IDs
+  const buyerIds = new Set(
+    matches
+      .map((m) => m.saved_search?.buyer_profile_id)
+      .filter((id): id is string => !!id),
+  );
+  const { data: profilesData } = await supabase
+    .from("profile")
+    .select("id, notification_preferences")
+    .in("id", [...buyerIds]);
+
+  const prefsMap = new Map<string, Record<string, boolean>>();
+  for (const p of (profilesData ?? []) as Array<{
+    id: string;
+    notification_preferences: Record<string, boolean>;
+  }>) {
+    prefsMap.set(p.id, p.notification_preferences);
+  }
+
   for (const match of matches as Array<{
     id: string;
     saved_search_id: string;
@@ -270,15 +301,11 @@ async function sendMatchNotifications(listingId: string): Promise<void> {
     if (!match.saved_search || !match.listing) continue;
     if (match.saved_search.is_paused) continue;
     if (match.saved_search.alert_frequency === "disabled") continue;
+    // Only send instant notifications now; daily/weekly handled by digest cron
+    if (match.saved_search.alert_frequency !== "instant") continue;
 
     try {
-      const { data: profile } = await supabase
-        .from("profile")
-        .select("notification_preferences")
-        .eq("id", match.saved_search.buyer_profile_id)
-        .maybeSingle();
-
-      const prefs = (profile as { notification_preferences: Record<string, boolean> } | null)?.notification_preferences;
+      const prefs = prefsMap.get(match.saved_search.buyer_profile_id);
       if (prefs && prefs.saved_search_match === false) continue;
 
       await createNotification({

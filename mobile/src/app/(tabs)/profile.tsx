@@ -30,6 +30,7 @@ import { useMyProfile, useMyCreditBalance } from "@/lib/query/hooks/use-profile"
 import { useCounties } from "@/lib/query/hooks/use-counties";
 import { useSessionRestore } from "@/lib/clerk/use-session-restore";
 import { isAdminRole } from "@/lib/clerk/onboarding-gate";
+import { getEnv } from "@/lib/env";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
 import type { County } from "@/types/auth.types";
 
@@ -59,7 +60,15 @@ export default function ProfileScreen() {
   }, [signOut, router]);
 
   const handleOpenAdmin = useCallback(() => {
-    void Linking.openURL("http://10.0.2.2:3000/admin");
+    const adminUrl = getEnv().EXPO_PUBLIC_ADMIN_URL;
+    if (!adminUrl) {
+      Alert.alert(
+        "Admin unavailable",
+        "The admin dashboard URL is not configured for this build.",
+      );
+      return;
+    }
+    void Linking.openURL(adminUrl);
   }, []);
 
   if (session.state === "loading" || isLoading) {

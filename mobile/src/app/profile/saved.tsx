@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Pressable, FlatList, Alert } from "react-native";
+import { StyleSheet, View, Text, Pressable, FlatList, Alert, Image } from "react-native";
 import { Link } from "expo-router";
 import { useCallback } from "react";
 import { useUser } from "@clerk/expo";
@@ -59,11 +59,19 @@ export default function SavedListingsScreen() {
               <Link href={`/listing/${item.listing_id}`} asChild>
                 <Pressable style={styles.cardBody}>
                   <View style={styles.thumbnail}>
-                    <Package size={20} color={colors.textSecondary} />
+                    {item.primary_image_url ? (
+                      <Image source={{ uri: item.primary_image_url }} style={styles.thumbnailImage} />
+                    ) : (
+                      <Package size={20} color={colors.textSecondary} />
+                    )}
                   </View>
                   <View style={styles.cardInfo}>
-                    <Text style={styles.cardTitle}>Listing {item.listing_id.slice(0, 8)}</Text>
-                    <Text style={styles.cardSubtitle}>Tap to view</Text>
+                    <Text style={styles.cardTitle} numberOfLines={2}>
+                      {item.title ?? `Listing ${item.listing_id.slice(0, 8)}`}
+                    </Text>
+                    <Text style={styles.cardSubtitle}>
+                      {item.price != null ? `KES ${item.price.toLocaleString()}` : "Tap to view"}
+                    </Text>
                   </View>
                 </Pressable>
               </Link>
@@ -109,6 +117,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondaryLight,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  thumbnailImage: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.sm,
   },
   cardInfo: { flex: 1, gap: 2 },
   cardTitle: { fontSize: typography.body, fontWeight: "600", color: colors.text },

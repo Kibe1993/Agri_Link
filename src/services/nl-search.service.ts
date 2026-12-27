@@ -17,6 +17,7 @@ const HARD_CONSTRAINT_PATTERNS = /\b(only|must be|exactly|strictly)\b/i;
 const AGE_RANGE_PATTERN = /(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:to|-|–)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(months?|weeks?|years?|days?)/i;
 const QUANTITY_PATTERN = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen)\b/i;
 const PRICE_RANGE_PATTERN = /(?:kes\s*)?(\d+)\s*(?:to|-|–)\s*(\d+)/i;
+const SINGLE_PRICE_PATTERN = /\b(?:under|below|max|up to|less than|cheaper than)\s*(?:kes\s*)?(\d+)\b/i;
 const WEIGHT_RANGE_PATTERN = /(\d+)\s*(?:to|-|–)\s*(\d+)\s*(kg|kilograms?|g|grams?)/i;
 
 function wordToNum(word: string): number | null {
@@ -45,12 +46,24 @@ function extractQuantity(phrase: string): { quantity?: number } {
 }
 
 function extractPriceRange(phrase: string): { price_min?: number; price_max?: number } {
-  const match = phrase.match(PRICE_RANGE_PATTERN);
-  if (!match) return {};
-  const min = Number(match[1]);
-  const max = Number(match[2]);
-  if (!Number.isFinite(min) || !Number.isFinite(max)) return {};
-  return { price_min: Math.min(min, max), price_max: Math.max(min, max) };
+  const rangeMatch = phrase.match(PRICE_RANGE_PATTERN);
+  if (rangeMatch) {
+    const min = Number(rangeMatch[1]);
+    const max = Number(rangeMatch[2]);
+    if (Number.isFinite(min) && Number.isFinite(max)) {
+      return { price_min: Math.min(min, max), price_max: Math.max(min, max) };
+    }
+  }
+
+  const singleMatch = phrase.match(SINGLE_PRICE_PATTERN);
+  if (singleMatch) {
+    const max = Number(singleMatch[1]);
+    if (Number.isFinite(max)) {
+      return { price_max: max };
+    }
+  }
+
+  return {};
 }
 
 function extractWeightRange(phrase: string): { weight_min?: number; weight_max?: number; weight_unit?: string } {
@@ -93,17 +106,40 @@ function lookupCategory(
   }
 
   const commonTerms: Record<string, string> = {
-    piglets: "pigs", pigs: "pigs", pig: "pigs",
-    calves: "cattle", cattle: "cattle", cows: "cattle", cow: "cattle",
-    goats: "goats", goat: "goats",
-    sheep: "sheep",
+    piglets: "pigs", pigs: "pigs", pig: "pigs", boar: "pigs", sow: "pigs",
+    calves: "cattle", cattle: "cattle", cows: "cattle", cow: "cattle", bull: "cattle", heifer: "cattle",
+    goats: "goats", goat: "goats", kid: "goats",
+    sheep: "sheep", lamb: "sheep", ewe: "sheep",
     maize: "maize", corn: "maize",
     beans: "beans",
     potatoes: "potatoes", potato: "potatoes",
     tomatoes: "tomatoes", tomato: "tomatoes",
+    onions: "onions", onion: "onions",
+    rice: "rice",
+    wheat: "wheat",
+    barley: "barley",
+    sorghum: "sorghum",
+    millet: "millet",
+    cassava: "cassava",
+    sweet_potatoes: "sweet-potatoes", yams: "yams", yam: "yams",
+    bananas: "bananas", banana: "bananas",
+    avocado: "avocado", avocados: "avocado",
+    mango: "mango", mangoes: "mango",
+    oranges: "oranges", orange: "oranges",
     sprayers: "sprayers", sprayer: "sprayers",
     tractors: "tractors", tractor: "tractors",
     feed: "feed", fertilizer: "fertilizer",
+    seeds: "seeds", seed: "seeds",
+    pesticides: "pesticides", pesticide: "pesticides",
+    herbicides: "herbicides", herbicide: "herbicides",
+    hoes: "hoes", hoe: "hoes",
+    machetes: "machetes", machete: "machetes",
+    ploughs: "ploughs", plough: "ploughs",
+    irrigation: "irrigation",
+    poultry: "poultry", chicken: "poultry", chickens: "poultry", hen: "poultry", rooster: "poultry",
+    eggs: "eggs", egg: "eggs",
+    honey: "honey", bees: "bees", bee: "bees",
+    fish: "fish",
   };
 
   for (const [term, slug] of Object.entries(commonTerms)) {

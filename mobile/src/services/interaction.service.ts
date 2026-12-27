@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api/api-client";
+import { apiGet, apiPost, apiPut, apiPatch, apiDelete, getApiClient, ok, fail, normaliseError } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
 import type { CommentDto, Paginated, ReactionState, OfferingCategory } from "@/types/interaction.types";
@@ -67,14 +67,20 @@ export async function editComment(commentId: string, input: EditCommentInput): P
   return apiPatch<CommentDto>(endpoints.comment(commentId), parsed.data);
 }
 
+/** S14: web returns {success: true}, map to {deleted: boolean} */
 export async function deleteComment(commentId: string): Promise<ApiResult<{ deleted: boolean }>> {
-  return apiDelete<{ deleted: boolean }>(endpoints.comment(commentId));
+  const result = await apiDelete<{ success?: boolean }>(endpoints.comment(commentId));
+  if (!result.ok) {
+    return fail(result.error ?? { code: "unknown_error", message: "Unknown error", statusCode: 0 });
+  }
+  return ok({ deleted: result.data?.success ?? true });
 }
 
 export async function getReplies(commentId: string): Promise<ApiResult<Paginated<CommentDto>>> {
   return apiGet<Paginated<CommentDto>>(endpoints.commentReplies(commentId));
 }
 
+/** V1: web expects PUT, not POST */
 export async function setCommentReaction(commentId: string, input: ReactionInput): Promise<ApiResult<ReactionState>> {
   const parsed = reactionSchema.safeParse(input);
   if (!parsed.success) {
@@ -88,9 +94,10 @@ export async function setCommentReaction(commentId: string, input: ReactionInput
       },
     };
   }
-  return apiPost<ReactionState>(endpoints.commentReaction(commentId), parsed.data);
+  return apiPut<ReactionState>(endpoints.commentReaction(commentId), parsed.data);
 }
 
+/** V2: web expects PUT, not POST */
 export async function setOfferingReaction(
   category: OfferingCategory,
   offeringId: string,
@@ -108,9 +115,18 @@ export async function setOfferingReaction(
       },
     };
   }
-  return apiPost<ReactionState>(endpoints.offeringReaction(category, offeringId), parsed.data);
+  return apiPut<ReactionState>(endpoints.offeringReaction(category, offeringId), parsed.data);
 }
 
+/** Fetch the current reaction summary (like/dislike counts + own reaction) for an offering */
+export async function getOfferingReactionSummary(
+  category: OfferingCategory,
+  offeringId: string,
+): Promise<ApiResult<ReactionState>> {
+  return apiGet<ReactionState>(endpoints.offeringReaction(category, offeringId));
+}
+
+/** S15: web returns {success: true}, map to {reported: boolean} */
 export async function reportComment(commentId: string, input: CreateCommentReportInput): Promise<ApiResult<{ reported: boolean }>> {
   const parsed = createCommentReportSchema.safeParse(input);
   if (!parsed.success) {
@@ -124,9 +140,14 @@ export async function reportComment(commentId: string, input: CreateCommentRepor
       },
     };
   }
-  return apiPost<{ reported: boolean }>(endpoints.commentReports(commentId), parsed.data);
+  const result = await apiPost<{ success?: boolean }>(endpoints.commentReports(commentId), parsed.data);
+  if (!result.ok) {
+    return fail(result.error ?? { code: "unknown_error", message: "Unknown error", statusCode: 0 });
+  }
+  return ok({ reported: result.data?.success ?? true });
 }
 
+/** S16: web returns {success: true}, map to {shared: boolean} */
 export async function shareOffering(
   category: OfferingCategory,
   offeringId: string,
@@ -144,17 +165,41 @@ export async function shareOffering(
       },
     };
   }
-  return apiPost<{ shared: boolean }>(endpoints.offeringShare(category, offeringId), parsed.data);
+  const result = await apiPost<{ success?: boolean }>(endpoints.offeringShare(category, offeringId), parsed.data);
+  if (!result.ok) {
+    return fail(result.error ?? { code: "unknown_error", message: "Unknown error", statusCode: 0 });
+  }
+  return ok({ shared: result.data?.success ?? true });
 }
 
+/** V6: web has POST /favorites (collection) with {listing_id}, not POST /favorites/{id} */
 export async function toggleFavorite(listingId: string): Promise<ApiResult<{ favorited: boolean }>> {
-  return apiPost<{ favorited: boolean }>(endpoints.favorite(listingId), {});
+  try {
+    const response = await getApiClient().post(endpoints.favorites, { listing_id: listingId });
+    const body = response.data as { favorited?: boolean; is_favorited?: boolean };
+    return ok({ favorited: body.favorited ?? body.is_favorited ?? true });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
+/** S4: web returns {favorites: [...]}, map to {items: [{listing_id}]} */
 export async function getFavorites(): Promise<ApiResult<{ items: { listing_id: string }[] }>> {
-  return apiGet<{ items: { listing_id: string }[] }>(endpoints.favorites);
+  try {
+    const response = await getApiClient().get(endpoints.favorites);
+    const body = response.data as { favorites?: { listing_id?: string; id?: string }[] };
+    const favorites = body.favorites ?? [];
+    return ok({ items: favorites.map((f) => ({ listing_id: f.listing_id ?? f.id ?? "" })) });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
+/** S5: web returns {success: true}, map to {removed: boolean} */
 export async function removeFavorite(listingId: string): Promise<ApiResult<{ removed: boolean }>> {
-  return apiDelete<{ removed: boolean }>(endpoints.favorite(listingId));
+  const result = await apiDelete<{ success?: boolean }>(endpoints.favorite(listingId));
+  if (!result.ok) {
+    return fail(result.error ?? { code: "unknown_error", message: "Unknown error", statusCode: 0 });
+  }
+  return ok({ removed: result.data?.success ?? true });
 }

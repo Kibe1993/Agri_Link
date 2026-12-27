@@ -43,14 +43,8 @@ export async function PATCH(
   }
 
   try {
-    if (parsed.data.is_paused === true) {
-      const result = await pauseSavedSearch(session, id);
-      return NextResponse.json(success(result));
-    }
-    if (parsed.data.is_paused === false) {
-      const result = await resumeSavedSearch(session, id);
-      return NextResponse.json(success(result));
-    }
+    // Pass all fields to updateSavedSearch — it handles is_paused alongside
+    // other field updates without short-circuiting
     const result = await updateSavedSearch(session, id, parsed.data);
     return NextResponse.json(success(result));
   } catch (err) {

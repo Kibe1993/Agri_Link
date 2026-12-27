@@ -31,6 +31,10 @@
     {
       "path": "/api/cron/reconcile-interaction-counters",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/behavioural-decay",
+      "schedule": "0 2 * * *"
     }
   ]
 }

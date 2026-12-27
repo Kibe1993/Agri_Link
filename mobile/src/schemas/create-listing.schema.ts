@@ -16,6 +16,8 @@ export const wizardFormSchema = z.object({
   quantity_available: z.number().nonnegative().optional().nullable(),
   quantity_unit: z.string().max(50).optional().nullable(),
   condition: listingConditionEnum.default("not_applicable"),
+  location_id: z.string().uuid().optional().nullable(),
+  attributes: z.record(z.string(), z.unknown()).default({}),
   contact_preferences: z
     .object({
       telephone: z.boolean().default(true),

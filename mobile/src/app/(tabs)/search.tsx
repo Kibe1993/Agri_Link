@@ -1,9 +1,12 @@
-import { StyleSheet, View, Text, Pressable, FlatList, TextInput } from "react-native";
+import { StyleSheet, View, Text, Pressable, FlatList, TextInput, Alert } from "react-native";
 import { Link, useRouter } from "expo-router";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
-import { Search, SlidersHorizontal, X } from "lucide-react-native";
+import { Search, SlidersHorizontal, X, Sparkles, BookmarkPlus } from "lucide-react-native";
+import { useAuth } from "@clerk/expo";
 import { useSearch } from "@/lib/query/hooks/use-search";
+import { useCreateSavedSearch } from "@/lib/query/hooks/use-saved-searches";
+import { naturalLanguageSearch } from "@/services/search.service";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import {
@@ -15,6 +18,7 @@ import {
   type SearchFilters,
 } from "@/lib/search/filter-store";
 import type { ListingSummary, SortOption } from "@/types/search.types";
+import type { SavedSearchCriteria } from "@/types/saved-search.types";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "recent", label: "Recent" },
@@ -26,10 +30,34 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { isSignedIn } = useAuth();
   const appliedFilters = useSearchFilters();
   const [query, setQuery] = useState(appliedFilters.q ?? "");
+  const [debouncedQuery, setDebouncedQuery] = useState(appliedFilters.q ?? "");
   const [page, setPage] = useState(1);
   const [allResults, setAllResults] = useState<ListingSummary[]>([]);
+  const [nlMode, setNlMode] = useState(false);
+  const [nlQuery, setNlQuery] = useState("");
+  const [nlResults, setNlResults] = useState<ListingSummary[]>([]);
+  const [nlLoading, setNlLoading] = useState(false);
+  const [nlError, setNlError] = useState<string | null>(null);
+  const createSavedSearchMutation = useCreateSavedSearch();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Debounce search query: update applied filters 400ms after typing stops
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setDebouncedQuery(query);
+      const next: SearchFilters = { ...appliedFilters, q: query || undefined };
+      applyFilters(next);
+      setPage(1);
+      setAllResults([]);
+    }, 400);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const searchParams = useMemo(
     () => ({ ...filtersToSearchParams(appliedFilters), page, pageSize: 20 }),
@@ -40,11 +68,7 @@ export default function SearchScreen() {
 
   const handleSearch = useCallback((text: string) => {
     setQuery(text);
-    const next: SearchFilters = { ...appliedFilters, q: text || undefined };
-    applyFilters(next);
-    setPage(1);
-    setAllResults([]);
-  }, [appliedFilters]);
+  }, []);
 
   const handleSortChange = useCallback((newSort: SortOption) => {
     applyFilters({ ...appliedFilters, sort: newSort });
@@ -74,9 +98,89 @@ export default function SearchScreen() {
     setPage((p) => p + 1);
   }, [data, page, results]);
 
-  const displayResults = page === 1 ? results : [...allResults, ...results];
+  const displayResults = useMemo(() => {
+    if (page === 1) return results;
+    // Deduplicate to prevent flash of duplicates during page transition
+    const seen = new Set(allResults.map((r) => r.id));
+    const merged = [...allResults];
+    for (const r of results) {
+      if (!seen.has(r.id)) {
+        merged.push(r);
+        seen.add(r.id);
+      }
+    }
+    return merged;
+  }, [page, results, allResults]);
   const activeFilters = hasActiveFilters(appliedFilters);
   const currentSort = appliedFilters.sort ?? "recent";
+
+  const handleNlSearch = useCallback(async (text: string) => {
+    setNlQuery(text);
+    if (!text.trim()) {
+      setNlResults([]);
+      setNlError(null);
+      return;
+    }
+    setNlLoading(true);
+    setNlError(null);
+    try {
+      const result = await naturalLanguageSearch(text.trim());
+      if (result.ok && result.data) {
+        setNlResults(result.data.results);
+      } else {
+        setNlError(result.error?.message ?? "Search failed");
+        setNlResults([]);
+      }
+    } catch (err) {
+      setNlError(err instanceof Error ? err.message : "Search failed");
+      setNlResults([]);
+    } finally {
+      setNlLoading(false);
+    }
+  }, []);
+
+  const handleSaveSearch = useCallback(() => {
+    if (!isSignedIn) {
+      Alert.alert("Sign in required", "Please sign in to save searches.");
+      return;
+    }
+    const name = query || appliedFilters.categoryId || "Saved search";
+    const criteria: SavedSearchCriteria = {
+      query: appliedFilters.q,
+      category_id: appliedFilters.categoryId,
+      subcategory_id: appliedFilters.subcategoryId,
+      county: appliedFilters.countyId,
+      locality: appliedFilters.locality,
+      min_price: appliedFilters.minPrice,
+      max_price: appliedFilters.maxPrice,
+      seller_type: appliedFilters.sellerType,
+      condition: appliedFilters.condition,
+      attributes: appliedFilters.attributes,
+      radius_km: appliedFilters.radius_km,
+      origin_lat: appliedFilters.lat,
+      origin_lng: appliedFilters.lng,
+    };
+    Alert.alert(
+      "Save search",
+      `Save "${name}" with current filters? You'll get notified when new listings match.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Save",
+          onPress: () => {
+            createSavedSearchMutation.mutate(
+              { name, search_criteria: criteria },
+              {
+                onSuccess: () => Alert.alert("Saved", "Search saved successfully."),
+                onError: (err) =>
+                  Alert.alert("Error", err instanceof Error ? err.message : "Failed to save search"),
+              },
+            );
+          },
+        },
+      ],
+    );
+  }, [isSignedIn, query, appliedFilters, createSavedSearchMutation]);
 
   return (
     <View style={styles.container}>
@@ -97,6 +201,13 @@ export default function SearchScreen() {
             </Pressable>
           ) : null}
         </View>
+        <Pressable
+          style={[styles.filterButton, nlMode && styles.nlButtonActive]}
+          onPress={() => setNlMode((v) => !v)}
+          hitSlop={8}
+        >
+          <Sparkles size={18} color={nlMode ? colors.copper : colors.primary} />
+        </Pressable>
         <Link href="/search-filters" asChild>
           <Pressable style={styles.filterButton}>
             <SlidersHorizontal size={18} color={activeFilters ? colors.copper : colors.primary} />
@@ -104,60 +215,99 @@ export default function SearchScreen() {
         </Link>
       </View>
 
-      <View style={styles.sortRow}>
-        <Text style={styles.sortLabel}>Sort:</Text>
-        {SORT_OPTIONS.map((opt) => (
-          <Pressable
-            key={opt.value}
-            style={[styles.sortChip, currentSort === opt.value && styles.sortChipActive]}
-            onPress={() => handleSortChange(opt.value)}
-          >
-            <Text
-              style={[
-                styles.sortChipText,
-                currentSort === opt.value && styles.sortChipTextActive,
-              ]}
-            >
-              {opt.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
-      {activeFilters ? (
-        <View style={styles.activeFiltersRow}>
-          <Text style={styles.activeFiltersText}>Filters active</Text>
-          <Pressable onPress={handleClearFilters} hitSlop={8}>
-            <Text style={styles.clearFiltersLink}>Clear</Text>
-          </Pressable>
+      {nlMode ? (
+        <View style={styles.nlSection}>
+          <Text style={styles.nlLabel}>Describe what you&apos;re looking for in natural language</Text>
+          <View style={styles.nlInputRow}>
+            <Sparkles size={18} color={colors.copper} />
+            <TextInput
+              style={styles.nlInput}
+              placeholder="e.g. fresh tomatoes in Nakuru under 200 KES"
+              placeholderTextColor={colors.textSecondary}
+              value={nlQuery}
+              onChangeText={handleNlSearch}
+              returnKeyType="search"
+            />
+          </View>
+          {nlLoading ? (
+            <LoadingState label="Interpreting your search..." />
+          ) : nlError ? (
+            <ErrorState title="Search failed" message={nlError} onRetry={() => handleNlSearch(nlQuery)} />
+          ) : nlResults.length > 0 ? (
+            <FlatList
+              data={nlResults}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => <ListingCard item={item} />}
+              contentContainerStyle={styles.resultsList}
+            />
+          ) : nlQuery ? (
+            <EmptyState title="No results" message="Try rephrasing your search" />
+          ) : null}
         </View>
-      ) : null}
-
-      {isLoading && page === 1 ? (
-        <LoadingState label="Searching..." />
-      ) : isError ? (
-        <ErrorState
-          title="Search failed"
-          message={error?.message}
-          onRetry={() => refetch()}
-        />
-      ) : displayResults.length > 0 ? (
-        <FlatList
-          data={displayResults}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <ListingCard item={item} />}
-          contentContainerStyle={styles.resultsList}
-          onEndReached={handleLoadMore}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            isLoading && page > 1 ? <LoadingState /> : undefined
-          }
-        />
       ) : (
-        <EmptyState
-          title="No results found"
-          message={query ? `No listings match "${query}"` : "Start typing to search"}
-        />
+        <>
+          <View style={styles.sortRow}>
+            <Text style={styles.sortLabel}>Sort:</Text>
+            {SORT_OPTIONS.map((opt) => (
+              <Pressable
+                key={opt.value}
+                style={[styles.sortChip, currentSort === opt.value && styles.sortChipActive]}
+                onPress={() => handleSortChange(opt.value)}
+              >
+                <Text
+                  style={[
+                    styles.sortChipText,
+                    currentSort === opt.value && styles.sortChipTextActive,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {activeFilters ? (
+            <View style={styles.activeFiltersRow}>
+              <Text style={styles.activeFiltersText}>Filters active</Text>
+              <Pressable onPress={handleClearFilters} hitSlop={8}>
+                <Text style={styles.clearFiltersLink}>Clear</Text>
+              </Pressable>
+              {isSignedIn ? (
+                <Pressable onPress={handleSaveSearch} hitSlop={8} style={styles.saveSearchBtn}>
+                  <BookmarkPlus size={14} color={colors.copper} />
+                  <Text style={styles.saveSearchText}>Save</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
+          {isLoading && page === 1 ? (
+            <LoadingState label="Searching..." />
+          ) : isError ? (
+            <ErrorState
+              title="Search failed"
+              message={error?.message}
+              onRetry={() => refetch()}
+            />
+          ) : displayResults.length > 0 ? (
+            <FlatList
+              data={displayResults}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => <ListingCard item={item} />}
+              contentContainerStyle={styles.resultsList}
+              onEndReached={handleLoadMore}
+              onEndReachedThreshold={0.5}
+              ListFooterComponent={
+                isLoading && page > 1 ? <LoadingState /> : undefined
+              }
+            />
+          ) : (
+            <EmptyState
+              title="No results found"
+              message={query ? `No listings match "${query}"` : "Start typing to search"}
+            />
+          )}
+        </>
       )}
     </View>
   );
@@ -254,5 +404,50 @@ const styles = StyleSheet.create({
   resultsList: {
     padding: spacing[4],
     gap: spacing[3],
+  },
+  nlButtonActive: {
+    borderColor: colors.copper,
+    backgroundColor: colors.secondaryLight,
+  },
+  nlSection: {
+    padding: spacing[4],
+    gap: spacing[3],
+  },
+  nlLabel: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    fontWeight: "500",
+  },
+  nlInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[3],
+    borderWidth: 1,
+    borderColor: colors.copper,
+  },
+  nlInput: {
+    flex: 1,
+    fontSize: typography.body,
+    color: colors.text,
+    paddingVertical: 0,
+  },
+  saveSearchBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.copper,
+  },
+  saveSearchText: {
+    fontSize: typography.metadata,
+    color: colors.copper,
+    fontWeight: "600",
   },
 });

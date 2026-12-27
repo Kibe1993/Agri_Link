@@ -3,6 +3,10 @@ import { getSession } from "@/services/auth.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 
+/**
+ * GET /api/profile/[username]/verification
+ * Returns the authenticated user's verification submissions.
+ */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ username: string }> },
@@ -22,12 +26,12 @@ export async function GET(
       .eq("submitted_by_profile_id", session.profile!.id)
       .order("created_at", { ascending: false });
 
-    if (error) throw new Error(`Failed to fetch verification: ${error.message}`);
+    if (error) throw new Error(`Failed to fetch verification submissions: ${error.message}`);
 
     return NextResponse.json({ submissions: data ?? [] });
   } catch (error) {
     const status = getErrorStatusCode(error, 500);
-    const message = safeErrorMessage(error, "Failed to fetch verification");
+    const message = safeErrorMessage(error, "Failed to fetch verification submissions");
     return NextResponse.json({ error: message }, { status });
   }
 }

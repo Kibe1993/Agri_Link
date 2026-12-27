@@ -16,6 +16,7 @@ const envSchema = z.object({
   EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME: z
     .string()
     .min(1, "EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME is required"),
+  EXPO_PUBLIC_ADMIN_URL: z.string().url().optional(),
   EXPO_PUBLIC_SENTRY_DSN: z.string().url().optional(),
 });
 
@@ -34,6 +35,7 @@ export function getEnv(): Env {
     EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
     EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME:
       process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME,
+    EXPO_PUBLIC_ADMIN_URL: process.env.EXPO_PUBLIC_ADMIN_URL,
     EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
   });
 

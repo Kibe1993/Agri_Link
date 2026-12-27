@@ -6,7 +6,7 @@ import type {
   FeedSource,
 } from "@/types/discovery-feed.types";
 
-/** Shape returned by the migration-196 `get_discovery_feed` RPC. */
+/** Shape returned by the migration-198 `get_discovery_feed` RPC. */
 type RpcListing = {
   id: string;
   slug: string;
@@ -22,11 +22,15 @@ type RpcListing = {
   seller_profile_id: string;
   seller_name: string | null;
   primary_image_url: string | null;
+  source?: string;
+  relevance_score?: number;
+  explanation?: string;
 };
 
 type RpcFeedResponse = {
   listings: RpcListing[];
   cross_market: RpcListing[];
+  has_history?: boolean;
 };
 
 const SOURCE_REASONS: Record<FeedSource, string> = {
@@ -37,16 +41,22 @@ const SOURCE_REASONS: Record<FeedSource, string> = {
   recent: "Recently listed on Agrilink",
 };
 
+function normalizeSource(source: string | undefined): FeedSource {
+  if (source && source in SOURCE_REASONS) return source as FeedSource;
+  return "recent";
+}
+
 /** Map a raw RPC listing row to a {@link DiscoveryFeedItem}. */
 function mapRpcListing(
   row: RpcListing,
-  source: FeedSource,
+  defaultSource: FeedSource,
 ): DiscoveryFeedItem {
+  const source = normalizeSource(row.source) ?? defaultSource;
   return {
     listing_id: row.id,
     source,
-    relevance_score: 0,
-    explanation: SOURCE_REASONS[source],
+    relevance_score: row.relevance_score ?? 0,
+    explanation: row.explanation ?? SOURCE_REASONS[source],
     title: row.title,
     slug: row.slug,
     price: row.price,
@@ -82,6 +92,7 @@ export async function getDiscoveryFeed(
   const response = data as RpcFeedResponse | null;
   const listings = response?.listings ?? [];
   const crossMarket = response?.cross_market ?? [];
+  const hasHistory = response?.has_history ?? false;
 
   const items: DiscoveryFeedItem[] = [
     ...listings.map((row) => mapRpcListing(row, "recent")),
@@ -90,9 +101,9 @@ export async function getDiscoveryFeed(
 
   return {
     items,
-    has_history: false,
+    has_history: hasHistory || items.length > 0,
     page,
     page_size: pageSize,
-    has_more: items.length === pageSize,
+    has_more: listings.length === pageSize,
   };
 }

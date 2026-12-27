@@ -12,6 +12,7 @@ import type {
   RecommendationSignals,
   RecommendationWeights,
   RecommendationFeedbackInput,
+  SecondarySuggestion,
 } from "@/types/recommendation.types";
 
 export class RecommendationError extends Error {
@@ -178,6 +179,61 @@ export async function getRecommendations(
     secondarySuggestions: [],
     total: result.total,
   };
+}
+
+/**
+ * Generate secondary suggestions from a related category when the primary
+ * category has fewer than `limit` results. Falls back to an empty array
+ * when the primary results are sufficient.
+ */
+async function getSecondarySuggestions(
+  params: RecommendationParams,
+  primaryIds: string[],
+  limit: number,
+): Promise<SecondarySuggestion[]> {
+  if (primaryIds.length >= limit || !params.categoryId) return [];
+
+  try {
+    const supabase = await getSupabasePublic();
+    const { data, error } = await supabase.rpc("recommend_listings", {
+      p_category_id: undefined,
+      p_subcategory_id: undefined,
+      p_attributes: undefined,
+      p_min_price: params.minPrice ?? undefined,
+      p_max_price: params.maxPrice ?? undefined,
+      p_location_id: params.locationId ?? undefined,
+      p_radius_km: params.radiusKm ?? undefined,
+      p_origin: null,
+      p_buyer_profile_id: params.buyerProfileId ?? undefined,
+      p_exclude_listing_ids: primaryIds,
+      p_limit: limit - primaryIds.length,
+      p_offset: 0,
+    });
+
+    if (error || !data) return [];
+    const result = data as RpcResult;
+    const weights = await getWeights();
+
+    return result.results.map((candidate) => ({
+      listing: candidate,
+      relatedCategoryName: "Related",
+      explanation: generateExplanation(candidate.signals, weights, params),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getRecommendationsWithSecondary(
+  params: RecommendationParams,
+): Promise<RecommendationResult> {
+  const primary = await getRecommendations(params);
+  const secondary = await getSecondarySuggestions(
+    params,
+    primary.recommendations.map((r) => r.listing.id),
+    params.limit ?? 20,
+  );
+  return { ...primary, secondarySuggestions: secondary };
 }
 
 export async function dismissRecommendation(

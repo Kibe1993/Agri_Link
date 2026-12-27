@@ -7,11 +7,12 @@ import { apiPost } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 
 const REPORT_REASONS: { value: string; label: string }[] = [
-  { value: "unrelated_advertisement", label: "Unrelated advertisement" },
-  { value: "spam", label: "Spam" },
-  { value: "fraudulent_promotion", label: "Fraudulent promotion" },
-  { value: "misleading_information", label: "Misleading information" },
+  { value: "inaccurate_description", label: "Inaccurate description" },
+  { value: "prohibited_item", label: "Prohibited item" },
+  { value: "spam_or_fraud", label: "Spam or fraud" },
   { value: "inappropriate_content", label: "Inappropriate content" },
+  { value: "price_manipulation", label: "Price manipulation" },
+  { value: "counterfeit_goods", label: "Counterfeit goods" },
   { value: "other", label: "Other" },
 ];
 
@@ -27,12 +28,12 @@ export function ReportModal({ listingId, visible, onClose }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = useCallback(async () => {
-    if (!selectedReason) return;
+    if (!selectedReason || description.trim().length < 10) return;
     setIsSubmitting(true);
     try {
       await apiPost(endpoints.listingReport(listingId), {
         reason: selectedReason,
-        description: description.trim() || undefined,
+        description: description.trim(),
       });
       setSelectedReason(null);
       setDescription("");
@@ -80,7 +81,7 @@ export function ReportModal({ listingId, visible, onClose }: Props) {
               })}
             </View>
 
-            <Text style={styles.label}>Details (optional)</Text>
+            <Text style={styles.label}>Details * (min 10 characters)</Text>
             <TextInput
               style={styles.input}
               value={description}
@@ -88,7 +89,7 @@ export function ReportModal({ listingId, visible, onClose }: Props) {
               placeholder="Provide additional context..."
               placeholderTextColor={colors.textSecondary}
               multiline
-              maxLength={1000}
+              maxLength={2000}
               textAlignVertical="top"
             />
           </ScrollView>
@@ -97,7 +98,7 @@ export function ReportModal({ listingId, visible, onClose }: Props) {
             <Button
               label="Submit Report"
               onPress={handleSubmit}
-              disabled={!selectedReason || isSubmitting}
+              disabled={!selectedReason || description.trim().length < 10 || isSubmitting}
               fullWidth
             />
           </View>

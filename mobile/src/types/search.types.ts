@@ -57,7 +57,7 @@ export type ListingDetail = {
   seller: { id: string; full_name: string | null; profile_image_url: string | null; account_type: string; phone_number?: string | null } | null;
   location: { id: string; name: string } | null;
   geo_entity: { id: string; name: string } | null;
-  listing_image: Array<{ id: string; image_url: string | null; is_primary: boolean; display_order: number }>;
+  listing_image: Array<{ id: string; image_url: string | null; thumbnail_url: string | null; is_primary: boolean; display_order: number }>;
   contact_preferences?: { telephone: boolean; whatsapp: boolean } | null;
   status?: string;
   moderation_status?: string;

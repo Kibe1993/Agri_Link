@@ -62,4 +62,5 @@ export const RATE_LIMIT_CONFIGS = {
   SHARE_EVENT: { endpoint: "share:event", config: { max: 60, windowMinutes: 5 } },
   COMMENT_REPORT: { endpoint: "comment:report", config: { max: 10, windowMinutes: 60 } },
   COMMENT_MODERATION: { endpoint: "comment:moderation", config: { max: 100, windowMinutes: 5 } },
+  BEHAVIOURAL_EVENT: { endpoint: "behavioural:event", config: { max: 200, windowMinutes: 5 } },
 } as const;

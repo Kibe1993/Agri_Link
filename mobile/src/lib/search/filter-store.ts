@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
 import type { SearchParamsInput } from "@/schemas/search.schema";
+import type { SortOption } from "@/types/search.types";
 
 export type SearchFilters = {
   q?: string;
+  listingType?: "produce" | "products";
   categoryId?: string;
   subcategoryId?: string;
   countyId?: string;
@@ -11,8 +13,10 @@ export type SearchFilters = {
   maxPrice?: number;
   sellerType?: "individual" | "business" | "service_provider";
   condition?: "new" | "used" | "refurbished" | "not_applicable";
-  sort?: import("@/types/search.types").SortOption;
+  sort?: SortOption;
   radius_km?: number;
+  lat?: number;
+  lng?: number;
   attributes?: Record<string, unknown>;
 };
 
@@ -61,6 +65,7 @@ export function filtersToSearchParams(filters: SearchFilters): SearchParamsInput
     pageSize: 20,
   };
   if (filters.q && filters.q.trim().length > 0) params.q = filters.q.trim();
+  if (filters.listingType) params.listingType = filters.listingType;
   if (filters.categoryId) params.category = filters.categoryId;
   if (filters.subcategoryId) params.subcategory = filters.subcategoryId;
   if (filters.countyId) params.county = filters.countyId;
@@ -70,8 +75,11 @@ export function filtersToSearchParams(filters: SearchFilters): SearchParamsInput
   if (filters.sellerType) params.sellerType = filters.sellerType;
   if (filters.condition) params.condition = filters.condition;
   if (filters.sort) params.sort = filters.sort;
-  if (filters.radius_km !== undefined) {
+  // Only send radius if we have coordinates — schema requires lat+lng with radius_km
+  if (filters.radius_km !== undefined && filters.lat !== undefined && filters.lng !== undefined) {
     params.radius_km = filters.radius_km;
+    params.lat = filters.lat;
+    params.lng = filters.lng;
   }
   if (filters.attributes && Object.keys(filters.attributes).length > 0) {
     params.attributes = filters.attributes;
@@ -82,6 +90,7 @@ export function filtersToSearchParams(filters: SearchFilters): SearchParamsInput
 export function hasActiveFilters(filters: SearchFilters): boolean {
   return (
     (filters.q !== undefined && filters.q.trim().length > 0) ||
+    filters.listingType !== undefined ||
     filters.categoryId !== undefined ||
     filters.subcategoryId !== undefined ||
     filters.countyId !== undefined ||

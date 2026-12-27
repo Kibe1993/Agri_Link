@@ -20,8 +20,10 @@ import {
   type SearchFilters,
 } from "@/lib/search/filter-store";
 import { RADIUS_OPTIONS } from "@/types/geo.types";
+import { requestLocationPermission } from "@/lib/device/geo-service";
 import type { SortOption } from "@/types/search.types";
 import type { CategoryAttribute } from "@/types/category.types";
+import { Alert } from "react-native";
 
 const SELLER_TYPES: { value: NonNullable<SearchFilters["sellerType"]>; label: string }[] = [
   { value: "individual", label: "Individual" },
@@ -91,6 +93,31 @@ export default function SearchFiltersScreen() {
     });
   }, []);
 
+  const handleRadiusSelect = useCallback(
+    async (v: string) => {
+      if (v === "nationwide" || v === "") {
+        setDraft((prev) => ({ ...prev, radius_km: undefined, lat: undefined, lng: undefined }));
+        return;
+      }
+      const radiusKm = Number(v);
+      const result = await requestLocationPermission();
+      if (!result.granted || !result.coords) {
+        Alert.alert(
+          "Location required",
+          result.error ?? "Please grant location permission to use radius filtering.",
+        );
+        return;
+      }
+      setDraft((prev) => ({
+        ...prev,
+        radius_km: radiusKm,
+        lat: result.coords!.lat,
+        lng: result.coords!.lng,
+      }));
+    },
+    [],
+  );
+
   const handleApply = useCallback(() => {
     applyFilters(draft);
     if (router.canGoBack()) {
@@ -127,11 +154,24 @@ export default function SearchFiltersScreen() {
 
       <Section title="Category">
         <ChipRow
-          options={(categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
+          options={(categories ?? []).filter((c) => c.parent_id === null).map((c) => ({ value: c.id, label: c.name }))}
           selected={draft.categoryId}
           onSelect={(v) => update("categoryId", v)}
         />
       </Section>
+
+      {selectedCategory ? (
+        <Section title={`${selectedCategory.name} subcategory`}>
+          <ChipRow
+            options={(categories ?? [])
+              .filter((c) => c.parent_id === selectedCategory.id)
+              .map((c) => ({ value: c.id, label: c.name }))}
+            selected={draft.subcategoryId}
+            onSelect={(v) => update("subcategoryId", v || undefined)}
+            compact
+          />
+        </Section>
+      ) : null}
 
       {selectedCategory && filterableAttrs.length > 0 ? (
         <Section title={`${selectedCategory.name} attributes`}>
@@ -228,7 +268,7 @@ export default function SearchFiltersScreen() {
         <ChipRow
           options={RADIUS_OPTIONS.map((r) => ({ value: r.value ?? "nationwide", label: r.label }))}
           selected={draft.radius_km ?? "nationwide"}
-          onSelect={(v) => update("radius_km", v === "nationwide" || v === "" ? undefined : Number(v))}
+          onSelect={handleRadiusSelect}
         />
       </Section>
 

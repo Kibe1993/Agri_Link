@@ -7,6 +7,7 @@ import {
   deleteComment,
   setCommentReaction,
   setOfferingReaction,
+  getOfferingReactionSummary,
   reportComment,
   toggleFavorite,
   getFavorites,
@@ -107,7 +108,22 @@ export function useOfferingReaction(category: OfferingCategory, offeringId: stri
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.comments(category, offeringId) });
+      queryClient.invalidateQueries({ queryKey: ["reaction", category, offeringId] });
     },
+  });
+}
+
+export function useOfferingReactionState(category: OfferingCategory, offeringId: string) {
+  return useQuery({
+    queryKey: ["reaction", category, offeringId] as const,
+    queryFn: async () => {
+      const result = await getOfferingReactionSummary(category, offeringId);
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Failed to load reaction state");
+      }
+      return result.data;
+    },
+    enabled: !!offeringId,
   });
 }
 
@@ -148,6 +164,7 @@ export function useToggleFavorite() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
+      queryClient.invalidateQueries({ queryKey: ["saved"] });
     },
   });
 }
@@ -164,6 +181,7 @@ export function useRemoveFavorite() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
+      queryClient.invalidateQueries({ queryKey: ["saved"] });
     },
   });
 }

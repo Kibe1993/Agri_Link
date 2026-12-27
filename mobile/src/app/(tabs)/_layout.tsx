@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Home, Search, PlusCircle, Bell, User } from "lucide-react-native";
+import { Home, Search, Store, PlusCircle, Bell, User } from "lucide-react-native";
 import { colors, layout } from "@/styles/tokens";
 
 export default function TabLayout() {
@@ -33,6 +33,13 @@ export default function TabLayout() {
         options={{
           title: "Search",
           tabBarIcon: ({ color, size }) => <Search color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="marketplace"
+        options={{
+          title: "Market",
+          tabBarIcon: ({ color, size }) => <Store color={color} size={size} />,
         }}
       />
       <Tabs.Screen

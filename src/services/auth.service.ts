@@ -1,4 +1,4 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
 import { verifyToken } from "@clerk/backend";
 import { headers } from "next/headers";
 import type { Session, Profile } from "@/types/auth.types";
@@ -33,7 +33,45 @@ async function getSessionFromBearerToken(): Promise<Session | null> {
       .eq("clerk_user_id", userId)
       .maybeSingle();
 
-    const profile = (data as Profile | null) ?? null;
+    let profile = (data as Profile | null) ?? null;
+
+    // SE-5: Self-heal missing profile on bearer path (parity with cookie path)
+    if (!profile) {
+      console.log(`[auth.service] bearer path: no profile row for clerk_user_id=${userId} — self-healing`);
+      try {
+        const client = await clerkClient();
+        const clerkUser = await client.users.getUser(userId);
+        profile = await upsertProfileFromClerk({
+          id: clerkUser.id,
+          first_name: clerkUser.firstName ?? null,
+          last_name: clerkUser.lastName ?? null,
+          email_addresses: (clerkUser.emailAddresses ?? []).map((e) => ({ email_address: e.emailAddress })),
+          phone_numbers: (clerkUser.phoneNumbers ?? []).map((p) => ({ phone_number: p.phoneNumber })),
+          image_url: clerkUser.imageUrl ?? null,
+        });
+      } catch (error) {
+        console.error("[auth.service] bearer path self-healing FAILED —", error);
+      }
+    }
+
+    // Self-heal missing username (parity with cookie path)
+    if (profile?.profile_completed && !profile.username) {
+      console.log(`[auth.service] bearer path: onboarding complete but username missing for profile ${profile.id}`);
+      try {
+        const client = await clerkClient();
+        const clerkUser = await client.users.getUser(userId);
+        const username = await ensureProfileUsername(
+          profile.id,
+          userId,
+          clerkUser.firstName ?? null,
+        );
+        if (username) {
+          profile = { ...profile, username };
+        }
+      } catch (error) {
+        console.error("[auth.service] bearer path username self-heal FAILED —", error);
+      }
+    }
 
     return {
       clerkUserId: userId,

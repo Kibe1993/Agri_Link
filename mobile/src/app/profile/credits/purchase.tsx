@@ -5,32 +5,21 @@ import { colors, spacing, typography, radius, layout, shadows } from "@/styles/t
 import { Button } from "@/components/primitives/button";
 import { PaymentStatusPoller } from "@/components/profile/payment-status-poller";
 import { useInitiatePayment, usePaymentStatus } from "@/lib/query/hooks/use-payment";
-
-type CreditBundle = {
-  id: string;
-  credits: number;
-  price: number;
-  label: string;
-  popular?: boolean;
-};
-
-const CREDIT_BUNDLES: CreditBundle[] = [
-  { id: "bundle-5", credits: 5, price: 250, label: "5 Credits" },
-  { id: "bundle-10", credits: 10, price: 450, label: "10 Credits", popular: true },
-  { id: "bundle-20", credits: 20, price: 800, label: "20 Credits" },
-  { id: "bundle-50", credits: 50, price: 1800, label: "50 Credits" },
-];
+import { useCreditPackages } from "@/lib/query/hooks/use-credit-packages";
+import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
+import type { CreditPackage } from "@/types/payment.types";
 
 type PurchaseState = "selecting" | "initiating" | "polling" | "done" | "failed";
 
 export default function PurchaseCreditsScreen() {
   const router = useRouter();
-  const [selectedBundle, setSelectedBundle] = useState<CreditBundle | null>(null);
+  const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const handledRef = useRef(false);
 
   const initiatePaymentMutation = useInitiatePayment();
   const paymentStatus = usePaymentStatus(paymentId);
+  const creditPackagesQuery = useCreditPackages();
 
   const purchaseState: PurchaseState = (() => {
     if (initiatePaymentMutation.isPending) return "initiating";
@@ -57,13 +46,17 @@ export default function PurchaseCreditsScreen() {
   }, [purchaseState, paymentStatus.data, router]);
 
   const handlePurchase = useCallback(() => {
-    if (!selectedBundle) {
-      Alert.alert("Select a bundle", "Please choose a credit bundle to purchase");
+    if (!selectedPackage) {
+      Alert.alert("Select a bundle", "Please choose a credit package to purchase");
       return;
     }
     handledRef.current = false;
     initiatePaymentMutation.mutate(
-      { credit_bundle_id: selectedBundle.id, feeAmount: selectedBundle.price },
+      // Send the real credit_package_id (UUID) — the backend resolves the
+      // bracket-eligible package, validates eligibility again server-side, and
+      // charges pkg.price. The legacy credit_bundle_id slug path is no longer
+      // used.
+      { credit_package_id: selectedPackage.id, feeAmount: selectedPackage.price },
       {
         onSuccess: (result) => {
           setPaymentId(result.paymentId);
@@ -73,7 +66,7 @@ export default function PurchaseCreditsScreen() {
         },
       },
     );
-  }, [selectedBundle, initiatePaymentMutation]);
+  }, [selectedPackage, initiatePaymentMutation]);
 
   const handleRetry = useCallback(() => {
     setPaymentId(null);
@@ -82,37 +75,69 @@ export default function PurchaseCreditsScreen() {
 
   const isInteracting = purchaseState === "initiating" || purchaseState === "polling";
 
+  if (creditPackagesQuery.isLoading) {
+    return (
+      <View style={styles.center}>
+        <LoadingState label="Loading credit packages..." />
+      </View>
+    );
+  }
+
+  if (creditPackagesQuery.isError) {
+    return (
+      <View style={styles.center}>
+        <ErrorState
+          title="Could not load packages"
+          message={creditPackagesQuery.error?.message}
+          onRetry={() => creditPackagesQuery.refetch()}
+        />
+      </View>
+    );
+  }
+
+  const packages = creditPackagesQuery.data ?? [];
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Buy Credits</Text>
-      <Text style={styles.subtitle}>Choose a credit bundle to purchase</Text>
+      <Text style={styles.subtitle}>Choose a credit package to purchase</Text>
 
-      <View style={styles.bundleList}>
-        {CREDIT_BUNDLES.map((bundle) => {
-          const selected = selectedBundle?.id === bundle.id;
-          return (
-            <Pressable
-              key={bundle.id}
-              style={[styles.bundleCard, selected && styles.bundleCardActive]}
-              onPress={() => !isInteracting && setSelectedBundle(bundle)}
-              disabled={isInteracting}
-            >
-              <View style={styles.bundleInfo}>
-                <Text style={[styles.bundleLabel, selected && styles.bundleLabelActive]}>
-                  {bundle.label}
-                </Text>
-                <Text style={styles.bundlePrice}>KES {bundle.price.toLocaleString()}</Text>
-              </View>
-              {bundle.popular ? (
-                <View style={styles.popularBadge}>
-                  <Text style={styles.popularText}>Popular</Text>
+      {packages.length === 0 ? (
+        <EmptyState
+          title="No packages available"
+          message="Credit packages for your account type are not configured yet."
+        />
+      ) : (
+        <View style={styles.bundleList}>
+          {packages.map((pkg) => {
+            const selected = selectedPackage?.id === pkg.id;
+            const isPopular = pkg.sort_order === 2;
+            return (
+              <Pressable
+                key={pkg.id}
+                style={[styles.bundleCard, selected && styles.bundleCardActive]}
+                onPress={() => !isInteracting && setSelectedPackage(pkg)}
+                disabled={isInteracting}
+              >
+                <View style={styles.bundleInfo}>
+                  <Text style={[styles.bundleLabel, selected && styles.bundleLabelActive]}>
+                    {pkg.display_name}
+                  </Text>
+                  <Text style={styles.bundlePrice}>
+                    {pkg.credits} credits · {pkg.currency} {pkg.price.toLocaleString()}
+                  </Text>
                 </View>
-              ) : null}
-              <View style={[styles.radio, selected && styles.radioActive]} />
-            </Pressable>
-          );
-        })}
-      </View>
+                {isPopular ? (
+                  <View style={styles.popularBadge}>
+                    <Text style={styles.popularText}>Popular</Text>
+                  </View>
+                ) : null}
+                <View style={[styles.radio, selected && styles.radioActive]} />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {purchaseState === "polling" || purchaseState === "done" || purchaseState === "failed" ? (
         <PaymentStatusPoller
@@ -126,7 +151,7 @@ export default function PurchaseCreditsScreen() {
           <Button
             label="Purchase"
             onPress={handlePurchase}
-            disabled={!selectedBundle || initiatePaymentMutation.isPending}
+            disabled={!selectedPackage || initiatePaymentMutation.isPending}
             fullWidth
           />
         ) : null}
@@ -154,6 +179,7 @@ export default function PurchaseCreditsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
   content: { padding: spacing[4], gap: spacing[4] },
+  center: { flex: 1, backgroundColor: colors.ivory, alignItems: "center", justifyContent: "center" },
   title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
   subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
   bundleList: { gap: spacing[2] },

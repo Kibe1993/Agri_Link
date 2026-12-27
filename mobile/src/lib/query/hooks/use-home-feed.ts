@@ -61,19 +61,19 @@ export function useHomeFeed(page = 1, pageSize = 20): HomeFeedResult {
     const discoveryData = discoveryQuery.data;
     const discoveryItems = discoveryData?.items ?? [];
 
-    // Fall back to public search when discovery feed is empty
-    if (discoveryItems.length > 0) {
+    // Fall back to public search when discovery feed has items
+    if (discoveryItems.length > 0 && !discoveryQuery.isError) {
       return {
         items: discoveryItems,
         isLoading: discoveryQuery.isLoading,
-        isError: discoveryQuery.isError,
-        error: discoveryQuery.error,
+        isError: false,
+        error: null,
         refetch: () => void discoveryQuery.refetch(),
         source: "discovery",
       };
     }
 
-    // Discovery empty or still loading — use search results as fallback
+    // Discovery empty, loading, or errored — use search results as fallback
     const searchData = searchQuery.data;
     return {
       items: searchData?.results ?? [],

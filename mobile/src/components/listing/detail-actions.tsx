@@ -24,10 +24,8 @@ export function DetailActions({ listingId, listingTitle, publicUrl }: DetailActi
   const isFavorited = useCallback(
     () => {
       const favs = favoritesQuery.data;
-      if (!favs || !Array.isArray(favs)) return false;
-      return favs.some(
-        (f: { listing_id?: string; id?: string }) => (f.listing_id ?? f.id) === listingId,
-      );
+      if (!favs || !Array.isArray(favs.items)) return false;
+      return favs.items.some((f: { listing_id: string }) => f.listing_id === listingId);
     },
     [favoritesQuery.data, listingId],
   )();

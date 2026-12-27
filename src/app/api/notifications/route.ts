@@ -11,8 +11,11 @@ export async function GET(request: NextRequest) {
   if (rateLimited) return rateLimited;
 
   try {
-    const notifications = await getNotifications(session);
-    return NextResponse.json({ notifications }, { status: 200 });
+    const page = Number(request.nextUrl.searchParams.get("page") ?? "1");
+    const pageSize = Number(request.nextUrl.searchParams.get("pageSize") ?? "50");
+    const notifications = await getNotifications(session, page, pageSize);
+    const hasMore = notifications.length === pageSize;
+    return NextResponse.json({ notifications, total: notifications.length, hasMore }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to fetch notifications";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -87,7 +87,7 @@ export type ListingWithRelations = Listing & {
     name: string;
     slug: string;
   };
-  images: ListingImage[];
+  listing_image: ListingImage[];
   seller: {
     id: string;
     full_name: string | null;

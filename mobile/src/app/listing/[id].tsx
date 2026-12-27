@@ -3,10 +3,15 @@ import {
   View,
   Text,
   ScrollView,
+  Pressable,
+  Alert,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useCallback, useEffect } from "react";
 import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
+import { useRecommendations } from "@/lib/query/hooks/use-recommendations";
+import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
+import { ListingCard } from "@/components/composite/listing-card";
 import {
   MapPin,
   Tag,
@@ -16,8 +21,22 @@ import {
   BadgeCheck,
   Star,
   Clock,
+  Send,
+  RefreshCw,
+  Pause,
+  CheckCircle,
+  Play,
+  Sparkles,
 } from "lucide-react-native";
-import { useListing } from "@/lib/query/hooks/use-listing";
+import {
+  useListing,
+  usePublishListing,
+  useRenewListing,
+  usePauseListing,
+  useMarkListingSold,
+  useReactivateListing,
+} from "@/lib/query/hooks/use-listing";
+import { useInitiatePayment } from "@/lib/query/hooks/use-payment";
 import { useSessionRestore } from "@/lib/clerk/use-session-restore";
 import { MediaGallery, type MediaItem } from "@/components/composite/media-gallery";
 import { ContactActions } from "@/components/listing/contact-actions";
@@ -26,6 +45,7 @@ import { ModerationOutcome } from "@/components/create/moderation-outcome";
 import { ReactionBar } from "@/components/listing/reaction-bar";
 import { CommentThread } from "@/components/composite/comment-thread";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
+import { useOfferingReactionState } from "@/lib/query/hooks/use-interactions";
 import type { ListingDetail } from "@/types/search.types";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -52,9 +72,113 @@ const CATEGORY_ICONS: Record<string, typeof Tag> = {
 
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
 
   const session = useSessionRestore();
   const { data: listing, isLoading, isError, error, refetch } = useListing(id ?? "");
+  const publishMutation = usePublishListing();
+  const renewMutation = useRenewListing();
+  const pauseMutation = usePauseListing();
+  const markSoldMutation = useMarkListingSold();
+  const reactivateMutation = useReactivateListing();
+  const featureMutation = useInitiatePayment();
+
+  const { trackListingView } = useBehaviouralTracking();
+  const reactionState = useOfferingReactionState("listings", id ?? "");
+
+  useEffect(() => {
+    if (listing && listing.status === "active") {
+      trackListingView(listing.id, {
+        category_id: listing.category?.id,
+        seller_profile_id: listing.seller?.id,
+      });
+    }
+  }, [listing, trackListingView]);
+
+  const handleOwnerAction = useCallback(
+    (
+      mutation: { mutate: (id: string, handlers?: { onSuccess?: () => void; onError?: (e: Error) => void }) => void },
+      label: string,
+    ) => {
+      if (!listing) return;
+      Alert.alert(label, `Are you sure you want to ${label.toLowerCase()} this listing?`, [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: label,
+          onPress: () =>
+            mutation.mutate(listing.id, {
+              onSuccess: () => {
+                Alert.alert("Done", `Listing ${label.toLowerCase()}d successfully.`);
+                refetch();
+              },
+              onError: (err: Error) => Alert.alert("Failed", err.message),
+            }),
+        },
+      ]);
+    },
+    [listing, refetch],
+  );
+
+  const handlePublish = useCallback(() => {
+    if (!listing) return;
+    publishMutation.mutate(
+      { id: listing.id },
+      {
+        onSuccess: (result) => {
+          if (result.status === "active") {
+            Alert.alert("Published", result.message ?? "Your listing is now live.", [
+              { text: "OK", onPress: () => refetch() },
+            ]);
+          } else if (result.status === "pending") {
+            Alert.alert(
+              "Payment required",
+              result.customerMessage ?? `Publishing fee: KES ${result.fee}`,
+              [
+                {
+                  text: "Pay now",
+                  onPress: () => router.push("/profile/credits"),
+                },
+                { text: "Later", style: "cancel" },
+              ],
+            );
+          }
+        },
+        onError: (err: Error) => {
+          Alert.alert("Publish failed", err.message);
+        },
+      },
+    );
+  }, [listing, publishMutation, refetch, router]);
+
+  const handleFeature = useCallback(() => {
+    if (!listing) return;
+    Alert.alert(
+      "Feature this listing",
+      "A featured listing appears at the top of search results with a sponsored badge. A small fee applies.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue to pay",
+          onPress: () => {
+            if (!listing) return;
+            featureMutation.mutate(
+              { featured_listing_id: listing.id },
+              {
+                onSuccess: (result) => {
+                  Alert.alert(
+                    "Payment initiated",
+                    result.customerMessage ?? "Check your phone for the M-Pesa prompt.",
+                    [{ text: "OK", onPress: () => refetch() }],
+                  );
+                },
+                onError: (err: Error) => Alert.alert("Failed", err.message),
+              },
+            );
+          },
+        },
+      ],
+    );
+  }, [listing, featureMutation, refetch]);
 
   const mediaItems = useMemo<MediaItem[]>(() => {
     if (!listing?.listing_image) return [];
@@ -67,7 +191,9 @@ export default function ListingDetailScreen() {
       .map((img) => ({
         id: img.id,
         url: img.image_url as string,
+        thumbnailUrl: img.thumbnail_url,
         alt: listing.title,
+        mediaType: "image" as const,
       }));
   }, [listing]);
 
@@ -106,6 +232,16 @@ export default function ListingDetailScreen() {
   const locationText = [listing.location?.name, listing.geo_entity?.name]
     .filter(Boolean)
     .join(", ");
+
+  const recommendationsQuery = useRecommendations(
+    {
+      categoryId: listing.category?.id,
+      excludeListingIds: [listing.id],
+      limit: 6,
+    },
+    { enabled: listing.status === "active" },
+  );
+  const similarListings = recommendationsQuery.data?.recommendations ?? [];
 
   return (
     <View style={styles.container}>
@@ -204,6 +340,74 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
+          {isOwnerView ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Listing Actions</Text>
+              <View style={styles.ownerActions}>
+                {listing.status === "active" ? (
+                  <>
+                    <Pressable
+                      style={styles.ownerActionBtn}
+                      onPress={() => handleOwnerAction(pauseMutation, "Pause")}
+                      disabled={pauseMutation.isPending}
+                    >
+                      <Pause size={16} color={colors.warningText} />
+                      <Text style={styles.ownerActionText}>Pause</Text>
+                    </Pressable>
+                    <Pressable
+                      style={styles.ownerActionBtn}
+                      onPress={() => handleOwnerAction(markSoldMutation, "Mark Sold")}
+                      disabled={markSoldMutation.isPending}
+                    >
+                      <CheckCircle size={16} color={colors.successText} />
+                      <Text style={styles.ownerActionText}>Mark Sold</Text>
+                    </Pressable>
+                    <Pressable
+                      style={styles.ownerActionBtn}
+                      onPress={() => handleOwnerAction(renewMutation, "Renew")}
+                      disabled={renewMutation.isPending}
+                    >
+                      <RefreshCw size={16} color={colors.primary} />
+                      <Text style={styles.ownerActionText}>Renew</Text>
+                    </Pressable>
+                    {!listing.is_featured ? (
+                      <Pressable
+                        style={[styles.ownerActionBtn, styles.featureBtn]}
+                        onPress={handleFeature}
+                        disabled={featureMutation.isPending}
+                      >
+                        <Sparkles size={16} color={colors.copper} />
+                        <Text style={[styles.ownerActionText, { color: colors.copper }]}>
+                          {featureMutation.isPending ? "Processing..." : "Feature"}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </>
+                ) : null}
+                {listing.status === "paused" ? (
+                  <Pressable
+                    style={styles.ownerActionBtn}
+                    onPress={() => handleOwnerAction(reactivateMutation, "Reactivate")}
+                    disabled={reactivateMutation.isPending}
+                  >
+                    <Play size={16} color={colors.successText} />
+                    <Text style={styles.ownerActionText}>Reactivate</Text>
+                  </Pressable>
+                ) : null}
+                {listing.status === "expired" ? (
+                  <Pressable
+                    style={styles.ownerActionBtn}
+                    onPress={() => handleOwnerAction(renewMutation, "Renew")}
+                    disabled={renewMutation.isPending}
+                  >
+                    <RefreshCw size={16} color={colors.primary} />
+                    <Text style={styles.ownerActionText}>Renew</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.section}>
             <ContactActions
               listingId={listing.id}
@@ -225,9 +429,9 @@ export default function ListingDetailScreen() {
               <ReactionBar
                 category="listings"
                 offeringId={listing.id}
-                likeCount={0}
-                dislikeCount={0}
-                ownReaction={null}
+                likeCount={reactionState.data?.likeCount ?? 0}
+                dislikeCount={reactionState.data?.dislikeCount ?? 0}
+                ownReaction={reactionState.data?.ownReaction ?? null}
               />
             </View>
           ) : null}
@@ -237,10 +441,60 @@ export default function ListingDetailScreen() {
               <CommentThread category="listings" offeringId={listing.id} />
             </View>
           ) : null}
+
+          {listing.status === "active" && similarListings.length > 0 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Similar listings</Text>
+              <View style={styles.similarList}>
+                {similarListings.map((item) => {
+                  const c = item.listing;
+                  return (
+                    <View key={c.id} style={styles.similarCardWrap}>
+                      <ListingCard
+                        item={{
+                          id: c.id,
+                          slug: c.slug,
+                          title: c.title,
+                          price: c.price,
+                          price_unit: c.price_unit,
+                          condition: c.condition ?? "",
+                          is_featured: c.is_featured,
+                          created_at: c.created_at,
+                          category_id: c.category_id ?? "",
+                          category_name: c.category_name ?? "",
+                          category_slug: c.category_slug ?? "",
+                          seller_profile_id: c.seller_profile_id ?? "",
+                          seller_type: c.seller_type ?? "",
+                          primary_image_url: c.primary_image_url,
+                          county_name: c.geo_entity_name,
+                          locality: null,
+                        }}
+                      />
+                      {item.explanation ? (
+                        <Text style={styles.explanation}>{item.explanation}</Text>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
+        {isOwnerView && listing.status === "draft" ? (
+          <Pressable
+            style={styles.publishButton}
+            onPress={handlePublish}
+            disabled={publishMutation.isPending}
+          >
+            <Send size={18} color={colors.surface} />
+            <Text style={styles.publishButtonText}>
+              {publishMutation.isPending ? "Publishing..." : "Publish listing"}
+            </Text>
+          </Pressable>
+        ) : null}
         <DetailActions
           listingId={listing.id}
           listingTitle={listing.title}
@@ -291,6 +545,14 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   statusText: { fontSize: typography.metadata, color: colors.warningText, fontWeight: "600" },
+  similarList: { gap: spacing[3] },
+  similarCardWrap: { gap: spacing[1] },
+  explanation: {
+    fontSize: typography.metadata,
+    color: colors.textSecondary,
+    lineHeight: 18,
+    paddingHorizontal: spacing[1],
+  },
   priceRow: { flexDirection: "row", alignItems: "baseline", gap: spacing[1] },
   price: { fontSize: 24, fontWeight: "700", color: colors.primary },
   priceUnit: { fontSize: typography.body, color: colors.textSecondary },
@@ -336,5 +598,45 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
+  },
+  publishButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[2],
+    paddingVertical: spacing[3],
+    backgroundColor: colors.primary,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  publishButtonText: {
+    fontSize: typography.body,
+    color: colors.surface,
+    fontWeight: "700",
+  },
+  ownerActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing[2],
+  },
+  ownerActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  ownerActionText: {
+    fontSize: typography.bodySm,
+    color: colors.text,
+    fontWeight: "600",
+  },
+  featureBtn: {
+    borderColor: colors.copper,
+    backgroundColor: colors.secondaryLight,
   },
 });

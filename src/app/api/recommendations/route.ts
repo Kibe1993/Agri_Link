@@ -25,7 +25,18 @@ export async function GET(request: NextRequest) {
   }
 
   const session = await getSession();
-  const buyerProfileId = session?.profile?.id;
+
+  // Recommendations require authentication — the RPC upserts into the
+  // recommendation table keyed by buyer_profile_id, and anonymous callers
+  // could abuse the heavy recommend_listings RPC.
+  if (!session?.profile) {
+    return NextResponse.json(
+      failure("auth.unauthorized", "Authentication required for recommendations"),
+      { status: 401 },
+    );
+  }
+
+  const buyerProfileId = session.profile.id;
 
   try {
     const result = await getRecommendations({

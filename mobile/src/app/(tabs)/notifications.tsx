@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
 import { useCallback, useEffect } from "react";
+import { useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
-import { Bell, CheckCheck, Circle } from "lucide-react-native";
+import { Bell, CheckCheck, Circle, LogIn } from "lucide-react-native";
 import {
   useNotifications,
   useMarkNotificationRead,
@@ -10,7 +11,9 @@ import {
 } from "@/lib/query/hooks/use-notifications";
 import { registerForPushNotifications } from "@/lib/device/push-registrar";
 import { useDeepLinkHandler } from "@/lib/device/deep-linking";
+import { useSessionRestore } from "@/lib/clerk/use-session-restore";
 import { LoadingState, EmptyState, ErrorState } from "@/components/primitives/states";
+import { Button } from "@/components/primitives/button";
 import type { Notification, NotificationType } from "@/types/notification.types";
 
 const TYPE_ICON_COLOR: Partial<Record<NotificationType, string>> = {
@@ -39,6 +42,8 @@ function formatTimestamp(iso: string): string {
 }
 
 export default function NotificationsScreen() {
+  const router = useRouter();
+  const session = useSessionRestore();
 
   const { data: notificationsData, isLoading, isError, error, refetch, isFetching } = useNotifications();
   const { data: unreadCountData } = useUnreadNotificationCount();
@@ -47,8 +52,44 @@ export default function NotificationsScreen() {
   const { handleDeepLink } = useDeepLinkHandler();
 
   useEffect(() => {
-    registerForPushNotifications().catch(() => {});
-  }, []);
+    if (session.state === "authenticated") {
+      registerForPushNotifications().catch(() => {});
+    }
+  }, [session.state]);
+
+  // SE-4: Auth gate — notifications require an authenticated session.
+  if (session.state === "loading") {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+        </View>
+        <LoadingState label="Loading..." />
+      </View>
+    );
+  }
+
+  if (session.state === "unauthenticated") {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+        </View>
+        <View style={styles.authGate}>
+          <LogIn size={40} color={colors.textSecondary} />
+          <Text style={styles.authGateTitle}>Sign in to see notifications</Text>
+          <Text style={styles.authGateText}>
+            You need an account to receive and view notifications.
+          </Text>
+          <Button
+            label="Sign in"
+            onPress={() => router.push("/(auth)/sign-in")}
+            fullWidth
+          />
+        </View>
+      </View>
+    );
+  }
 
   const notifications = notificationsData?.items ?? [];
   const unreadCount = unreadCountData?.count ?? 0;
@@ -175,7 +216,7 @@ function inferDeepLink(type: NotificationType, entityId: string): string | null 
     case "comment_moderation":
       return `agrilink://listing/${entityId}`;
     case "saved_search_match":
-      return `agrilink://create`;
+      return `agrilink://listing/${entityId}`;
     default:
       return null;
   }
@@ -219,4 +260,21 @@ const styles = StyleSheet.create({
   itemTitle: { flex: 1, fontSize: typography.body, fontWeight: "600", color: colors.text },
   itemMessage: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
   itemTimestamp: { fontSize: typography.metadata, color: colors.textSecondary },
+  authGate: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[3],
+    padding: spacing[6],
+  },
+  authGateTitle: {
+    fontSize: typography.cardHeading,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  authGateText: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    textAlign: "center",
+  },
 });

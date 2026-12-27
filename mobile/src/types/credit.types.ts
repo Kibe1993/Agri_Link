@@ -21,4 +21,5 @@ export type CreditSummary = {
   totalRemaining: number;
   totalConsumed: number;
   credits: ListingCredit[];
+  transactions: CreditTransaction[];
 };

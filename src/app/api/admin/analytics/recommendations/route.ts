@@ -25,74 +25,41 @@ export async function GET() {
   try {
     const supabase = await getSupabaseServiceRole();
 
-    const { count: totalRecommendations } = await supabase
-      .from("recommendation")
-      .select("id", { count: "exact", head: true });
+    const { data, error } = await supabase.rpc("get_recommendation_analytics" as never);
 
-    const { data: feedbackData } = await supabase
-      .from("recommendation_feedback")
-      .select("feedback_type");
-
-    const feedback = feedbackData ?? [];
-    const usefulCount = feedback.filter((f) => (f as { feedback_type: string }).feedback_type === "useful").length;
-    const notRelevantCount = feedback.filter((f) => (f as { feedback_type: string }).feedback_type === "not_relevant").length;
-    const dismissedCount = feedback.filter((f) => (f as { feedback_type: string }).feedback_type === "dismissed").length;
-
-
-    const dismissalRate = totalRecommendations && totalRecommendations > 0
-      ? dismissedCount / totalRecommendations
-      : 0;
-
-    const { data: recData } = await supabase
-      .from("recommendation")
-      .select("relevance_score, listing:listing_id ( category:category_id ( id, name ) )");
-
-    const recs = recData ?? [];
-    const categoryVolume = new Map<string, { category_id: string; category_name: string; count: number }>();
-    let totalRelevanceScore = 0;
-    let relevanceCount = 0;
-
-    for (const rec of recs as Array<{
-      relevance_score: number | null;
-      listing: { category: { id: string; name: string } | null } | null;
-    }>) {
-      if (rec.relevance_score !== null) {
-        totalRelevanceScore += rec.relevance_score;
-        relevanceCount++;
-      }
-      const category = rec.listing?.category;
-      if (category) {
-        const existing = categoryVolume.get(category.id);
-        if (existing) {
-          existing.count++;
-        } else {
-          categoryVolume.set(category.id, {
-            category_id: category.id,
-            category_name: category.name,
-            count: 1,
-          });
-        }
-      }
+    if (error || !data) {
+      throw new Error(
+        `Recommendation analytics RPC failed: ${error?.message ?? "no data"}`,
+      );
     }
 
-    const topCategoriesByVolume = Array.from(categoryVolume.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
+    const result = data as {
+      total_recommendations: number;
+      dismissed_count: number;
+      useful_count: number;
+      not_relevant_count: number;
+      average_relevance_score: number;
+      top_categories: Array<{
+        category_id: string;
+        category_name: string;
+        count: number;
+      }>;
+    };
 
-    const avgRelevanceScore = relevanceCount > 0
-      ? totalRelevanceScore / relevanceCount
+    const dismissalRate = result.total_recommendations > 0
+      ? result.dismissed_count / result.total_recommendations
       : 0;
 
     return NextResponse.json(success({
-      total_recommendations: totalRecommendations ?? 0,
+      total_recommendations: result.total_recommendations,
       dismissal_rate: dismissalRate,
       feedback_distribution: {
-        useful: usefulCount,
-        not_relevant: notRelevantCount,
-        dismissed: dismissedCount,
+        useful: result.useful_count,
+        not_relevant: result.not_relevant_count,
+        dismissed: result.dismissed_count,
       },
-      top_categories_by_volume: topCategoriesByVolume,
-      average_relevance_score: avgRelevanceScore,
+      top_categories_by_volume: result.top_categories,
+      average_relevance_score: result.average_relevance_score,
     }));
   } catch (err) {
     logError("admin.analytics.recommendations_failed", {

@@ -163,13 +163,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.4)",
     justifyContent: "flex-end",
   },
-  sheetWrapper: { justifyContent: "flex-end" },
+  sheetWrapper: { flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: spacing[4],
-    maxHeight: "70%",
+    height: "60%",
     gap: spacing[3],
   },
   sheetHeader: {

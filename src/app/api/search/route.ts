@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   try {
     const result = await searchListings({
       q: parsed.data.q,
+      listingType: parsed.data.listingType,
       category: parsed.data.category,
       subcategory: parsed.data.subcategory,
       county: parsed.data.county,

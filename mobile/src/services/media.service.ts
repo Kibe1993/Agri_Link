@@ -1,7 +1,7 @@
-import { apiGet, apiPost, apiDelete } from "@/lib/api/api-client";
+import { apiGet, apiPost, apiPatch, apiDelete, getApiClient, ok, fail, normaliseError } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
-import type { UploadUrlResponse, ConfirmResult, MediaAsset, EntityType } from "@/types/media.types";
+import type { UploadUrlResponse, ConfirmResult, MediaAsset, EntityType, MediaType } from "@/types/media.types";
 import { uploadUrlRequestSchema, confirmUploadSchema } from "@/schemas/media.schema";
 import type { UploadUrlRequest, ConfirmUploadRequest } from "@/schemas/media.schema";
 
@@ -21,6 +21,7 @@ export async function getUploadUrl(input: UploadUrlRequest): Promise<ApiResult<U
   return apiPost<UploadUrlResponse>(endpoints.mediaUploadUrl, parsed.data);
 }
 
+/** S8: web returns {asset: MediaAsset}, unwrap to bare ConfirmResult */
 export async function confirmUpload(input: ConfirmUploadRequest): Promise<ApiResult<ConfirmResult>> {
   const parsed = confirmUploadSchema.safeParse(input);
   if (!parsed.success) {
@@ -34,15 +35,41 @@ export async function confirmUpload(input: ConfirmUploadRequest): Promise<ApiRes
       },
     };
   }
-  return apiPost<ConfirmResult>(endpoints.mediaConfirm, parsed.data);
+  try {
+    const response = await getApiClient().post(endpoints.mediaConfirm, parsed.data);
+    const body = response.data as { asset?: ConfirmResult };
+    if (body.asset) {
+      return ok(body.asset);
+    }
+    return fail({
+      code: "upload.confirm_failed",
+      message: "Failed to confirm upload",
+      statusCode: 500,
+    });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
+/** S7: web returns 204 empty on success, map to {deleted: true} */
 export async function deleteMedia(mediaId: string): Promise<ApiResult<{ deleted: boolean }>> {
-  return apiDelete<{ deleted: boolean }>(endpoints.mediaDelete(mediaId));
+  try {
+    await getApiClient().delete(endpoints.mediaDelete(mediaId));
+    return ok({ deleted: true });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
+/** S6: web returns {media: [...]}, unwrap to bare MediaAsset[] */
 export async function getMediaAssets(entityType: string, entityId: string): Promise<ApiResult<MediaAsset[]>> {
-  return apiGet<MediaAsset[]>(`/media`, { entity_type: entityType, entity_id: entityId });
+  try {
+    const response = await getApiClient().get("/media", { params: { entity_type: entityType, entity_id: entityId } });
+    const body = response.data as { media?: MediaAsset[] };
+    return ok(body.media ?? []);
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export type UploadMediaParams = {
@@ -52,6 +79,8 @@ export type UploadMediaParams = {
   filename: string;
   mimeType: string;
   sizeBytes: number;
+  mediaType: MediaType;
+  durationSeconds?: number;
   width?: number;
   height?: number;
   onProgress?: (progress: number) => void;
@@ -64,9 +93,10 @@ export async function uploadMedia(params: UploadMediaParams): Promise<ApiResult<
       filename: params.filename,
       mime_type: params.mimeType,
       size_bytes: params.sizeBytes,
-      media_type: "image",
+      media_type: params.mediaType,
       width: params.width,
       height: params.height,
+      duration_seconds: params.durationSeconds,
     },
   });
   if (!urlResult.ok || !urlResult.data) {
@@ -120,4 +150,30 @@ export async function uploadMedia(params: UploadMediaParams): Promise<ApiResult<
     entity: { entity_type: params.entityType, entity_id: params.entityId },
     storage_path: uploadUrl.storagePath,
   });
+}
+/** MU-5: Set a media asset as primary via PATCH /api/media/[id] */
+export async function setPrimaryMedia(mediaId: string): Promise<ApiResult<{ updated: boolean }>> {
+  try {
+    await getApiClient().patch(endpoints.mediaSetPrimary(mediaId), { action: "set_primary" });
+    return ok({ updated: true });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
+}
+
+/** MU-5: Reorder media assets via POST /api/media/reorder */
+export async function reorderMedia(
+  entityType: EntityType,
+  entityId: string,
+  orderedMediaIds: string[],
+): Promise<ApiResult<{ updated: boolean }>> {
+  try {
+    await getApiClient().post(endpoints.mediaReorder, {
+      entity: { entity_type: entityType, entity_id: entityId },
+      ordered_media_ids: orderedMediaIds,
+    });
+    return ok({ updated: true });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }

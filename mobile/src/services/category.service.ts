@@ -26,9 +26,24 @@ export async function getCategories(): Promise<ApiResult<Category[]>> {
 }
 
 export async function getCategoryBySlug(slug: string): Promise<ApiResult<CategoryWithAttributes>> {
-  return apiGet<CategoryWithAttributes>(`${endpoints.categories}/${slug}`);
+  try {
+    const response = await getApiClient().get(`${endpoints.categories}/${slug}`);
+    const body = response.data as { category?: CategoryWithAttributes };
+    if (body.category) {
+      return ok(body.category);
+    }
+    return fail({ code: "not_found", message: "Category not found", statusCode: 404 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function getCategoryTree(): Promise<ApiResult<CategoryTreeNode[]>> {
-  return apiGet<CategoryTreeNode[]>(`${endpoints.categories}/tree`);
+  try {
+    const response = await getApiClient().get(`${endpoints.categories}/tree`);
+    const body = response.data as { tree?: CategoryTreeNode[] };
+    return ok(body.tree ?? []);
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }

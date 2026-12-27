@@ -30,9 +30,12 @@ import {
 } from "@/components/institutional-offering-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RecommendationSection } from "@/components/recommendations/recommendation-section";
 import { routes } from "@/lib/routes";
+import { getRecommendations } from "@/services/recommendation.service";
 import type { CategoryTreeNode } from "@/types/category.types";
 import type { ListingSummary } from "@/types/search.types";
+import type { RecommendationItem } from "@/types/recommendation.types";
 import styles from "./page.module.css";
 
 type MarketArea = {
@@ -157,6 +160,17 @@ export default async function HomePage() {
 
   const favSession = await getSession().catch(() => null);
   const favoritedIds = favSession ? await getFavoritedListingIds(favSession).catch(() => new Set<string>()) : new Set<string>();
+
+  let personalizedRecommendations: RecommendationItem[] = [];
+  if (favSession?.profile?.id) {
+    const recResult = await getRecommendations({
+      buyerProfileId: favSession.profile.id,
+      limit: 4,
+    }).catch(() => null);
+    if (recResult) {
+      personalizedRecommendations = recResult.recommendations;
+    }
+  }
 
   const produceCount =
     produceCountResult.status === "fulfilled"
@@ -385,6 +399,14 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
+      )}
+
+      {personalizedRecommendations.length > 0 && (
+        <RecommendationSection
+          recommendations={personalizedRecommendations}
+          title="Recommended for you"
+          seeAllHref="/marketplace"
+        />
       )}
 
       {recentListings.length === 0 && (

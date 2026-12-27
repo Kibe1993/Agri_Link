@@ -3,16 +3,27 @@ import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { createNotification } from "@/services/notification.service";
 import { logInfo, logError } from "@/lib/logger";
 import type { BuyerRequest } from "@/types/buyer-request.types";
-import { applyBehaviouralDecay } from "@/services/behavioural.service";
+
+import { timingSafeEqual } from "crypto";
 
 
 const EXPIRY_WARNING_WINDOW_DAYS = 7;
+
+/** SE-2: constant-time comparison for cron secret */
+function isCronAuthorized(authHeader: string | null, cronSecret: string | undefined): boolean {
+  if (!cronSecret || !authHeader) return false;
+  const expected = `Bearer ${cronSecret}`;
+  const a = Buffer.from(authHeader);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!isCronAuthorized(authHeader, cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -157,17 +168,6 @@ export async function POST(request: NextRequest) {
       warnings_sent: warningResults.length,
     });
 
-    let decayedEvents = 0;
-    try {
-      logInfo("behavioural.decay.started", {});
-      decayedEvents = await applyBehaviouralDecay();
-      logInfo("behavioural.decay.completed", { decayed_events: decayedEvents });
-    } catch (err) {
-      logError("behavioural.decay.failed", {
-        error: err instanceof Error ? err.message : "Unknown error",
-      });
-    }
-
     return NextResponse.json(
       {
         listingsExpired: listingResults.length,
@@ -176,7 +176,6 @@ export async function POST(request: NextRequest) {
         listingResults,
         requestResults,
         warningResults,
-        behaviouralDecayedEvents: decayedEvents,
       },
       { status: 200 },
     );

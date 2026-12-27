@@ -1,7 +1,6 @@
-import { apiPost } from "@/lib/api/api-client";
+import { apiPost, fail } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
-import type { Profile } from "@/types/auth.types";
 import {
   progressiveOnboardingSchema,
   buyerOnboardingSchema,
@@ -23,114 +22,76 @@ import {
   type ListingContextOnboardingInput,
 } from "@/schemas/onboarding-listing.schema";
 
-export async function simplifiedOnboarding(input: ProgressiveOnboardingInput): Promise<ApiResult<Profile>> {
+/** S17/S18: web returns {profileId} or {profileId, creditRules}, not Profile */
+export type OnboardingResult = {
+  profileId: string;
+  creditRules?: unknown;
+};
+
+function validationError(message: string): ApiResult<OnboardingResult> {
+  return {
+    ok: false,
+    data: null,
+    error: {
+      code: "validation.failed",
+      message,
+      statusCode: 422,
+    },
+  };
+}
+
+export async function simplifiedOnboarding(input: ProgressiveOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = progressiveOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid onboarding input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid onboarding input");
   }
-  return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function buyerOnboarding(input: BuyerOnboardingInput): Promise<ApiResult<Profile>> {
+export async function buyerOnboarding(input: BuyerOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = buyerOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid input");
   }
-  return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function sellerOnboarding(input: SellerOnboardingInput): Promise<ApiResult<Profile>> {
+export async function sellerOnboarding(input: SellerOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = sellerOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid input");
   }
-  return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function supplierOnboarding(input: SupplierOnboardingInput): Promise<ApiResult<Profile>> {
+export async function supplierOnboarding(input: SupplierOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = supplierOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid input");
   }
-  return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function professionalOnboarding(input: ProfessionalOnboardingInput): Promise<ApiResult<Profile>> {
+export async function professionalOnboarding(input: ProfessionalOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = professionalOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid input");
   }
-  return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function institutionOnboarding(input: InstitutionOnboardingInput): Promise<ApiResult<Profile>> {
+export async function institutionOnboarding(input: InstitutionOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = institutionOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid input");
   }
-  return apiPost<Profile>(endpoints.onboardingSimplified, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingSimplified, parsed.data);
 }
 
-export async function listingContextOnboarding(input: ListingContextOnboardingInput): Promise<ApiResult<Profile>> {
+export async function listingContextOnboarding(input: ListingContextOnboardingInput): Promise<ApiResult<OnboardingResult>> {
   const parsed = listingContextOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "validation.failed",
-        message: parsed.error.issues[0]?.message ?? "Invalid listing context input",
-        statusCode: 422,
-      },
-    };
+    return validationError(parsed.error.issues[0]?.message ?? "Invalid listing context input");
   }
-  return apiPost<Profile>(endpoints.onboardingListingContext, parsed.data);
+  return apiPost<OnboardingResult>(endpoints.onboardingListingContext, parsed.data);
 }

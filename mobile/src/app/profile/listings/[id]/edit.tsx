@@ -1,7 +1,344 @@
-import { Placeholder } from "@/components/primitives/placeholder";
-import { useLocalSearchParams } from "expo-router";
+import { useState, useCallback, useEffect } from "react";
+import {
+  StyleSheet,
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  Pressable,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { useForm, Controller } from "react-hook-form";
+import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { ArrowLeft } from "lucide-react-native";
+import { useListing, useUpdateListing } from "@/lib/query/hooks/use-listing";
+import { SelectPicker } from "@/components/create/select-picker";
+import { MediaManager } from "@/components/composite/media-manager";
+import { Button } from "@/components/primitives/button";
+import { LoadingState, ErrorState } from "@/components/primitives/states";
+import type { UpdateListingInput } from "@/schemas/listing.schema";
+
+type FormValues = {
+  title: string;
+  description: string;
+  price: string;
+  price_unit: string;
+  quantity_available: string;
+  quantity_unit: string;
+  condition: string;
+};
+
+const CONDITION_OPTIONS = [
+  { value: "new", label: "New" },
+  { value: "used", label: "Used" },
+  { value: "refurbished", label: "Refurbished" },
+  { value: "not_applicable", label: "N/A" },
+];
 
 export default function EditListingScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <Placeholder title="Edit Listing" subtitle={`ID: ${id}`} />;
+  const listingId = id ?? "";
+
+  const { data: listing, isLoading, isError, error, refetch } = useListing(listingId);
+  const updateMutation = useUpdateListing(listingId);
+
+  const { control, handleSubmit, reset, formState } = useForm<FormValues>({
+    defaultValues: {
+      title: "",
+      description: "",
+      price: "",
+      price_unit: "",
+      quantity_available: "",
+      quantity_unit: "",
+      condition: "not_applicable",
+    },
+  });
+
+  useEffect(() => {
+    if (listing) {
+      reset({
+        title: listing.title,
+        description: listing.description ?? "",
+        price: String(listing.price),
+        price_unit: listing.price_unit ?? "",
+        quantity_available:
+          listing.quantity_available !== null && listing.quantity_available !== undefined
+            ? String(listing.quantity_available)
+            : "",
+        quantity_unit: listing.quantity_unit ?? "",
+        condition: listing.condition ?? "not_applicable",
+      });
+    }
+  }, [listing, reset]);
+
+  const handleSave = useCallback(
+    (values: FormValues) => {
+      const input: UpdateListingInput = {
+        title: values.title,
+        description: values.description || null,
+        price: Number(values.price),
+        price_unit: values.price_unit || null,
+        quantity_available: values.quantity_available ? Number(values.quantity_available) : null,
+        quantity_unit: values.quantity_unit || null,
+        condition: values.condition as UpdateListingInput["condition"],
+      };
+
+      updateMutation.mutate(input, {
+        onSuccess: () => {
+          Alert.alert("Saved", "Listing updated successfully.", [
+            { text: "OK", onPress: () => router.back() },
+          ]);
+        },
+        onError: (err: Error) => {
+          Alert.alert("Error", err.message);
+        },
+      });
+    },
+    [updateMutation, router],
+  );
+
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <LoadingState label="Loading listing..." />
+      </View>
+    );
+  }
+
+  if (isError) {
+    return (
+      <View style={styles.container}>
+        <ErrorState title="Failed to load" message={error?.message} onRetry={() => refetch()} />
+      </View>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <View style={styles.container}>
+        <ErrorState title="Listing not found" message="This listing may have been removed." />
+      </View>
+    );
+  }
+
+  const canEdit = listing.status === "draft" || listing.status === "corrections_requested";
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.select({ ios: "padding", android: undefined })}
+    >
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} hitSlop={12}>
+          <ArrowLeft size={24} color={colors.primary} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Edit Listing</Text>
+      </View>
+
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        {!canEdit ? (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>
+              This listing is {listing.status?.replace(/_/g, " ")}. Only draft or
+              corrections-requested listings can be fully edited. Title and price changes
+              are allowed but may trigger re-review.
+            </Text>
+          </View>
+        ) : null}
+
+        <MediaManager listingId={listing.id} onMediaChanged={() => refetch()} />
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Title *</Text>
+          <Controller
+            control={control}
+            name="title"
+            rules={{ required: "Title is required", minLength: { value: 3, message: "Min 3 characters" } }}
+            render={({ field: { value, onChange }, fieldState: { error } }) => (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="Listing title"
+                  placeholderTextColor={colors.textSecondary}
+                />
+                {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
+              </>
+            )}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Description</Text>
+          <Controller
+            control={control}
+            name="description"
+            render={({ field: { value, onChange } }) => (
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={value}
+                onChangeText={onChange}
+                placeholder="Describe your listing..."
+                placeholderTextColor={colors.textSecondary}
+                multiline
+                numberOfLines={5}
+                textAlignVertical="top"
+              />
+            )}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Price (KES) *</Text>
+          <Controller
+            control={control}
+            name="price"
+            rules={{
+              required: "Price is required",
+              validate: (v) => Number(v) > 0 || "Price must be positive",
+            }}
+            render={({ field: { value, onChange }, fieldState: { error } }) => (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="numeric"
+                />
+                {error ? <Text style={styles.errorText}>{error.message}</Text> : null}
+              </>
+            )}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Price unit</Text>
+          <Controller
+            control={control}
+            name="price_unit"
+            render={({ field: { value, onChange } }) => (
+              <TextInput
+                style={styles.input}
+                value={value}
+                onChangeText={onChange}
+                placeholder="e.g. per kg, per bag"
+                placeholderTextColor={colors.textSecondary}
+              />
+            )}
+          />
+        </View>
+
+        <View style={styles.row}>
+          <View style={[styles.field, styles.flex1]}>
+            <Text style={styles.label}>Quantity available</Text>
+            <Controller
+              control={control}
+              name="quantity_available"
+              render={({ field: { value, onChange } }) => (
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="0"
+                  placeholderTextColor={colors.textSecondary}
+                  keyboardType="numeric"
+                />
+              )}
+            />
+          </View>
+          <View style={[styles.field, styles.flex1]}>
+            <Text style={styles.label}>Quantity unit</Text>
+            <Controller
+              control={control}
+              name="quantity_unit"
+              render={({ field: { value, onChange } }) => (
+                <TextInput
+                  style={styles.input}
+                  value={value}
+                  onChangeText={onChange}
+                  placeholder="e.g. kg, bags"
+                  placeholderTextColor={colors.textSecondary}
+                />
+              )}
+            />
+          </View>
+        </View>
+
+        <Controller
+          control={control}
+          name="condition"
+          render={({ field: { value, onChange } }) => (
+            <SelectPicker
+              label="Condition"
+              value={value}
+              options={CONDITION_OPTIONS}
+              onChange={onChange}
+            />
+          )}
+        />
+
+        <Button
+          label={updateMutation.isPending ? "Saving..." : "Save changes"}
+          onPress={handleSubmit(handleSave)}
+          disabled={updateMutation.isPending || formState.isSubmitting}
+          fullWidth
+          style={{ marginTop: spacing[4] }}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.ivory },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    padding: spacing[4],
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: {
+    fontSize: typography.cardHeading,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  scroll: { flex: 1 },
+  content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
+  notice: {
+    backgroundColor: colors.warningBg,
+    borderRadius: radius.md,
+    padding: spacing[3],
+  },
+  noticeText: {
+    fontSize: typography.bodySm,
+    color: colors.warningText,
+    lineHeight: typography.bodySm * typography.lineHeightRelaxed,
+  },
+  field: { gap: spacing[2] },
+  row: { flexDirection: "row", gap: spacing[3] },
+  flex1: { flex: 1 },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    fontSize: typography.body,
+    color: colors.text,
+    backgroundColor: colors.surface,
+    minHeight: 48,
+  },
+  textArea: { minHeight: 120, textAlignVertical: "top" },
+  errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+});

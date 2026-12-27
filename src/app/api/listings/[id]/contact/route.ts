@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { recordContactEvent } from "@/services/favorite.service";
-import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
+import { getSupabasePublic } from "@/lib/supabase/public";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
@@ -42,11 +42,13 @@ export async function POST(
   }
 
   try {
-    const supabase = await getSupabaseServiceRole();
+    const supabase = await getSupabasePublic();
     const { data: listing } = await supabase
       .from("listing")
       .select("contact_preferences")
       .eq("id", id)
+      .eq("status", "active")
+      .eq("moderation_status", "approved")
       .maybeSingle();
 
     if (!listing) {

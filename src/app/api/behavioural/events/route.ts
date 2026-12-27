@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.CONTACT.endpoint, RATE_LIMIT_CONFIGS.CONTACT.config);
+  const rateLimited = await enforceRateLimit(request, RATE_LIMIT_CONFIGS.BEHAVIOURAL_EVENT.endpoint, RATE_LIMIT_CONFIGS.BEHAVIOURAL_EVENT.config);
   if (rateLimited) return rateLimited;
 
   let body: unknown;

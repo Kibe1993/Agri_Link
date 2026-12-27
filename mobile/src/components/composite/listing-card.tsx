@@ -1,9 +1,18 @@
-import { StyleSheet, View, Text, Image, Pressable } from "react-native";
+import { StyleSheet, View, Text, Pressable, Image } from "react-native";
 import { Link } from "expo-router";
 import { colors, spacing, radius, typography, shadows } from "@/styles/tokens";
 import { Star, MapPin } from "lucide-react-native";
+import { getThumbnailUrl } from "@/lib/cloudinary/transforms";
 import type { DiscoveryFeedItem } from "@/types/discovery-feed.types";
 import type { ListingSummary } from "@/types/search.types";
+
+// Lazy-load expo-image (native module — requires dev build rebuild)
+let ExpoImage: typeof import("expo-image").Image | null = null;
+try {
+  ExpoImage = require("expo-image").Image;
+} catch {
+  ExpoImage = null;
+}
 
 interface ListingCardProps {
   item: DiscoveryFeedItem | ListingSummary;
@@ -40,7 +49,11 @@ export function ListingCard({ item, variant = "default" }: ListingCardProps) {
     <Link href={`/listing/${id}`} asChild>
       <Pressable style={cardStyle}>
         {primaryImage ? (
-          <Image source={{ uri: primaryImage }} style={styles.image} resizeMode="cover" />
+          ExpoImage ? (
+            <ExpoImage source={getThumbnailUrl(primaryImage) ?? primaryImage} style={styles.image} contentFit="cover" transition={150} />
+          ) : (
+            <Image source={{ uri: getThumbnailUrl(primaryImage) ?? primaryImage }} style={styles.image} resizeMode="cover" />
+          )
         ) : (
           <View style={[styles.image, styles.imagePlaceholder]}>
             <Text style={styles.imagePlaceholderText}>{categoryName.charAt(0)}</Text>

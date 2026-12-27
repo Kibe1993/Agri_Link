@@ -1,14 +1,15 @@
 import { useState, useCallback } from "react";
 import { StyleSheet, View, Text, Pressable, Image, ScrollView, Alert } from "react-native";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
-import { Camera, Image as ImageIcon, X } from "lucide-react-native";
-import { pickFromGallery, takePhoto, type PickedMedia } from "@/lib/device/media-picker";
+import { Camera, Image as ImageIcon, X, Video, FileText } from "lucide-react-native";
+import { pickFromGallery, takePhoto, pickVideoFromGallery, pickDocument, type PickedMedia } from "@/lib/device/media-picker";
 import { uploadMedia } from "@/services/media.service";
 import {
   UploadProgress,
   type UploadItem,
   type UploadItemStatus,
 } from "@/components/feedback/upload-progress";
+import { COUNT_LIMITS } from "@/types/media.types";
 
 type Props = {
   listingId: string | null;
@@ -17,7 +18,7 @@ type Props = {
   onUploadStateChange?: (isUploading: boolean, hasErrors: boolean) => void;
 };
 
-type LocalUploadItem = UploadItem & { uri: string };
+type LocalUploadItem = UploadItem & { uri: string; mediaType: string; mimeType: string; sizeBytes: number };
 
 export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Props) {
   const [uploadItems, setUploadItems] = useState<LocalUploadItem[]>([]);
@@ -32,7 +33,7 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
   );
 
   const handlePickGallery = async () => {
-    const result = await pickFromGallery(8);
+    const result = await pickFromGallery(4);
     if (!result.ok) {
       Alert.alert("Error", result.error?.message ?? "Could not pick images");
       return;
@@ -51,6 +52,26 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
     await uploadSelected(result.media);
   };
 
+  const handlePickVideo = async () => {
+    const result = await pickVideoFromGallery();
+    if (!result.ok) {
+      Alert.alert("Error", result.error?.message ?? "Could not pick video");
+      return;
+    }
+    if (result.media.length === 0) return;
+    await uploadSelected(result.media);
+  };
+
+  const handlePickDocument = async () => {
+    const result = await pickDocument();
+    if (!result.ok) {
+      Alert.alert("Error", result.error?.message ?? "Could not pick document");
+      return;
+    }
+    if (result.media.length === 0) return;
+    await uploadSelected(result.media);
+  };
+
   const uploadSelected = async (media: PickedMedia[]) => {
     if (!listingId) {
       const newUris = media.map((m) => m.uri);
@@ -62,6 +83,9 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
       id: `${Date.now()}-${idx}`,
       uri: m.uri,
       filename: m.metadata.filename,
+      mediaType: m.metadata.mediaType,
+      mimeType: m.metadata.mimeType,
+      sizeBytes: m.metadata.sizeBytes,
       status: "pending" as UploadItemStatus,
     }));
 
@@ -86,6 +110,8 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
         filename: m.metadata.filename,
         mimeType: m.metadata.mimeType,
         sizeBytes: m.metadata.sizeBytes,
+        mediaType: m.metadata.mediaType,
+        durationSeconds: m.metadata.durationSeconds,
         width: m.metadata.width,
         height: m.metadata.height,
         onProgress: (progress) => {
@@ -134,8 +160,9 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
       entityId: listingId,
       fileUri: item.uri,
       filename: item.filename,
-      mimeType: "image/jpeg",
-      sizeBytes: 0,
+      mimeType: item.mimeType,
+      sizeBytes: item.sizeBytes,
+      mediaType: item.mediaType as "image" | "video" | "document",
     }).then((result) => {
       if (result.ok) {
         setUploadItems((prev) =>
@@ -168,8 +195,8 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Photos</Text>
-      <Text style={styles.subtitle}>Add up to 8 photos. The first photo is the cover.</Text>
+      <Text style={styles.title}>Photos & Media</Text>
+      <Text style={styles.subtitle}>Add up to {COUNT_LIMITS.image} photos, 1 video, or up to {COUNT_LIMITS.document} documents. First photo is the cover.</Text>
 
       <View style={styles.actionRow}>
         <Pressable style={styles.actionButton} onPress={handlePickGallery} disabled={isUploading}>
@@ -179,6 +206,14 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
         <Pressable style={styles.actionButton} onPress={handleTakePhoto} disabled={isUploading}>
           <Camera size={24} color={colors.primary} />
           <Text style={styles.actionLabel}>Camera</Text>
+        </Pressable>
+        <Pressable style={styles.actionButton} onPress={handlePickVideo} disabled={isUploading}>
+          <Video size={24} color={colors.primary} />
+          <Text style={styles.actionLabel}>Video</Text>
+        </Pressable>
+        <Pressable style={styles.actionButton} onPress={handlePickDocument} disabled={isUploading}>
+          <FileText size={24} color={colors.primary} />
+          <Text style={styles.actionLabel}>Document</Text>
         </Pressable>
       </View>
 

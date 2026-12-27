@@ -24,10 +24,10 @@ export async function POST(
   if (!parsed.success) return NextResponse.json({ error: "Validation failed", details: parsed.error.issues }, { status: 422 });
 
   try {
-    const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded ? forwarded.split(",")[0]?.trim() : null;
+    // SE-6: Do not record raw IP addresses for anonymous visitors.
+    // Use a coarse UA-only fingerprint so we can deduplicate without PII.
     const ua = request.headers.get("user-agent") ?? "";
-    const visitorIdentifier = session?.profile?.id ? null : `anon:${ip ?? "unknown"}:${ua.slice(0, 50)}`;
+    const visitorIdentifier = session?.profile?.id ? null : `anon:${ua.slice(0, 50)}`;
 
     await recordShareEvent(
       refParse.data,

@@ -2,19 +2,33 @@ import { StyleSheet, View, Text, Pressable, ScrollView, FlatList } from "react-n
 import { Link } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
 import { Search, MapPin } from "lucide-react-native";
+import { useAuth } from "@clerk/expo";
 import { useHomeFeed } from "@/lib/query/hooks/use-home-feed";
+import {
+  useRecommendations,
+  useRecommendationFeedback,
+} from "@/lib/query/hooks/use-recommendations";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
+import type { ListingSummary } from "@/types/search.types";
 
 const categories = [
-  { slug: "produce", label: "Produce", description: "Fresh farm produce" },
-  { slug: "products", label: "Products", description: "Value-added products" },
-  { slug: "services", label: "Services", description: "Agricultural services" },
-  { slug: "institutions", label: "Institutions", description: "Institutional offerings" },
+  { href: "/produce" as const, label: "Produce", description: "Fresh farm produce" },
+  { href: "/products" as const, label: "Products", description: "Value-added products" },
+  { href: "/services" as const, label: "Services", description: "Agricultural services" },
+  { href: "/institutions" as const, label: "Institutions", description: "Institutional offerings" },
 ] as const;
 
 export default function HomeScreen() {
+  const { isLoaded, isSignedIn } = useAuth();
   const { items, isLoading, isError, error, refetch, source } = useHomeFeed(1, 10);
+
+  const recommendationsQuery = useRecommendations(
+    { limit: 4 },
+    { enabled: isLoaded && isSignedIn },
+  );
+  const recommendations = recommendationsQuery.data?.recommendations ?? [];
+  const feedbackMutation = useRecommendationFeedback();
 
 
   return (
@@ -39,7 +53,7 @@ export default function HomeScreen() {
       <Text style={styles.sectionTitle}>Categories</Text>
       <View style={styles.categoryGrid}>
         {categories.map((cat) => (
-          <Link key={cat.slug} href={`/category/${cat.slug}`} asChild>
+          <Link key={cat.href} href={cat.href} asChild>
             <Pressable style={styles.categoryCard}>
               <Text style={styles.categoryLabel}>{cat.label}</Text>
               <Text style={styles.categoryDesc}>{cat.description}</Text>
@@ -47,6 +61,55 @@ export default function HomeScreen() {
           </Link>
         ))}
       </View>
+
+      {isSignedIn && recommendations.length > 0 ? (
+        <View style={styles.recommendSection}>
+          <Text style={styles.sectionTitle}>Recommended for you</Text>
+          <View style={styles.recommendList}>
+            {recommendations.map((rec) => {
+              const c = rec.listing;
+              const summary: ListingSummary = {
+                id: c.id,
+                slug: c.slug,
+                title: c.title,
+                price: c.price,
+                price_unit: c.price_unit,
+                condition: c.condition ?? "",
+                is_featured: c.is_featured,
+                created_at: c.created_at,
+                category_id: c.category_id ?? "",
+                category_name: c.category_name ?? "",
+                category_slug: c.category_slug ?? "",
+                seller_profile_id: c.seller_profile_id ?? "",
+                seller_type: c.seller_type ?? "",
+                primary_image_url: c.primary_image_url,
+                county_name: c.geo_entity_name,
+                locality: null,
+              };
+              return (
+                <View key={c.id} style={styles.recommendCardWrap}>
+                  <ListingCard item={summary} />
+                  {rec.explanation ? (
+                    <Text style={styles.recommendExplanation}>{rec.explanation}</Text>
+                  ) : null}
+                  <Pressable
+                    style={styles.dismissBtn}
+                    onPress={() =>
+                      feedbackMutation.mutate({
+                        listingId: c.id,
+                        feedbackType: "dismissed",
+                      })
+                    }
+                    disabled={feedbackMutation.isPending}
+                  >
+                    <Text style={styles.dismissText}>Not interested</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Recent Listings</Text>
       {isLoading ? (
@@ -120,5 +183,24 @@ const styles = StyleSheet.create({
     color: colors.copper,
     textTransform: "uppercase" as const,
     letterSpacing: 0.5,
+  },
+  recommendSection: { gap: spacing[2] },
+  recommendList: { gap: spacing[3] },
+  recommendCardWrap: { gap: spacing[1] },
+  recommendExplanation: {
+    fontSize: typography.metadata,
+    color: colors.textSecondary,
+    lineHeight: 18,
+    paddingHorizontal: spacing[1],
+  },
+  dismissBtn: {
+    alignSelf: "flex-start",
+    paddingVertical: spacing[1],
+    paddingHorizontal: spacing[2],
+  },
+  dismissText: {
+    fontSize: typography.metadata,
+    color: colors.textSecondary,
+    fontWeight: "500",
   },
 });

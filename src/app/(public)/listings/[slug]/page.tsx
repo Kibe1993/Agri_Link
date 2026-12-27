@@ -16,7 +16,11 @@ import { ListingStatusBadge } from "@/components/profile/listing-status-badge";
 import { OwnerPreviewWarning } from "@/components/owner-preview-warning";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ListingInteractionSection } from "@/components/interaction/listing-interaction-section";
+import { RecommendationSection } from "@/components/recommendations/recommendation-section";
+import { getRecommendations } from "@/services/recommendation.service";
+import { recordEvent } from "@/services/behavioural.service";
 import type { ListingSummary } from "@/types/search.types";
+import type { RecommendationItem } from "@/types/recommendation.types";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +70,19 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);
 
+  let recommendations: RecommendationItem[] = [];
+  if (fullSession?.profile?.id && listing.status === "active") {
+    const recResult = await getRecommendations({
+      buyerProfileId: fullSession.profile.id,
+      categoryId: listing.category?.id,
+      excludeListingIds: [listing.id],
+      limit: 4,
+    }).catch(() => null);
+    if (recResult) {
+      recommendations = recResult.recommendations;
+    }
+  }
+
   const isCommercial = Boolean(
     (listing as { commercial_classification?: boolean | null }).commercial_classification,
   );
@@ -74,6 +91,18 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     isLoggedIn && fullSession && !isOwner
       ? await isFavorited(fullSession, listing.id).catch(() => false)
       : false;
+
+  if (fullSession?.profile?.id && listing.status === "active" && !isOwner) {
+    void recordEvent({
+      buyerProfileId: fullSession.profile.id,
+      eventType: "listing_viewed",
+      eventContext: {
+        listing_id: listing.id,
+        category_id: listing.category?.id,
+        seller_profile_id: listing.seller?.id,
+      },
+    }).catch(() => {});
+  }
 
   return (
     <div className={styles.page}>
@@ -115,6 +144,13 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             offeringVisible={!isOwnerPreview}
             slug={slug}
           />
+
+          {recommendations.length > 0 && (
+            <RecommendationSection
+              recommendations={recommendations}
+              title="Recommended for you"
+            />
+          )}
 
           {similar.length > 0 && (
             <div className={styles.section}>

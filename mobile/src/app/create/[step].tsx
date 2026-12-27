@@ -11,6 +11,9 @@ import { UnitPicker } from "@/components/create/unit-picker";
 import { SelectPicker } from "@/components/create/select-picker";
 import { useCategories } from "@/lib/query/hooks/use-categories";
 import { useCreateDraft } from "@/lib/query/hooks/use-listing";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { updateListing } from "@/services/listing.service";
+import type { CreateDraftInput, UpdateListingInput } from "@/schemas/listing.schema";
 import { useCounties, useLocalities } from "@/lib/query/hooks/use-counties";
 import {
   wizardFormSchema,
@@ -36,6 +39,39 @@ export default function CreateWizardScreen() {
   const { data: counties } = useCounties();
   const { data: localities } = useLocalities(selectedCounty);
   const createDraftMutation = useCreateDraft();
+  const queryClient = useQueryClient();
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [isPreparingDraft, setIsPreparingDraft] = useState(false);
+
+  const updateDraftMutation = useMutation({
+    mutationFn: async (vars: { id: string; input: UpdateListingInput }) => {
+      const result = await updateListing(vars.id, vars.input);
+      if (!result.ok || !result.data) {
+        throw new Error(result.error?.message ?? "Failed to update draft");
+      }
+      return result.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+    },
+  });
+
+  const buildDraftInput = useCallback(
+    (data: WizardFormValues): CreateDraftInput => ({
+      category_id: data.category_id,
+      title: data.title,
+      description: data.description ?? null,
+      price: data.price,
+      price_unit: data.price_unit ?? null,
+      quantity_available: data.quantity_available ?? null,
+      quantity_unit: data.quantity_unit ?? null,
+      condition: data.condition,
+      location_id: data.location_id ?? null,
+      attributes: data.attributes ?? {},
+      contact_preferences: data.contact_preferences,
+    }),
+    [],
+  );
 
   const filteredCategories = useMemo(
     () => (categories ?? []).filter((c) => c.listing_type === categoryType && c.is_active),
@@ -60,6 +96,8 @@ export default function CreateWizardScreen() {
       quantity_available: null,
       quantity_unit: "kg",
       condition: "not_applicable",
+      location_id: null,
+      attributes: {},
       contact_preferences: { telephone: true, whatsapp: true },
       media_uris: [],
     },
@@ -103,43 +141,67 @@ export default function CreateWizardScreen() {
     [getValues],
   );
 
-  const handleNext = useCallback(() => {
-    if (validateStep(step)) {
-      goNext();
+  const handleNext = useCallback(async () => {
+    if (!validateStep(step)) return;
+    // When leaving the details step, ensure a draft exists so the media step
+    // has a real listing ID to upload against. Without this, MediaStep receives
+    // listingId=null and the upload branch is never taken — photos are only
+    // stored as local file:// URIs and never reach Cloudinary/entity_media.
+    if (step === 1 && !draftId) {
+      const values = getValues();
+      setIsPreparingDraft(true);
+      try {
+        const created = await createDraftMutation.mutateAsync(buildDraftInput(values));
+        setDraftId(created.id);
+      } catch (err) {
+        Alert.alert(
+          "Could not start draft",
+          err instanceof Error ? err.message : "Unknown error",
+        );
+        setIsPreparingDraft(false);
+        return;
+      }
+      setIsPreparingDraft(false);
     }
-  }, [step, validateStep, goNext]);
+    goNext();
+  }, [step, validateStep, goNext, draftId, getValues, createDraftMutation, buildDraftInput]);
 
   const onSaveDraft = useCallback(
-    (data: WizardFormValues) => {
-      createDraftMutation.mutate(
-        {
-          category_id: data.category_id,
-          title: data.title,
-          description: data.description ?? null,
-          price: data.price,
-          price_unit: data.price_unit ?? null,
-          quantity_available: data.quantity_available ?? null,
-          quantity_unit: data.quantity_unit ?? null,
-          condition: data.condition,
-          attributes: {},
-          contact_preferences: data.contact_preferences,
-        },
-        {
-          onSuccess: (listing) => {
-            Alert.alert("Draft saved", "Your listing draft has been saved.", [
-              {
-                text: "Continue to publish",
-                onPress: () => router.push({ pathname: "/create/publish", params: { id: listing.id } }),
-              },
-            ]);
+    async (data: WizardFormValues) => {
+      const input = buildDraftInput(data);
+      // If the draft was already created when entering the media step, update
+      // it with the final values; otherwise create it now (fallback for a
+      // deep-link directly to the review step).
+      if (draftId) {
+        try {
+          await updateDraftMutation.mutate({ id: draftId, input });
+        } catch (err) {
+          Alert.alert("Save failed", err instanceof Error ? err.message : "Unknown error");
+          return;
+        }
+        Alert.alert("Draft saved", "Your listing draft has been saved.", [
+          {
+            text: "Continue to publish",
+            onPress: () => router.push({ pathname: "/create/publish", params: { id: draftId } }),
           },
-          onError: (err: Error) => {
-            Alert.alert("Save failed", err.message);
-          },
+        ]);
+        return;
+      }
+      createDraftMutation.mutate(input, {
+        onSuccess: (listing) => {
+          Alert.alert("Draft saved", "Your listing draft has been saved.", [
+            {
+              text: "Continue to publish",
+              onPress: () => router.push({ pathname: "/create/publish", params: { id: listing.id } }),
+            },
+          ]);
         },
-      );
+        onError: (err: Error) => {
+          Alert.alert("Save failed", err.message);
+        },
+      });
     },
-    [createDraftMutation, router],
+    [draftId, createDraftMutation, updateDraftMutation, buildDraftInput, router],
   );
 
   return (
@@ -169,7 +231,7 @@ export default function CreateWizardScreen() {
 
         {step === 2 ? (
           <MediaStep
-            listingId={null}
+            listingId={draftId}
             uris={watchedMediaUris}
             onChange={(uris) => setValue("media_uris", uris)}
           />
@@ -191,7 +253,7 @@ export default function CreateWizardScreen() {
           <View />
         )}
         {step < TOTAL_STEPS - 1 ? (
-          <Button label="Next" onPress={handleNext} style={{ flex: 1 }} />
+          <Button label="Next" onPress={handleNext} disabled={isPreparingDraft} style={{ flex: 1 }} />
         ) : (
           <Button
             label="Save Draft"

@@ -142,6 +142,16 @@ export async function apiPatch<T>(url: string, body?: unknown): Promise<ApiResul
   }
 }
 
+export async function apiPut<T>(url: string, body?: unknown): Promise<ApiResult<T>> {
+  try {
+    const response = await getApiClient().put<{ data?: T } | T>(url, body);
+    const data = (response.data as { data?: T })?.data ?? (response.data as T);
+    return ok(data);
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
+}
+
 export async function apiDelete<T>(url: string): Promise<ApiResult<T>> {
   try {
     const response = await getApiClient().delete<{ data?: T } | T>(url);

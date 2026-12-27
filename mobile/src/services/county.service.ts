@@ -27,10 +27,22 @@ export async function getCounties(): Promise<ApiResult<County[]>> {
 }
 
 export async function getGeoEntities(entityType?: string): Promise<ApiResult<GeographicalEntity[]>> {
-  const params = entityType ? { entity_type: entityType } : undefined;
-  return apiGet<GeographicalEntity[]>("/geo-entities", params);
+  try {
+    const config = entityType ? { params: { entity_type: entityType } } : undefined;
+    const response = await getApiClient().get("/geo-entities", config);
+    const body = response.data as { entities?: GeographicalEntity[] };
+    return ok(body.entities ?? []);
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function getLocalities(countyId: string): Promise<ApiResult<GeographicalEntity[]>> {
-  return apiGet<GeographicalEntity[]>("/geo-entities", { parent_id: countyId, entity_type: "locality" });
+  try {
+    const response = await getApiClient().get("/geo-entities", { params: { parent_id: countyId, entity_type: "locality" } });
+    const body = response.data as { entities?: GeographicalEntity[] };
+    return ok(body.entities ?? []);
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }

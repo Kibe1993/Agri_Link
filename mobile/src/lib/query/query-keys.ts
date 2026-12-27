@@ -1,5 +1,6 @@
 export const queryKeys = {
   discoveryFeed: ["discovery-feed"] as const,
+  recommendations: ["recommendations"] as const,
   categories: ["categories"] as const,
   counties: ["counties"] as const,
   search: (params: Record<string, unknown>) => ["search", params] as const,
@@ -8,6 +9,7 @@ export const queryKeys = {
   profile: (username: string) => ["profile", username] as const,
   profileCredits: (username: string) => ["credits", username] as const,
   profilePayments: (username: string) => ["payments", username] as const,
+  creditPackages: ["credit-packages"] as const,
   profileSaved: (username: string) => ["saved", username] as const,
   favorites: ["favorites"] as const,
   notifications: ["notifications"] as const,

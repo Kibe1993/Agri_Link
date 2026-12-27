@@ -11,12 +11,14 @@ import { searchParamsSchema } from "@/schemas/search.schema";
 export async function createDraft(input: CreateDraftInput): Promise<ApiResult<Listing>> {
   const parsed = createDraftSchema.safeParse(input);
   if (!parsed.success) {
+    console.warn("[createDraft] Local validation failed:", parsed.error.issues);
     return fail({
       code: "validation.failed",
       message: parsed.error.issues[0]?.message ?? "Invalid input",
       statusCode: 422,
     });
   }
+  console.log("[createDraft] Payload being sent to API:", JSON.stringify(parsed.data, null, 2));
   return apiPost<Listing>(endpoints.listings, parsed.data);
 }
 
@@ -76,6 +78,50 @@ export async function publishListing(id: string, input?: PublishInput): Promise<
     endpoints.listingPublish(id),
     { ...input, idempotencyKey },
   );
+}
+
+export async function renewListing(id: string): Promise<ApiResult<Listing>> {
+  try {
+    const response = await getApiClient().post(endpoints.listingRenew(id));
+    const body = response.data as { listing?: Listing };
+    if (body.listing) return ok(body.listing);
+    return fail({ code: "parse_failed", message: "Unexpected response", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
+}
+
+export async function pauseListing(id: string): Promise<ApiResult<Listing>> {
+  try {
+    const response = await getApiClient().post(endpoints.listingPause(id));
+    const body = response.data as { listing?: Listing };
+    if (body.listing) return ok(body.listing);
+    return fail({ code: "parse_failed", message: "Unexpected response", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
+}
+
+export async function markListingSold(id: string): Promise<ApiResult<Listing>> {
+  try {
+    const response = await getApiClient().post(endpoints.listingMarkSold(id));
+    const body = response.data as { listing?: Listing };
+    if (body.listing) return ok(body.listing);
+    return fail({ code: "parse_failed", message: "Unexpected response", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
+}
+
+export async function reactivateListing(id: string): Promise<ApiResult<Listing>> {
+  try {
+    const response = await getApiClient().post(endpoints.listingReactivate(id));
+    const body = response.data as { listing?: Listing };
+    if (body.listing) return ok(body.listing);
+    return fail({ code: "parse_failed", message: "Unexpected response", statusCode: 500 });
+  } catch (error) {
+    return fail(normaliseError(error));
+  }
 }
 
 export async function searchListings(params: SearchParamsInput): Promise<ApiResult<SearchResult>> {

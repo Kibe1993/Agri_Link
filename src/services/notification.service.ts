@@ -33,15 +33,16 @@ export async function createNotification(input: {
   }
 }
 
-export async function getNotifications(session: Session, limit = 50): Promise<Notification[]> {
+export async function getNotifications(session: Session, page = 1, pageSize = 50): Promise<Notification[]> {
   if (!session.profile) return [];
   const supabase = await getSupabaseAuthenticated();
+  const offset = (page - 1) * pageSize;
   const { data } = await supabase
     .from("notification")
     .select("*")
     .eq("profile_id", session.profile.id)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .range(offset, offset + pageSize - 1);
   return (data as Notification[] | null) ?? [];
 }
 

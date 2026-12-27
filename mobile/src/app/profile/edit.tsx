@@ -8,10 +8,12 @@ import {
   Image,
   Pressable,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { useForm, Controller } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/query/hooks/use-profile";
 import { useCounties } from "@/lib/query/hooks/use-counties";
 import { useSessionRestore } from "@/lib/clerk/use-session-restore";
@@ -19,6 +21,9 @@ import { isAdminRole } from "@/lib/clerk/onboarding-gate";
 import { SelectPicker } from "@/components/create/select-picker";
 import { Button } from "@/components/primitives/button";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
+import { pickFromGallery } from "@/lib/device/media-picker";
+import { uploadProfileImage } from "@/services/profile.service";
+import { Camera } from "lucide-react-native";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import type { County } from "@/types/auth.types";
 
@@ -36,7 +41,9 @@ export default function ProfileEditScreen() {
   const router = useRouter();
   const { user } = useUser();
   const session = useSessionRestore();
+  const queryClient = useQueryClient();
   const userId = user?.id ?? null;
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const { data: profile, isLoading, isError, error } = useMyProfile(userId);
   const { data: counties = [] } = useCounties();
@@ -83,6 +90,32 @@ export default function ProfileEditScreen() {
     [updateMutation, router],
   );
 
+  const handlePickProfileImage = useCallback(async () => {
+    const result = await pickFromGallery(1);
+    if (!result.ok) {
+      Alert.alert("Error", result.error?.message ?? "Could not pick image");
+      return;
+    }
+    if (result.media.length === 0) return;
+    const media = result.media[0];
+    if (!media) return;
+
+    setIsUploadingImage(true);
+    const uploadResult = await uploadProfileImage(
+      media.uri,
+      media.metadata.filename,
+      media.metadata.mimeType,
+    );
+    setIsUploadingImage(false);
+
+    if (uploadResult.ok && uploadResult.data) {
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      Alert.alert("Success", "Profile photo updated.");
+    } else {
+      Alert.alert("Error", uploadResult.error?.message ?? "Failed to upload image");
+    }
+  }, [queryClient]);
+
   if (session.state === "loading" || isLoading) {
     return (
       <View style={styles.container}>
@@ -118,8 +151,25 @@ export default function ProfileEditScreen() {
               <Text style={styles.avatarText}>{initials}</Text>
             </View>
           )}
+          <Pressable
+            style={styles.cameraButton}
+            onPress={handlePickProfileImage}
+            disabled={isUploadingImage}
+            hitSlop={8}
+          >
+            {isUploadingImage ? (
+              <ActivityIndicator size="small" color={colors.surface} />
+            ) : (
+              <Camera size={16} color={colors.surface} />
+            )}
+          </Pressable>
         </View>
         <Text style={styles.name}>{displayName}</Text>
+        <Pressable onPress={handlePickProfileImage} disabled={isUploadingImage}>
+          <Text style={styles.changePhotoText}>
+            {isUploadingImage ? "Uploading..." : "Change photo"}
+          </Text>
+        </Pressable>
         {isAdmin ? (
           <Text style={styles.adminLabel}>Administrator</Text>
         ) : (
@@ -281,6 +331,24 @@ const styles = StyleSheet.create({
     marginBottom: spacing[2],
   },
   avatar: { width: 96, height: 96, resizeMode: "cover" },
+  cameraButton: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
+  changePhotoText: {
+    fontSize: typography.bodySm,
+    color: colors.primary,
+    fontWeight: "600",
+  },
   avatarFallback: {
     width: 96,
     height: 96,

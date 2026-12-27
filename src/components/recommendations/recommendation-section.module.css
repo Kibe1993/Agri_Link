@@ -1,0 +1,66 @@
+.section {
+  width: var(--container-width);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--container-pad);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+}
+
+.sectionTitle {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-forest);
+  margin: 0;
+}
+
+.seeAll {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-terracotta);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.seeAll:hover {
+  color: var(--color-terracotta-dark, var(--color-terracotta));
+  text-decoration: underline;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.cardWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.explanation {
+  font-size: var(--text-xs);
+  color: var(--color-sage-dark, var(--color-sage));
+  line-height: 1.4;
+  margin: 0;
+  padding: 0 var(--space-1);
+}
+
+.empty {
+  font-size: var(--text-base);
+  color: var(--color-sage-dark, var(--color-sage));
+  text-align: center;
+  padding: var(--space-8) 0;
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
