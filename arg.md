@@ -16,6 +16,9 @@
 | D | Personalization (behavioural tracking) | COMPLETE | 2026-12-27 | 2026-12-27 |
 | E | Feature parity (saved searches, NL search) | COMPLETE | 2026-12-27 | 2026-12-27 |
 | F | Quality (security, performance, testing, docs) | COMPLETE | 2026-12-27 | 2026-12-27 |
+| G | 19 medium/low audit fixes | COMPLETE | 2026-12-27 | 2026-12-27 |
+| H | Fresh web vs mobile comparison | COMPLETE | 2026-12-27 | 2026-12-27 |
+| I | Documentation consolidation + PDFs | COMPLETE | 2026-12-27 | 2026-12-27 |
 
 ---
 
@@ -194,4 +197,34 @@
 | 2026-12-27 | F | Created docs/AGRILINK_SEARCH_DISCOVERY_PARITY_MATRIX.md |
 | 2026-12-27 | F | Created docs/SEARCH_DISCOVERY_TEST_REPORT.md |
 | 2026-12-27 | F | Final typecheck + build PASS (web), typecheck PASS (mobile, 2 pre-existing) |
-| 2026-12-27 | F | Phase F complete — ALL PHASES DONE |
+| 2026-12-27 | F | Phase F complete — ALL PHASES DONE || 2026-12-27 | G | Fixed W-07: NL search single-price + expanded commonTerms |
+| 2026-12-27 | G | Fixed W-13: Deleted dead code (DiscoveryFeed, SavedSearchForm, SavedSearchList) |
+| 2026-12-27 | G | Fixed W-14: Created RecommendationClickLink for web behavioural tracking |
+| 2026-12-27 | G | Fixed W-15: Dedicated behavioural-decay cron route, updated vercel.json |
+| 2026-12-27 | G | Fixed W-16: get_recommendation_analytics RPC, rewrote admin analytics |
+| 2026-12-27 | G | Fixed W-17: BEHAVIOURAL_EVENT rate limit config |
+| 2026-12-27 | G | Fixed W-19: Secondary suggestions in recommendation service |
+| 2026-12-27 | G | Fixed M-09: Cache invalidation for ["saved"] in favorite hooks |
+| 2026-12-27 | G | Fixed M-11: Notification pagination (hasMore) on web + mobile |
+| 2026-12-27 | G | Fixed M-13: Saved listings display title/price/image on mobile |
+| 2026-12-27 | G | Fixed M-16: 400ms debounce on mobile search input |
+| 2026-12-27 | G | Fixed M-18: useOfferingReactionState hook for real reaction counts |
+| 2026-12-27 | G | Fixed M-19: Subcategory selector in mobile search-filters |
+| 2026-12-27 | G | Fixed D-01: Restored get_discovery_feed personalization (migration 198) |
+| 2026-12-27 | G | Fixed D-03: SECURITY DEFINER on apply_behavioural_decay |
+| 2026-12-27 | G | Fixed D-04: drainMatchQueue batch size 50→200 |
+| 2026-12-27 | G | Fixed D-05: search_listings locality filter uses geographical_entity name |
+| 2026-12-27 | G | Phase G complete — 19/19 fixes applied, typecheck+build PASS, committed abae36c |
+| 2026-12-27 | H | Launched 4 parallel explore agents for fresh web vs mobile comparison |
+| 2026-12-27 | H | API comparison: ~40 matched, 9 mismatched, 10 gray areas |
+| 2026-12-27 | H | Security comparison: 6 strong, 3 loopholes, 2 gray areas |
+| 2026-12-27 | H | Onboarding/listing comparison: 4 correct, 5 loopholes, 2 gray areas |
+| 2026-12-27 | H | Efficiency comparison: 4 good, 7 loopholes, 3 gray areas |
+| 2026-12-27 | H | Phase H complete — 54 perfect, 24 loopholes, 17 gray areas documented |
+| 2026-12-27 | I | Deleted 16 old audit .md files from docs/ |
+| 2026-12-27 | I | Created docs/dec_27_completeness.md (comprehensive audit: 24 loopholes, 17 gray areas) |
+| 2026-12-27 | I | Created docs/PROJECT_MAP.md (all pages, components, services, API routes) |
+| 2026-12-27 | I | Generated docs/dec_27_completeness.pdf and docs/PROJECT_MAP.pdf |
+| 2026-12-27 | I | Updated Agrilink-Project-Source.zip from git HEAD |
+| 2026-12-27 | I | Deleted 3 old PDFs (replaced with new comprehensive docs) |
+| 2026-12-27 | I | Phase I complete — ALL PHASES + DOCUMENTATION DONE |
