@@ -73,3 +73,35 @@ export const fileMetadataSchema = z.object({
 });
 
 export type FileMetadataInput = z.infer<typeof fileMetadataSchema>;
+/**
+ * Optional filter params for the authenticated user's own listings
+ * (`GET /api/profile/me/listings`). Both fields are optional — when absent,
+ * no filter is applied and the backend returns all of the user's own
+ * non-deleted listings (spec §1.2.3, §6.2.4).
+ *
+ * Decoupled from `searchParamsSchema` to avoid search regression and to
+ * enable My Listings-specific enum validation.
+ */
+export const publicationStateSchema = z.enum([
+  "draft",
+  "unpublished",
+  "published",
+  "paused",
+  "expired",
+]);
+
+export const paymentStateSchema = z.enum([
+  "unpaid",
+  "pending",
+  "paid",
+  "failed",
+  "refunded",
+  "reversed",
+]);
+
+export const myListingsParamsSchema = z.object({
+  publication_state: publicationStateSchema.optional(),
+  payment_state: paymentStateSchema.optional(),
+});
+
+export type MyListingsParams = z.infer<typeof myListingsParamsSchema>;

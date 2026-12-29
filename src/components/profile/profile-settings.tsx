@@ -9,6 +9,7 @@ import { profileSettingsSchema, type ProfileSettingsInput } from "@/schemas/unif
 import type { Profile } from "@/types/auth.types";
 import type { ActivityLabel } from "@/types/unified-profile.types";
 import { ActivityMultiSelect } from "@/components/activity-multi-select";
+import { NotificationPreferences } from "@/components/profile/notification-preferences";
 import styles from "./profile-settings.module.css";
 
 export function ProfileSettings({ profile }: { profile: Profile }) {
@@ -165,6 +166,8 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
           {isSubmitting ? "Saving..." : "Save changes"}
         </button>
       </form>
+
+      {profile.username && <NotificationPreferences username={profile.username} />}
 
       <section className={styles.dangerZone}>
         <h2 className={styles.dangerTitle}>Danger zone</h2>

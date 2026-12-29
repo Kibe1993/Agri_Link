@@ -6,6 +6,7 @@ import { classifyListing, persistClassification } from "@/services/commercial-cl
 import { getTokenRate } from "@/services/pricing-bracket.service";
 import { getCredits } from "@/services/credit.service";
 import { getActiveSubscription } from "@/services/subscription.service";
+import { createNotification } from "@/services/notification.service";
 import { createPostSchema } from "@/schemas/create-post.schema";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { hasPermission } from "@/lib/permissions";
@@ -71,6 +72,22 @@ export async function POST(request: NextRequest) {
 
     await persistClassification(listing.id, classification, activity);
 
+    // Notify the user that their listing was submitted successfully.
+    // createDraft above already throws if session.profile is null, so it's safe here.
+    if (session.profile) {
+      try {
+        await createNotification({
+          profileId: session.profile.id,
+          title: "Listing submitted",
+          message: `Your listing "${title}" has been submitted and is pending publication.`,
+          type: "listing_submitted",
+          relatedEntityId: listing.id,
+        });
+      } catch {
+        // Notification failure must not block listing creation
+      }
+    }
+
     let pricingPreview: { tokenRate: number; currency: string; bracket: unknown } | null = null;
     let paymentRequired = false;
 
@@ -95,8 +112,19 @@ export async function POST(request: NextRequest) {
       },
     }, { status: 201 });
   } catch (error) {
+    // DIAGNOSTIC: log the raw error before it's mapped to a generic message
+    console.error("[posts/create] RAW ERROR:", error);
+    if (error instanceof Error) {
+      console.error("[posts/create] error.message:", error.message);
+      console.error("[posts/create] error.name:", error.name);
+      if ("statusCode" in error) {
+        console.error("[posts/create] error.statusCode:", (error as { statusCode: number }).statusCode);
+      }
+      console.error("[posts/create] error.stack:", error.stack);
+    }
     const status = getErrorStatusCode(error, 500);
     const message = safeErrorMessage(error, "Failed to create post");
+    console.error("[posts/create] mapped status:", status, "| mapped message:", message);
     return NextResponse.json({ error: message }, { status });
   }
 }

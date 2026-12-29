@@ -1,5 +1,5 @@
 import { StyleSheet, View, Text, Pressable, Image } from "react-native";
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { colors, spacing, radius, typography, shadows } from "@/styles/tokens";
 import { Star, MapPin } from "lucide-react-native";
 import { getThumbnailUrl } from "@/lib/cloudinary/transforms";
@@ -17,13 +17,15 @@ try {
 interface ListingCardProps {
   item: DiscoveryFeedItem | ListingSummary;
   variant?: "default" | "compact";
+  onPress?: () => void;
 }
 
 function isFeedItem(item: DiscoveryFeedItem | ListingSummary): item is DiscoveryFeedItem {
   return "listing_id" in item;
 }
 
-export function ListingCard({ item, variant = "default" }: ListingCardProps) {
+export function ListingCard({ item, variant = "default", onPress }: ListingCardProps) {
+  const router = useRouter();
   const id = isFeedItem(item) ? item.listing_id : item.id;
   const title = item.title;
   const price = item.price;
@@ -46,8 +48,13 @@ export function ListingCard({ item, variant = "default" }: ListingCardProps) {
       : styles.card;
 
   return (
-    <Link href={`/listing/${id}`} asChild>
-      <Pressable style={cardStyle}>
+    <Pressable
+      style={cardStyle}
+      onPress={() => {
+        onPress?.();
+        router.push(`/listing/${id}`);
+      }}
+    >
         {primaryImage ? (
           ExpoImage ? (
             <ExpoImage source={getThumbnailUrl(primaryImage) ?? primaryImage} style={styles.image} contentFit="cover" transition={150} />
@@ -80,7 +87,7 @@ export function ListingCard({ item, variant = "default" }: ListingCardProps) {
           </View>
         </View>
       </Pressable>
-    </Link>
+
   );
 }
 

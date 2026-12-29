@@ -104,13 +104,13 @@ export function validateAttributesAgainstCategory(
 ): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
+  // Attributes are optional — `is_required` is NOT enforced. The "produce"
+  // category covers all farm produce (livestock, poultry, silage, grains,
+  // fruits, etc.) and a single fixed set of required attributes cannot apply
+  // to every listing type. Only validate the type/format of values that are
+  // actually provided; absent attributes are always allowed.
   for (const attr of categoryAttributes) {
     const value = attributes[attr.attribute_key];
-
-    if (attr.is_required && (value === undefined || value === null || value === "")) {
-      errors.push(`${attr.attribute_name} is required`);
-      continue;
-    }
 
     if (value === undefined || value === null || value === "") continue;
 

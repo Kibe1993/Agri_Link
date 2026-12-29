@@ -5,8 +5,25 @@ import type { Database } from "@/types/database.types";
 import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import { sendEmailNotification } from "@/services/email.service";
+import { sendPushNotification } from "@/services/push-notification.service";
 
 type NotificationInsert = Database["public"]["Tables"]["notification"]["Insert"];
+
+/** Map notification_type enum → notification_preferences JSON key */
+const PREF_KEY_MAP: Record<NotificationType, string> = {
+  listing_submitted: "listing_submitted",
+  payment_confirmed: "payment_confirmed",
+  moderation_approved: "moderation_approved",
+  moderation_rejected: "moderation_rejected",
+  corrections_requested: "corrections_requested",
+  listing_expiry: "listing_expiry",
+  renewal: "renewal",
+  account_event: "account_event",
+  saved_search_match: "saved_search_match",
+  comment_received: "comment_received",
+  reply_received: "reply_received",
+  comment_moderation: "comment_moderation",
+};
 
 export async function createNotification(input: {
   profileId: string;
@@ -16,6 +33,20 @@ export async function createNotification(input: {
   relatedEntityId?: string;
 }): Promise<void> {
   const supabase = await getSupabaseServiceRole();
+
+  // Fetch the user's notification preferences to respect opt-outs
+  const { data: profile } = await supabase
+    .from("profile")
+    .select("notification_preferences")
+    .eq("id", input.profileId)
+    .maybeSingle();
+
+  const prefs = (profile as { notification_preferences?: Record<string, boolean> } | null)?.notification_preferences ?? {};
+  const prefKey = PREF_KEY_MAP[input.type];
+
+  // If the user has explicitly disabled this notification type, skip entirely
+  if (prefKey && prefs[prefKey] === false) return;
+
   const insertValue: NotificationInsert = {
     profile_id: input.profileId,
     title: input.title,
@@ -26,10 +57,29 @@ export async function createNotification(input: {
   const { error } = await supabase.from("notification").insert(insertValue);
   if (error) throw new Error(`Failed to create notification: ${error.message}`);
 
-  try {
-    await sendEmailNotification(input);
-  } catch {
-    // Email failure is logged but does not block in-app notification.
+  // Send email if enabled (default: true)
+  if (prefs.email !== false) {
+    try {
+      await sendEmailNotification(input);
+    } catch {
+      // Email failure is logged but does not block in-app notification.
+    }
+  }
+
+  // Send push notification if enabled (default: true)
+  if (prefs.push_notifications !== false) {
+    try {
+      await sendPushNotification({
+        profileId: input.profileId,
+        title: input.title,
+        body: input.message,
+        data: input.relatedEntityId
+          ? { relatedEntityId: input.relatedEntityId, type: input.type }
+          : { type: input.type },
+      });
+    } catch {
+      // Push failure is logged but does not block in-app notification.
+    }
   }
 }
 

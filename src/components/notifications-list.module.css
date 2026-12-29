@@ -18,6 +18,29 @@
   transition: border-color var(--transition-fast);
 }
 
+.clickableBody {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.clickableBody:hover:not(:disabled) {
+  background-color: var(--color-sage);
+}
+
+.clickableBody:disabled {
+  cursor: default;
+}
+
 .unread {
   border-left: 3px solid var(--color-gold);
 }
@@ -93,4 +116,80 @@
   font-size: var(--text-body-sm);
   color: var(--color-text-secondary);
   margin: 0;
+}
+/* === Actions === */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.actionButton:hover {
+  background-color: var(--color-sage);
+  color: var(--color-primary);
+}
+
+.actionButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.actionIcon {
+  width: 16px;
+  height: 16px;
+}
+
+/* === Page Header === */
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.pageTitle {
+  font-size: var(--text-heading-md);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.markAllButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.markAllButton:hover:not(:disabled) {
+  background-color: var(--color-sage);
+}
+
+.markAllButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

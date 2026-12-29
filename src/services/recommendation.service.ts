@@ -2,7 +2,7 @@ import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import { getEnv } from "@/lib/env";
 import { getWeights } from "@/services/recommendation-weight.service";
-import { getPersonalizationSignals } from "@/services/behavioural.service";
+import { getPersonalizationSignals, recordEvent } from "@/services/behavioural.service";
 import type { Database } from "@/types/database.types";
 import type {
   RecommendationParams,
@@ -256,6 +256,18 @@ export async function dismissRecommendation(
     .update({ is_dismissed: true })
     .eq("buyer_profile_id", input.buyerProfileId)
     .eq("listing_id", input.listingId);
+
+  // Record behavioural event so the personalization engine learns from dismissals.
+  // This closes the feedback loop: dismissed listings influence future recommendations.
+  await recordEvent({
+    buyerProfileId: input.buyerProfileId,
+    eventType: "recommendation_dismissed",
+    eventContext: {
+      listing_id: input.listingId,
+      feedback_type: input.feedbackType,
+    },
+    isExplicit: true,
+  });
 }
 
 export async function getExcludedListingIds(buyerProfileId: string): Promise<string[]> {

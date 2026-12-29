@@ -10,6 +10,7 @@ import { SearchField } from "./ui/search-field";
 import { Button } from "./ui/button";
 import { ProfileMenu } from "./profile/profile-menu";
 import { CreditBalance } from "./credit-balance";
+import { NotificationBell } from "./notification-bell";
 import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
 
@@ -84,6 +85,7 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
                   </Link>
                 )}
                 {username && <CreditBalance username={username} />}
+                <NotificationBell />
                 <ProfileMenu
                   profileImageUrl={profileImageUrl ?? user?.imageUrl}
                   username={username}

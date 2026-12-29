@@ -116,3 +116,29 @@ export type PublishResult =
       fee: number;
       customerMessage: string;
     };
+/**
+ * Row shape returned by `GET /api/profile/me/listings` for the authenticated
+ * user's own listings. Matches the backend select list field-for-field
+ * (see `src/app/api/profile/me/listings/route.ts`). The 200 response body is a
+ * bare JSON array of these objects (not wrapped in `{ posts: [...] }`).
+ *
+ * Per spec §6.1: `created_at` is always present (UTC ISO-8601); all other
+ * state columns are nullable. No `?` optional props — use explicit `| null`.
+ */
+export type MyListingSummary = {
+  id: string;
+  title: string;
+  slug: string | null;
+  price: number | null;
+  currency: string | null;
+  status: string | null;
+  publication_state: string | null;
+  payment_state: string | null;
+  entitlement_state: string | null;
+  verification_state: string | null;
+  moderation_status: string | null;
+  commercial_classification: string | null;
+  commercial_bracket_id: string | null;
+  created_at: string;
+  updated_at: string | null;
+};

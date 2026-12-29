@@ -331,3 +331,92 @@ async function sendMatchNotifications(listingId: string): Promise<void> {
     }
   }
 }
+/**
+ * Send daily or weekly digest notifications for saved search matches.
+ * For each saved search with the given frequency, finds unnotified matches
+ * and sends a single digest notification summarising them.
+ * Returns the number of digests sent.
+ */
+export async function sendSavedSearchDigest(
+  frequency: "daily" | "weekly",
+): Promise<number> {
+  const supabase = await getSupabaseServiceRole();
+
+  // Find all active saved searches with the given frequency
+  const { data: savedSearches } = await supabase
+    .from("saved_search")
+    .select("id, buyer_profile_id, name")
+    .eq("alert_frequency", frequency)
+    .eq("is_paused", false);
+
+  if (!savedSearches || savedSearches.length === 0) {
+    logInfo("saved_search.digest.no_searches", { frequency });
+    return 0;
+  }
+
+  let digestsSent = 0;
+
+  for (const search of savedSearches as Array<{
+    id: string;
+    buyer_profile_id: string;
+    name: string;
+  }>) {
+    // Find unnotified matches for this saved search
+    const { data: matches } = await supabase
+      .from("saved_search_match")
+      .select("id, listing:listing_id ( title )")
+      .eq("saved_search_id", search.id)
+      .eq("notification_sent", false)
+      .order("created_at", { ascending: false })
+      .limit(10);
+
+    if (!matches || matches.length === 0) continue;
+
+    // Fetch notification preferences
+    const { data: profile } = await supabase
+      .from("profile")
+      .select("notification_preferences")
+      .eq("id", search.buyer_profile_id)
+      .maybeSingle();
+
+    const prefs = (profile as { notification_preferences?: Record<string, boolean> } | null)?.notification_preferences;
+    if (prefs && prefs.saved_search_match === false) continue;
+
+    const matchCount = matches.length;
+    const titles = matches
+      .map((m) => (m as { listing: { title: string } | null }).listing?.title)
+      .filter((t): t is string => !!t);
+    const preview = titles.slice(0, 3).join(", ");
+    const suffix = matchCount > 3 ? ` and ${matchCount - 3} more` : "";
+
+    try {
+      await createNotification({
+        profileId: search.buyer_profile_id,
+        title: `${matchCount} new ${frequency} digest match${matchCount === 1 ? "" : "es"}`,
+        message: `"${search.name}" matched: ${preview}${suffix}.`,
+        type: "saved_search_match",
+        relatedEntityId: search.id,
+      });
+
+      // Mark all matches as notified
+      const matchIds = matches.map((m) => (m as { id: string }).id);
+      await supabase
+        .from("saved_search_match")
+        .update({
+          notification_sent: true,
+          notified_at: new Date().toISOString(),
+        })
+        .in("id", matchIds);
+
+      digestsSent++;
+    } catch (err) {
+      logError("saved_search.digest.failed", {
+        saved_search_id: search.id,
+        error: err instanceof Error ? err.message : "unknown",
+      });
+    }
+  }
+
+  logInfo("saved_search.digest.completed", { frequency, digestsSent });
+  return digestsSent;
+}

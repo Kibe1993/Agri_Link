@@ -8,6 +8,7 @@ import {
   useRecommendations,
   useRecommendationFeedback,
 } from "@/lib/query/hooks/use-recommendations";
+import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import type { ListingSummary } from "@/types/search.types";
@@ -29,6 +30,7 @@ export default function HomeScreen() {
   );
   const recommendations = recommendationsQuery.data?.recommendations ?? [];
   const feedbackMutation = useRecommendationFeedback();
+  const { trackRecommendationClick } = useBehaviouralTracking();
 
 
   return (
@@ -88,7 +90,10 @@ export default function HomeScreen() {
               };
               return (
                 <View key={c.id} style={styles.recommendCardWrap}>
-                  <ListingCard item={summary} />
+                  <ListingCard
+                    item={summary}
+                    onPress={() => trackRecommendationClick(c.id, rec.relevanceScore)}
+                  />
                   {rec.explanation ? (
                     <Text style={styles.recommendExplanation}>{rec.explanation}</Text>
                   ) : null}

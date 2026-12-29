@@ -1,3 +1,4 @@
+import * as FileSystem from "expo-file-system/legacy";
 import { apiGet, apiPost, apiPatch, apiDelete, getApiClient, ok, fail, normaliseError } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
@@ -113,27 +114,53 @@ export async function uploadMedia(params: UploadMediaParams): Promise<ApiResult<
 
   const uploadUrl = urlResult.data;
   try {
-    const fileResponse = await fetch(params.fileUri);
-    const blob = await fileResponse.blob();
-
-    const xhr = new XMLHttpRequest();
-    await new Promise<void>((resolve, reject) => {
-      xhr.upload.onprogress = (event: ProgressEvent) => {
-        if (event.lengthComputable && params.onProgress) {
-          params.onProgress(event.loaded / event.total);
-        }
-      };
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) resolve();
-        else reject(new Error(`Upload failed with status ${xhr.status}`));
-      };
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.open(uploadUrl.uploadMethod, uploadUrl.uploadUrl);
-      for (const [key, value] of Object.entries(uploadUrl.headers)) {
-        xhr.setRequestHeader(key, value);
-      }
-      xhr.send(blob);
+    // React Native's FormData file part support is unreliable across
+    // Expo SDK / native build combinations (errors like "Unsupported
+    // FormData part" / "Unrecognized FormData part").  Instead, read
+    // the file as base64 via expo-file-system and send it to Cloudinary
+    // as a data URL string inside FormData — Cloudinary accepts data
+    // URLs for the `file` field.  String FormData parts are always
+    // handled correctly by the RN networking layer.
+    const base64 = await FileSystem.readAsStringAsync(params.fileUri, {
+      encoding: FileSystem.EncodingType.Base64,
     });
+    const dataUrl = `data:${params.mimeType};base64,${base64}`;
+
+    const formData = new FormData();
+    formData.append("file", dataUrl);
+    if (uploadUrl.signature) formData.append("signature", uploadUrl.signature);
+    if (uploadUrl.timestamp != null) formData.append("timestamp", String(uploadUrl.timestamp));
+    if (uploadUrl.apiKey) formData.append("api_key", uploadUrl.apiKey);
+    if (uploadUrl.folder) formData.append("folder", uploadUrl.folder);
+    if (uploadUrl.publicId) formData.append("public_id", uploadUrl.publicId);
+
+    // Report 0% progress start
+    params.onProgress?.(0);
+
+    const uploadResponse = await fetch(uploadUrl.uploadUrl, {
+      method: uploadUrl.uploadMethod,
+      body: formData,
+      // Don't set Content-Type — fetch sets multipart/form-data boundary automatically.
+      headers: Object.fromEntries(
+        Object.entries(uploadUrl.headers).filter(([k]) => k.toLowerCase() !== "content-type"),
+      ),
+    });
+
+    // Report 100% progress done
+    params.onProgress?.(1);
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text();
+      return {
+        ok: false,
+        data: null,
+        error: {
+          code: "upload.failed",
+          message: `Upload failed with status ${uploadResponse.status}: ${errorText.slice(0, 200)}`,
+          statusCode: uploadResponse.status,
+        },
+      };
+    }
   } catch (err) {
     return {
       ok: false,

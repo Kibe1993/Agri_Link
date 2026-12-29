@@ -129,7 +129,7 @@ async function sendDedupedNotification(input: {
     .eq("profile_id", input.profileId)
     .eq("notification_type", input.type)
     .eq("related_entity_id", input.relatedEntityId)
-    .is("read_at", null)
+    .eq("is_read", false)
     .gte("created_at", fiveMinutesAgo)
     .limit(1);
 
@@ -256,7 +256,7 @@ export async function createComment(
           title: "New reply to your comment",
           message: "Someone replied to your comment.",
           type: "reply_received",
-          relatedEntityId: parentCommentId,
+          relatedEntityId: ref.offeringId,
         });
       }
     } else if (offering.ownerProfileId && offering.ownerProfileId !== session.profile.id) {

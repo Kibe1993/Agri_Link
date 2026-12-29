@@ -23,8 +23,38 @@ import {
 import type { ListingType } from "@/types/category.types";
 
 const TOTAL_STEPS = 4;
-const PRICE_UNITS = ["kg", "bag", "crate", "litre", "piece", "dozen", "tonne", "bunch"];
-const QUANTITY_UNITS = ["kg", "bag", "crate", "litre", "piece", "dozen", "tonne", "bunch"];
+
+const CATEGORY_TYPE_LABELS: Record<ListingType, {
+  titlePlaceholder: string;
+  descriptionPlaceholder: string;
+  priceUnits: string[];
+  quantityUnits: string[];
+}> = {
+  produce: {
+    titlePlaceholder: "e.g. Fresh tomatoes Grade A",
+    descriptionPlaceholder: "Describe your produce — variety, grade, harvest, availability...",
+    priceUnits: ["kg", "bag", "crate", "litre", "piece", "dozen", "tonne", "bunch"],
+    quantityUnits: ["kg", "bag", "crate", "litre", "piece", "dozen", "tonne", "bunch"],
+  },
+  products: {
+    titlePlaceholder: "e.g. NPK Fertiliser 50kg bag",
+    descriptionPlaceholder: "Describe the input or equipment — brand, model, specifications...",
+    priceUnits: ["piece", "bag", "kg", "litre", "tonne"],
+    quantityUnits: ["piece", "bag", "kg", "litre", "tonne"],
+  },
+  services: {
+    titlePlaceholder: "e.g. Tractor ploughing per acre",
+    descriptionPlaceholder: "Describe the service — scope, area, duration, qualifications...",
+    priceUnits: ["per_hour", "per_day", "per_acre", "per_job", "fixed"],
+    quantityUnits: ["hour", "day", "acre", "job", "session"],
+  },
+  finance: {
+    titlePlaceholder: "e.g. Short-term operating loan",
+    descriptionPlaceholder: "Describe the financial product — terms, eligibility, amounts...",
+    priceUnits: ["fixed"],
+    quantityUnits: [],
+  },
+};
 
 export default function CreateWizardScreen() {
   const params = useLocalSearchParams<{ step?: string; category?: string }>();
@@ -112,6 +142,7 @@ export default function CreateWizardScreen() {
     [filteredCategories, watchedCategoryId],
   );
 
+
   const goNext = useCallback(() => {
     setStep((s) => Math.min(s + 1, TOTAL_STEPS - 1));
   }, []);
@@ -136,6 +167,9 @@ export default function CreateWizardScreen() {
           Alert.alert("Price required", "Price must be a positive number");
           return false;
         }
+        // Category attributes are optional — do not block submission.
+        // The server validates only the type/format of provided values,
+        // not their presence (validateAttributesAgainstCategory skips is_required).
       }
       return true;
     },
@@ -161,12 +195,22 @@ export default function CreateWizardScreen() {
           finance: "publish_institutional_offering",
         };
         const activity = activityMap[categoryType] ?? "sell_produce";
-        const created = await createPostMutation.mutateAsync({
-          ...buildDraftInput(values),
-          activity,
-        });
+        const draftInput = buildDraftInput(values);
+        const payload = { ...draftInput, activity };
+        // DIAGNOSTIC: log the raw form values and the final payload sent to POST /api/posts/create
+        console.log("[create][handleNext] raw form values:", JSON.stringify(values, null, 2));
+        console.log("[create][handleNext] buildDraftInput output:", JSON.stringify(draftInput, null, 2));
+        console.log("[create][handleNext] final payload to /posts/create:", JSON.stringify(payload, null, 2));
+        console.log("[create][handleNext] price type:", typeof payload.price, "| price value:", payload.price, "| isNaN:", Number.isNaN(payload.price));
+        const created = await createPostMutation.mutateAsync(payload);
         setDraftId(created.listing.id);
       } catch (err) {
+        // DIAGNOSTIC: log the full error object
+        console.error("[create][handleNext] ERROR:", err);
+        if (err instanceof Error) {
+          console.error("[create][handleNext] error.message:", err.message);
+          console.error("[create][handleNext] error.stack:", err.stack);
+        }
         Alert.alert(
           "Could not start draft",
           err instanceof Error ? err.message : "Unknown error",
@@ -182,13 +226,18 @@ export default function CreateWizardScreen() {
   const onSaveDraft = useCallback(
     async (data: WizardFormValues) => {
       const input = buildDraftInput(data);
+      // DIAGNOSTIC: log the review-step submit payload
+      console.log("[create][onSaveDraft] raw form values:", JSON.stringify(data, null, 2));
+      console.log("[create][onSaveDraft] buildDraftInput output:", JSON.stringify(input, null, 2));
       // If the draft was already created when entering the media step, update
       // it with the final values; otherwise create it now (fallback for a
       // deep-link directly to the review step).
       if (draftId) {
         try {
+          console.log("[create][onSaveDraft] updating existing draft:", draftId, "with input:", JSON.stringify(input, null, 2));
           await updateDraftMutation.mutate({ id: draftId, input });
         } catch (err) {
+          console.error("[create][onSaveDraft] update ERROR:", err);
           Alert.alert("Save failed", err instanceof Error ? err.message : "Unknown error");
           return;
         }
@@ -254,6 +303,7 @@ export default function CreateWizardScreen() {
             }}
             selectedLocality={watch("location_id") ?? null}
             onSelectLocality={(id) => setValue("location_id", id)}
+            categoryType={categoryType}
           />
         ) : null}
 
@@ -261,7 +311,7 @@ export default function CreateWizardScreen() {
           <MediaStep
             listingId={draftId}
             uris={watchedMediaUris}
-            onChange={(uris) => setValue("media_uris", uris)}
+            onChange={(uris) => setValue("media_uris", uris, { shouldDirty: true })}
           />
         ) : null}
 
@@ -350,9 +400,11 @@ type DetailsStepProps = {
   onSelectCounty: (id: string) => void;
   selectedLocality: string | null;
   onSelectLocality: (id: string) => void;
+  categoryType: ListingType;
 };
 
-function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality }: DetailsStepProps) {
+function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality, categoryType }: DetailsStepProps) {
+  const labels = CATEGORY_TYPE_LABELS[categoryType];
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Listing Details</Text>
@@ -364,13 +416,13 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           control={control}
           name="title"
           render={({ field: { value, onChange } }) => (
-            <TextInput
-              style={styles.input}
-              value={value}
-              onChangeText={onChange}
-              placeholder="e.g. Fresh tomatoes Grade A"
-              placeholderTextColor={colors.textSecondary}
-            />
+              <TextInput
+                style={styles.input}
+                value={value}
+                onChangeText={onChange}
+                placeholder={labels.titlePlaceholder}
+                placeholderTextColor={colors.textSecondary}
+              />
           )}
         />
         {errors.title ? <Text style={styles.errorText}>{errors.title.message}</Text> : null}
@@ -382,16 +434,16 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           control={control}
           name="description"
           render={({ field: { value, onChange } }) => (
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              value={value ?? ""}
-              onChangeText={onChange}
-              placeholder="Describe your listing..."
-              placeholderTextColor={colors.textSecondary}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-            />
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={value ?? ""}
+                onChangeText={onChange}
+                placeholder={labels.descriptionPlaceholder}
+                placeholderTextColor={colors.textSecondary}
+                multiline
+                numberOfLines={4}
+                textAlignVertical="top"
+              />
           )}
         />
         {errors.description ? <Text style={styles.errorText}>{errors.description.message}</Text> : null}
@@ -425,7 +477,7 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
               <UnitPicker
                 label="Per unit"
                 value={value ?? ""}
-                presets={PRICE_UNITS}
+                presets={labels.priceUnits}
                 onChange={onChange}
               />
             )}
@@ -460,7 +512,7 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
               <UnitPicker
                 label="Quantity unit"
                 value={value ?? ""}
-                presets={QUANTITY_UNITS}
+                presets={labels.quantityUnits}
                 onChange={onChange}
               />
             )}
@@ -498,6 +550,7 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           searchable
         />
       ) : null}
+
 
       <View style={styles.field}>
         <Text style={styles.label}>Contact preferences</Text>

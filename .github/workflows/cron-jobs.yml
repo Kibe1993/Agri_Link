@@ -1,0 +1,189 @@
+# Agrilink Kenya — Cron Jobs via GitHub Actions
+#
+# This workflow runs ALL cron endpoints via GitHub Actions scheduled workflows,
+# bypassing the Vercel Hobby plan limitation (2 daily cron jobs max) AND the
+# fact that Vercel native cron sends GET without auth headers (our routes
+# require Bearer CRON_SECRET authorization).
+#
+# Free tier: 2,000 minutes/month. Estimated usage: ~1,050 minutes/month.
+#
+# REQUIRED GITHUB REPOSITORY SECRETS (Settings → Secrets and variables → Actions):
+#   1. VERCEL_DEPLOYMENT_URL  — your Vercel app URL without protocol
+#                               (e.g., agrilink-kenya.vercel.app)
+#   2. CRON_SECRET            — same value as the CRON_SECRET env var in Vercel
+#
+# NOTE: GitHub Actions scheduled workflows only trigger on the default branch
+# (main). They may be delayed 5-15 min during periods of high GitHub load.
+
+name: Cron Jobs
+
+on:
+  schedule:
+    # Every 15 minutes — cleanup expired pending media uploads
+    - cron: "*/15 * * * *"
+    # Every 30 minutes — match saved searches + cleanup storage orphans
+    - cron: "*/30 * * * *"
+    # Daily at 02:00 UTC — behavioural event decay
+    - cron: "0 2 * * *"
+    # Daily at 03:00 UTC — listing expiry + warning notifications
+    - cron: "0 3 * * *"
+    # Daily at 04:00 UTC — reconcile pending M-Pesa payments
+    - cron: "0 4 * * *"
+    # Daily at 05:00 UTC — expire invitations + saved-search digest (daily)
+    - cron: "0 5 * * *"
+    # Weekly on Monday at 05:00 UTC — saved-search digest (weekly)
+    - cron: "0 5 * * 1"
+    # Daily at 06:00 UTC — expire subscriptions
+    - cron: "0 6 * * *"
+    # Daily at 07:00 UTC — reconcile interaction counters
+    - cron: "0 7 * * *"
+  # Allow manual triggering for testing/debugging
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: "Cron endpoint path (e.g., /api/cron/listing-expiry)"
+        required: true
+        default: "/api/cron/listing-expiry"
+      method:
+        description: "HTTP method"
+        required: true
+        type: choice
+        default: POST
+        options:
+          - POST
+          - GET
+
+jobs:
+  run-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Resolve endpoint and method
+        id: resolve
+        run: |
+          # Handle manual dispatch
+          MANUAL_ENDPOINT="${{ github.event.inputs.endpoint }}"
+          MANUAL_METHOD="${{ github.event.inputs.method }}"
+
+          if [ -n "$MANUAL_ENDPOINT" ]; then
+            echo "endpoints=${MANUAL_ENDPOINT}" >> "$GITHUB_OUTPUT"
+            echo "methods=${MANUAL_METHOD}" >> "$GITHUB_OUTPUT"
+            echo "source=manual" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Map schedule to endpoint(s) and method(s)
+          # Format: comma-separated endpoints, comma-separated methods
+          SCHEDULE="${{ github.event.schedule }}"
+
+          case "$SCHEDULE" in
+            "*/15 * * * *")
+              echo "endpoints=/api/media/cleanup-pending" >> "$GITHUB_OUTPUT"
+              echo "methods=POST" >> "$GITHUB_OUTPUT"
+              ;;
+            "*/30 * * * *")
+              # Two endpoints, different methods
+              echo "endpoints=/api/cron/match-saved-searches,/api/cron/cleanup-storage-orphans" >> "$GITHUB_OUTPUT"
+              echo "methods=GET,POST" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 2 * * *")
+              echo "endpoints=/api/cron/behavioural-decay" >> "$GITHUB_OUTPUT"
+              echo "methods=POST" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 3 * * *")
+              echo "endpoints=/api/cron/listing-expiry" >> "$GITHUB_OUTPUT"
+              echo "methods=POST" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 4 * * *")
+              echo "endpoints=/api/cron/reconcile-payments" >> "$GITHUB_OUTPUT"
+              echo "methods=POST" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 5 * * *")
+              # Two endpoints at 05:00 UTC: expire invitations + daily digest
+              echo "endpoints=/api/cron/expire-invitations,/api/cron/saved-search-digest?frequency=daily" >> "$GITHUB_OUTPUT"
+              echo "methods=POST,GET" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 5 * * 1")
+              echo "endpoints=/api/cron/saved-search-digest?frequency=weekly" >> "$GITHUB_OUTPUT"
+              echo "methods=GET" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 6 * * *")
+              echo "endpoints=/api/cron/expire-subscriptions" >> "$GITHUB_OUTPUT"
+              echo "methods=POST" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 7 * * *")
+              echo "endpoints=/api/cron/reconcile-interaction-counters" >> "$GITHUB_OUTPUT"
+              echo "methods=POST" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unknown schedule: $SCHEDULE" >&2
+              exit 1
+              ;;
+          esac
+
+          echo "source=schedule" >> "$GITHUB_OUTPUT"
+
+      - name: Call cron endpoint(s)
+        env:
+          VERCEL_URL: ${{ secrets.VERCEL_DEPLOYMENT_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$VERCEL_URL" ]; then
+            echo "ERROR: VERCEL_DEPLOYMENT_URL secret is not set"
+            exit 1
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "ERROR: CRON_SECRET secret is not set"
+            exit 1
+          fi
+
+          ENDPOINTS="${{ steps.resolve.outputs.endpoints }}"
+          METHODS="${{ steps.resolve.outputs.methods }}"
+          SOURCE="${{ steps.resolve.outputs.source }}"
+
+          echo "Trigger source: $SOURCE"
+          echo "Endpoints: $ENDPOINTS"
+          echo "Methods: $METHODS"
+          echo ""
+
+          # Split comma-separated lists into arrays
+          IFS=',' read -ra EP_ARRAY <<< "$ENDPOINTS"
+          IFS=',' read -ra MT_ARRAY <<< "$METHODS"
+
+          FAILED=0
+
+          for i in "${!EP_ARRAY[@]}"; do
+            ENDPOINT="${EP_ARRAY[$i]}"
+            METHOD="${MT_ARRAY[$i]}"
+            URL="https://${VERCEL_URL}${ENDPOINT}"
+
+            echo "→ $METHOD $URL"
+
+            RESPONSE=$(curl -s -w "\n%{http_code}" \
+              -X "$METHOD" \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              -H "Content-Type: application/json" \
+              --max-time 120 \
+              "$URL")
+
+            HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+            BODY=$(echo "$RESPONSE" | head -n -1)
+
+            echo "  HTTP ${HTTP_CODE}"
+            if [ -n "$BODY" ]; then
+              echo "  Body: ${BODY:0:500}"
+            fi
+
+            if [ "$HTTP_CODE" -ge 400 ]; then
+              echo "  ⚠ FAILED"
+              FAILED=1
+            else
+              echo "  ✓ OK"
+            fi
+            echo ""
+          done
+
+          if [ "$FAILED" -eq 1 ]; then
+            exit 1
+          fi

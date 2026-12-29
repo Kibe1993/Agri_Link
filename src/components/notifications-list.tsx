@@ -1,17 +1,7 @@
-import { Bell, CheckCircle, AlertCircle, Info } from "lucide-react";
+import { Bell, CheckCircle, AlertCircle, Info, CheckCheck, Trash2 } from "lucide-react";
 import type { Notification } from "@/types/notification.types";
+import { getNotificationTypeConfig } from "@/lib/notification-types";
 import styles from "./notifications-list.module.css";
-
-const typeIcons: Record<string, typeof Bell> = {
-  listing_payment_successful: CheckCircle,
-  listing_approved: CheckCircle,
-  listing_submitted: Info,
-  buyer_request_published: Info,
-  listing_expiring_soon: AlertCircle,
-  listing_expired: AlertCircle,
-  listing_rejected: AlertCircle,
-  account_action_required: AlertCircle,
-};
 
 export function NotificationsList({ notifications }: { notifications: Notification[] }) {
   if (notifications.length === 0) {
@@ -26,7 +16,8 @@ export function NotificationsList({ notifications }: { notifications: Notificati
   return (
     <ul className={styles.list}>
       {notifications.map((notification) => {
-        const Icon = typeIcons[notification.notification_type] ?? Bell;
+        const config = getNotificationTypeConfig(notification.notification_type);
+        const Icon = config.icon;
         return (
           <li
             key={notification.id}

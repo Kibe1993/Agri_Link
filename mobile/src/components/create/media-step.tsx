@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { StyleSheet, View, Text, Pressable, Image, ScrollView, Alert } from "react-native";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Camera, Image as ImageIcon, X, Video, FileText } from "lucide-react-native";
@@ -23,6 +23,9 @@ type LocalUploadItem = UploadItem & { uri: string; mediaType: string; mimeType: 
 export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Props) {
   const [uploadItems, setUploadItems] = useState<LocalUploadItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  // Track accumulated URIs in a ref to avoid stale-closure overwrites when
+  // multiple uploads complete in the same uploadSelected() invocation.
+  const accumulatedUrisRef = useRef<string[]>(uris);
 
   const notifyUploadState = useCallback(
     (items: LocalUploadItem[], uploading: boolean) => {
@@ -73,9 +76,14 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
   };
 
   const uploadSelected = async (media: PickedMedia[]) => {
+    // Sync ref with current prop at the start of each batch
+    accumulatedUrisRef.current = uris;
+
     if (!listingId) {
       const newUris = media.map((m) => m.uri);
-      onChange([...uris, ...newUris]);
+      const combined = [...accumulatedUrisRef.current, ...newUris];
+      accumulatedUrisRef.current = combined;
+      onChange(combined);
       return;
     }
 
@@ -127,7 +135,9 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
             it.id === itemId ? { ...it, status: "done", progress: 1 } : it,
           ),
         );
-        onChange([...uris, m.uri]);
+        const combined = [...accumulatedUrisRef.current, m.uri];
+        accumulatedUrisRef.current = combined;
+        onChange(combined);
       } else {
         setUploadItems((prev) =>
           prev.map((it) =>
@@ -191,7 +201,6 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
     notifyUploadState(uploadItems.filter((it) => it.id !== id), isUploading);
   };
 
-  const completedUris = uploadItems.filter((it) => it.status === "done").map((it) => it.uri);
 
   return (
     <View style={styles.container}>
@@ -223,19 +232,27 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
         onRemove={handleRemove}
       />
 
-      {completedUris.length > 0 ? (
+      {uploadItems.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.previewScroll}>
           <View style={styles.previewRow}>
-            {completedUris.map((uri, index) => (
-              <View key={uri} style={styles.previewWrapper}>
-                <Image source={{ uri }} style={styles.previewImage} />
-                {index === 0 ? <Text style={styles.coverBadge}>Cover</Text> : null}
+            {uploadItems.map((item, index) => (
+              <View key={item.id} style={styles.previewWrapper}>
+                <Image source={{ uri: item.uri }} style={styles.previewImage} />
+                {item.status === "uploading" ? (
+                  <View style={styles.statusOverlay}>
+                    <Text style={styles.statusText}>{Math.round((item.progress ?? 0) * 100)}%</Text>
+                  </View>
+                ) : item.status === "error" ? (
+                  <View style={[styles.statusOverlay, { backgroundColor: colors.error }]}>
+                    <Text style={styles.statusText}>Failed</Text>
+                  </View>
+                ) : null}
+                {item.status === "done" && index === 0 ? (
+                  <Text style={styles.coverBadge}>Cover</Text>
+                ) : null}
                 <Pressable
                   style={styles.removeButton}
-                  onPress={() => {
-                    const item = uploadItems.find((it) => it.uri === uri);
-                    if (item) handleRemove(item.id);
-                  }}
+                  onPress={() => handleRemove(item.id)}
                 >
                   <X size={16} color={colors.surface} />
                 </Pressable>
@@ -243,12 +260,12 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
             ))}
           </View>
         </ScrollView>
-      ) : uploadItems.length === 0 ? (
+      ) : (
         <View style={styles.emptyState}>
           <ImageIcon size={40} color={colors.textSecondary} />
           <Text style={styles.emptyText}>No photos selected yet</Text>
         </View>
-      ) : null}
+      )}
     </View>
   );
 }
@@ -299,6 +316,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.error,
     alignItems: "center",
     justifyContent: "center",
+  },
+  statusOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: radius.md,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statusText: {
+    fontSize: typography.bodySm,
+    fontWeight: "700",
+    color: colors.surface,
   },
   emptyState: {
     alignItems: "center",

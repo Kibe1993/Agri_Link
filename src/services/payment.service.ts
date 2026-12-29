@@ -10,6 +10,7 @@ import type { Session } from "@/types/auth.types";
 import { AuthorizationError, NotFoundError } from "@/types/auth.types";
 import { getListingById } from "@/services/listing.service";
 import { getCreditPackageById } from "@/services/credit-package.service";
+import { createNotification } from "@/services/notification.service";
 import { getEnv } from "@/lib/env";
 import { logInfo, logError } from "@/lib/logger";
 import { createHash, randomUUID } from "crypto";
@@ -354,6 +355,19 @@ async function verifyAndFulfil(
     }
   }
 
+  // Notify the user that their payment was confirmed
+  try {
+    await createNotification({
+      profileId: payment.profile_id,
+      title: "Payment confirmed",
+      message: `Your payment of ${payment.amount} ${payment.currency} for ${payment.payment_purpose.replace(/_/g, " ")} was confirmed.`,
+      type: "payment_confirmed",
+      relatedEntityId: payment.listing_id ?? payment.id,
+    });
+  } catch {
+    // Notification failure must not block payment fulfilment
+  }
+
   if (payment.payment_purpose === "credit_bundle" && payment.metadata?.listing_id) {
     const listingId = payment.metadata.listing_id as string;
     const { error: pubError } = await supabase.rpc("authorise_publication", {
@@ -391,6 +405,34 @@ async function verifyAndFulfil(
         buyerRequestId,
         error: renewalError.message,
       });
+    } else {
+      try {
+        await createNotification({
+          profileId: payment.profile_id,
+          title: "Renewal complete",
+          message: "Your buyer request has been renewed for 30 days.",
+          type: "renewal",
+          relatedEntityId: buyerRequestId,
+        });
+      } catch {
+        // Notification failure must not block renewal
+      }
+    }
+  }
+
+  // Listing renewal: fulfil_payment RPC extends the listing expiry.
+  // Send renewal notification if this was a listing renewal payment.
+  if (payment.payment_purpose === "renewal" && payment.listing_id && !payment.metadata?.buyer_request_id) {
+    try {
+      await createNotification({
+        profileId: payment.profile_id,
+        title: "Renewal complete",
+        message: "Your listing has been renewed and is now active.",
+        type: "renewal",
+        relatedEntityId: payment.listing_id,
+      });
+    } catch {
+      // Notification failure must not block renewal
     }
   }
 }

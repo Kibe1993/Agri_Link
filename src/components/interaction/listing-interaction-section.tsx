@@ -23,7 +23,14 @@ export async function ListingInteractionSection({
   let initialReaction: ReactionState = { ownReaction: null, likeCount: 0, dislikeCount: 0 };
 
   try {
-    initialReaction = await getListingReactionSummary(targetRef, session);
+    // offeringVisible already verified by the parent page — skip the
+    // redundant assertOfferingVisible inside getListingReactionSummary
+    // which re-checks via the anon RLS client and can fail even when
+    // the offering is visible (e.g. RLS blocks anon from reading
+    // status/moderation_status columns on the parent table).
+    initialReaction = await getListingReactionSummary(targetRef, session, {
+      skipVisibilityCheck: true,
+    });
   } catch {
     // If we can't fetch reactions, render with zeroed defaults
   }

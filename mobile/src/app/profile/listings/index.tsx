@@ -7,45 +7,8 @@ import { colors, spacing, typography, radius, shadows, layout } from "@/styles/t
 import { Plus, Trash2, Pencil, Package, Send } from "lucide-react-native";
 import { useDeleteListing, usePublishListing } from "@/lib/query/hooks/use-listing";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
-import { getApiClient } from "@/lib/api/api-client";
-import { endpoints } from "@/lib/api/endpoints";
-import type { ApiResult } from "@/lib/api/types";
-
-type MyListingRow = {
-  id: string;
-  title: string;
-  slug: string | null;
-  price: number | null;
-  currency: string | null;
-  status: string | null;
-  publication_state: string | null;
-  payment_state: string | null;
-  entitlement_state: string | null;
-  verification_state: string | null;
-  moderation_status: string | null;
-  commercial_classification: string | null;
-  commercial_bracket_id: string | null;
-  created_at: string;
-  updated_at: string | null;
-};
-
-async function getMyListings(): Promise<ApiResult<MyListingRow[]>> {
-  try {
-    const response = await getApiClient().get(endpoints.profileMeListings);
-    const body = response.data as { posts?: MyListingRow[] };
-    return { ok: true, data: body.posts ?? [], error: null };
-  } catch (error) {
-    return {
-      ok: false,
-      data: null,
-      error: {
-        code: "fetch_failed",
-        message: error instanceof Error ? error.message : "Failed to load listings",
-        statusCode: 500,
-      },
-    };
-  }
-}
+import { getUserListings, unwrapMyListingsResult } from "@/services/listing.service";
+import type { MyListingSummary } from "@/types/listing.types";
 
 type StatusStyle = { bg: string; text: string; label: string };
 
@@ -85,12 +48,12 @@ export default function MyListingsScreen() {
 
   const { data: listings, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["my-listings", "me", userId],
-    queryFn: async () => {
-      const result = await getMyListings();
-      if (!result.ok || !result.data) {
-        throw new Error(result.error?.message ?? "Failed to load listings");
-      }
-      return result.data;
+    queryFn: async (): Promise<MyListingSummary[]> => {
+      // unwrapMyListingsResult throws on every failure path (non-ok, null,
+      // non-array) so useQuery enters isError and the screen renders
+      // ErrorState — never EmptyState. Per spec §5.2.1/§5.2.3, the empty
+      // state is reachable ONLY from a length-zero array.
+      return unwrapMyListingsResult(await getUserListings());
     },
     enabled: !!userId,
   });

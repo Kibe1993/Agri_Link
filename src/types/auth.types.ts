@@ -45,6 +45,7 @@ export type Profile = {
   profile_description: string | null;
   geo_entity_id: string | null;
   account_preferences: Record<string, unknown>;
+  notification_preferences: Record<string, boolean> | null;
 };
 
 export type UserCapability = {

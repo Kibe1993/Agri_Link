@@ -197,7 +197,7 @@ export async function getListingById(session: Session, listingId: string): Promi
 }
 
 export async function getListingImages(listingId: string): Promise<ListingImage[]> {
-  const supabase = await getSupabasePublic();
+  const supabase = await getSupabaseAuthenticated();
   const { data } = await supabase
     .from("entity_media")
     .select("id, entity_id, storage_path, public_url, thumbnail_url, display_order, is_primary, created_at")

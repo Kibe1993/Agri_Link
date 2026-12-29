@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
+import { RecommendationCardWrapper } from "./recommendation-card-wrapper";
 import type { RecommendationItem } from "@/types/recommendation.types";
 import type { ListingSummary } from "@/types/search.types";
 import styles from "./recommendation-section.module.css";
@@ -67,9 +68,14 @@ export function RecommendationSection({
           const summary = candidateToListingSummary(item);
           return (
             <div key={item.listing.id} className={styles.cardWrap}>
-              <ListingCardDispatcher
-                listing={{ ...summary, card_type: "produce" } as DispatchableListing}
-              />
+              <RecommendationCardWrapper
+                listingId={item.listing.id}
+                relevanceScore={item.relevanceScore}
+              >
+                <ListingCardDispatcher
+                  listing={{ ...summary, card_type: "produce" } as DispatchableListing}
+                />
+              </RecommendationCardWrapper>
               {item.explanation && (
                 <p className={styles.explanation}>{item.explanation}</p>
               )}

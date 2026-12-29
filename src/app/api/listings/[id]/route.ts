@@ -50,6 +50,7 @@ export async function GET(
         listing_image: images.map((img) => ({
           id: img.id,
           image_url: img.image_url,
+          thumbnail_url: img.thumbnail_url,
           is_primary: img.is_primary,
           display_order: img.display_order,
         })),

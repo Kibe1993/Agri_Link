@@ -57,43 +57,6 @@ export default function NotificationsScreen() {
     }
   }, [session.state]);
 
-  // SE-4: Auth gate — notifications require an authenticated session.
-  if (session.state === "loading") {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Notifications</Text>
-        </View>
-        <LoadingState label="Loading..." />
-      </View>
-    );
-  }
-
-  if (session.state === "unauthenticated") {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Notifications</Text>
-        </View>
-        <View style={styles.authGate}>
-          <LogIn size={40} color={colors.textSecondary} />
-          <Text style={styles.authGateTitle}>Sign in to see notifications</Text>
-          <Text style={styles.authGateText}>
-            You need an account to receive and view notifications.
-          </Text>
-          <Button
-            label="Sign in"
-            onPress={() => router.push("/(auth)/sign-in")}
-            fullWidth
-          />
-        </View>
-      </View>
-    );
-  }
-
-  const notifications = notificationsData?.items ?? [];
-  const unreadCount = unreadCountData?.count ?? 0;
-
   const handleNotificationPress = useCallback(
     (notification: Notification) => {
       if (!notification.is_read) {
@@ -141,6 +104,43 @@ export default function NotificationsScreen() {
     },
     [handleNotificationPress],
   );
+
+  // SE-4: Auth gate — notifications require an authenticated session.
+  if (session.state === "loading") {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+        </View>
+        <LoadingState label="Loading..." />
+      </View>
+    );
+  }
+
+  if (session.state === "unauthenticated") {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+        </View>
+        <View style={styles.authGate}>
+          <LogIn size={40} color={colors.textSecondary} />
+          <Text style={styles.authGateTitle}>Sign in to see notifications</Text>
+          <Text style={styles.authGateText}>
+            You need an account to receive and view notifications.
+          </Text>
+          <Button
+            label="Sign in"
+            onPress={() => router.push("/(auth)/sign-in")}
+            fullWidth
+          />
+        </View>
+      </View>
+    );
+  }
+
+  const notifications = notificationsData?.items ?? [];
+  const unreadCount = unreadCountData?.count ?? 0;
 
   if (isLoading) {
     return (

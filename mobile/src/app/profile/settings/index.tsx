@@ -2,9 +2,10 @@ import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-nati
 import { Link, useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
-import { ChevronRight, Trash2, Bell, Phone, MessageCircle } from "lucide-react-native";
+import { ChevronRight, Trash2, Phone, MessageCircle } from "lucide-react-native";
 import { useProfile } from "@/lib/query/hooks/use-profile";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
+import { NotificationPreferences } from "@/components/notification-preferences";
 
 export default function SettingsScreen() {
   const { user } = useUser();
@@ -24,16 +25,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Notifications</Text>
-        <View style={styles.row}>
-          <View style={styles.rowLeft}>
-            <Bell size={20} color={colors.primary} />
-            <Text style={styles.rowLabel}>Push notifications</Text>
-          </View>
-          <Text style={styles.rowValue}>On</Text>
-        </View>
-      </View>
+      {username && <NotificationPreferences username={username} />}
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Contact preferences</Text>

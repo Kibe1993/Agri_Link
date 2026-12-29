@@ -63,8 +63,11 @@ export async function setListingReaction(
 export async function getListingReactionSummary(
   ref: OfferingTargetRef,
   session: Session | null,
+  options?: { skipVisibilityCheck?: boolean },
 ): Promise<ReactionState> {
-  await assertOfferingVisible(ref);
+  if (!options?.skipVisibilityCheck) {
+    await assertOfferingVisible(ref);
+  }
   const supabase = await getSupabasePublic();
 
 

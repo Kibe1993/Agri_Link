@@ -9,6 +9,7 @@ import { ApiAuthBridge } from "@/lib/clerk/api-auth-bridge";
 import { queryClient } from "@/lib/query/query-client";
 import { useDeepLinkHandler } from "@/lib/device/deep-linking";
 import { initCrashReporting } from "@/lib/device/crash-reporting";
+import { usePushNotificationListener } from "@/lib/device/push-listener";
 
 // NF-13 fix: Subscribe to OS deep link events at the root level.
 // This component renders nothing — it just sets up the event listener.
@@ -25,6 +26,12 @@ function CrashReportingInit() {
   return null;
 }
 
+// Push notification listener: sets up Android channel + handles taps.
+function PushNotificationListener() {
+  usePushNotificationListener();
+  return null;
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
 });
@@ -38,6 +45,7 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <CrashReportingInit />
           <DeepLinkListener />
+          <PushNotificationListener />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.ivory },
