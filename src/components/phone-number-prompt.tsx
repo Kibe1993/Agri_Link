@@ -5,8 +5,9 @@ import { Phone, Check, Loader2 } from "lucide-react";
 import styles from "./phone-number-prompt.module.css";
 
 type PhoneNumberPromptProps = {
-  /** Called after the phone number is saved to the profile. */
-  onSaved: () => void;
+  /** Called after the phone number is saved to the profile. Receives the
+   *  saved number so the caller can pass it directly to the retry request. */
+  onSaved: (phoneNumber: string) => void;
   /** Optional: listing ID for context (not currently used but available for future analytics). */
   listingId?: string;
 };
@@ -87,7 +88,7 @@ export function PhoneNumberPrompt({ onSaved }: PhoneNumberPromptProps) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error ?? "Failed to save phone number");
       }
-      onSaved();
+      onSaved(phone);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save");
     } finally {

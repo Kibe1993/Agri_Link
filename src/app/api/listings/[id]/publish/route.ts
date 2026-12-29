@@ -12,6 +12,7 @@ import { hasPermission } from "@/lib/permissions";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 import { logInfo, logError } from "@/lib/logger";
+import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 
 
 const publishSchema = z.object({
@@ -19,6 +20,8 @@ const publishSchema = z.object({
   useSubscription: z.boolean().default(false),
   adminBypass: z.boolean().default(false),
   bypassReason: z.string().min(1).max(500).optional(),
+  /** Override phone number for M-Pesa STK push (e.g. entered inline). */
+  phone_number: z.string().min(10, "Valid phone number required").max(20).optional(),
 });
 
 function customerFriendlyError(error: unknown): { message: string; status: number } {
@@ -210,6 +213,31 @@ export async function POST(
 
     logInfo("publication.payment.initiating", { listing_id: id, fee });
 
+    // Check for an existing pending/initiated payment for this listing.
+    // If found, resume polling it instead of creating a new one. This
+    // prevents "Payment already in progress" errors when the user clicks
+    // Publish again while the first STK push is still pending.
+    const supabase = await getSupabaseAuthenticated();
+    const { data: existingPayment } = await supabase
+      .from("payment")
+      .select("id, status, amount, created_at")
+      .eq("listing_id", id)
+      .in("status", ["initiated", "pending"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existingPayment) {
+      const ep = existingPayment as { id: string; status: string; amount: number; created_at: string };
+      logInfo("publication.payment.resuming", { listing_id: id, payment_id: ep.id, status: ep.status });
+      return NextResponse.json({
+        status: "pending",
+        paymentId: ep.id,
+        fee: ep.amount,
+        customerMessage: "Check your phone to complete the M-Pesa payment.",
+      });
+    }
+
     const bracketId = listing.commercial_bracket_id;
     if (!bracketId) {
       return NextResponse.json(
@@ -244,6 +272,7 @@ export async function POST(
     const result = await initiatePayment(session, {
       credit_package_id: creditPackage.id,
       publish_listing_id: id,
+      phone_number: parsed.data.phone_number,
     });
     logInfo("publication.credit_purchase.initiated", {
       listing_id: id,

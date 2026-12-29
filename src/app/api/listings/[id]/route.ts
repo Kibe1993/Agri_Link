@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/services/auth.service";
 import { updateListing, getListingById, getListingImages, deleteListing } from "@/services/listing.service";
-import { getVisibleListingById } from "@/services/search.service";
+import { getVisibleListingById, fetchSellerPhoneNumber } from "@/services/search.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
 import { updateListingSchema } from "@/schemas/listing.schema";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
@@ -41,9 +41,13 @@ export async function GET(
 
       const { data: seller } = await supabase
         .from("profile")
-        .select("id, full_name, profile_image_url, account_type, phone_number")
+        .select("id, full_name, profile_image_url, account_type")
         .eq("id", listing.seller_profile_id)
         .maybeSingle();
+
+      // Fetch phone number with fallback (phone → whatsapp → alternative)
+      // using service-role client to bypass RLS.
+      const sellerPhone = await fetchSellerPhoneNumber(listing.seller_profile_id);
 
       const enrichedListing = {
         ...listing,
@@ -63,7 +67,7 @@ export async function GET(
               full_name: (seller as { full_name: string | null }).full_name,
               profile_image_url: (seller as { profile_image_url: string | null }).profile_image_url,
               account_type: (seller as { account_type: string }).account_type,
-              phone_number: (seller as { phone_number?: string | null }).phone_number ?? null,
+              phone_number: sellerPhone,
             }
           : null,
       };
@@ -89,6 +93,15 @@ export async function GET(
     if (!publicListing) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });
     }
+
+    // For logged-in users, fetch the seller's phone number with fallback
+    // (phone → whatsapp → alternative) via service-role client. The
+    // profile_public view excludes PII, so we fetch separately.
+    if (session?.profile && publicListing.seller) {
+      const sellerPhone = await fetchSellerPhoneNumber(publicListing.seller.id);
+      publicListing.seller.phone_number = sellerPhone;
+    }
+
     return NextResponse.json({ listing: publicListing }, { status: 200 });
   } catch (error) {
     const status = getErrorStatusCode(error);

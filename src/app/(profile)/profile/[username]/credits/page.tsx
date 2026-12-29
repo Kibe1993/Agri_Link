@@ -18,5 +18,5 @@ export default async function ProfileCreditsPage({
     getCreditTransactions(session),
   ]);
 
-  return <ProfileCredits summary={summary} transactions={transactions} />;
+  return <ProfileCredits summary={summary} transactions={transactions} username={username} />;
 }

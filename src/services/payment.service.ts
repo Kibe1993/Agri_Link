@@ -200,7 +200,9 @@ export async function initiatePayment(
     throw new AuthorizationError("Invalid payment request", 422);
   }
 
-  const phone = session.profile.phone_number;
+  // Use override phone number if provided, otherwise fall back through
+  // phone_number → whatsapp_number → alternative_contact_number on the profile.
+  const phone = input.phone_number?.trim() || session.profile.phone_number || session.profile.whatsapp_number || session.profile.alternative_contact_number || null;
   if (!phone) throw new AuthorizationError("Phone number required for M-Pesa payment", 400);
 
   logInfo("payment.initiate.start", { purpose, listing_id: listingId, amount, phone_prefix: phone.slice(0, 4) });

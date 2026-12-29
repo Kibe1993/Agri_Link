@@ -7,10 +7,19 @@ import { z } from "zod";
 
 const initiatePaymentSchema = z.object({
   listing_id: z.string().uuid().optional(),
-  credit_bundle_id: z.string().optional(),
+  credit_bundle_id: z.string().uuid().optional(),
+  credit_package_id: z.string().uuid().optional(),
   featured_listing_id: z.string().uuid().optional(),
   business_package: z.enum(["starter", "growth", "premium"]).optional(),
   renewal_listing_id: z.string().uuid().optional(),
+  buyer_request_id: z.string().uuid().optional(),
+  publish_listing_id: z.string().uuid().optional(),
+  /** Override phone number for M-Pesa STK push. */
+  phone_number: z.string().min(10).max(20).optional(),
+  /** Client-generated idempotency key (optional, server generates if absent). */
+  idempotencyKey: z.string().optional(),
+  /** Client-side fee hint (optional, server resolves authoritative price). */
+  feeAmount: z.number().positive().optional(),
 });
 
 export async function POST(request: NextRequest) {

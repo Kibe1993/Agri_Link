@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
+import { StyleSheet, View, Text, Pressable, ScrollView, Alert, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
@@ -21,8 +21,7 @@ export default function PublishScreen() {
 
   const [publishResult, setPublishResult] = useState<PublishResult | null>(null);
   const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
-  const [useCredit, setUseCredit] = useState(false);
-  const [useSubscription, setUseSubscription] = useState(false);
+  const [overridePhone, setOverridePhone] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const handledRef = useRef(false);
 
@@ -55,14 +54,17 @@ export default function PublishScreen() {
     }
   }, [publishState, listingId, router, publishResult, paymentStatus.data]);
 
-  const handlePublish = useCallback(() => {
+  const handlePublish = useCallback((phoneOverride?: string) => {
     if (!listingId) {
       Alert.alert("Error", "No listing to publish");
       return;
     }
     handledRef.current = false;
+    const input: { phone_number?: string } = {};
+    const phone = phoneOverride ?? overridePhone.trim();
+    if (phone) input.phone_number = phone;
     publishMutation.mutate(
-      { id: listingId, input: { useCredit, useSubscription } },
+      { id: listingId, input },
       {
         onSuccess: (result) => {
           setPublishResult(result);
@@ -79,7 +81,7 @@ export default function PublishScreen() {
         },
       },
     );
-  }, [listingId, publishMutation, useCredit, useSubscription]);
+  }, [listingId, publishMutation, overridePhone]);
 
   const handleRetry = useCallback(() => {
     setPublishResult(null);
@@ -117,45 +119,31 @@ export default function PublishScreen() {
         <Text style={styles.loadingText}>Loading listing...</Text>
       )}
 
-      {publishState === "idle" || publishState === "failed" ? (
-        <View style={styles.optionsSection}>
-          <Text style={styles.sectionLabel}>Payment options</Text>
-          <Pressable
-            style={[styles.optionRow, useCredit && styles.optionRowActive]}
-            onPress={() => {
-              setUseCredit(!useCredit);
-              if (!useCredit) setUseSubscription(false);
-            }}
-          >
-            <View style={[styles.checkbox, useCredit && styles.checkboxActive]} />
-            <View style={styles.optionInfo}>
-              <Text style={styles.optionLabel}>Use a credit</Text>
-              <Text style={styles.optionDescription}>If you have available credits</Text>
-            </View>
-          </Pressable>
-          <Pressable
-            style={[styles.optionRow, useSubscription && styles.optionRowActive]}
-            onPress={() => {
-              setUseSubscription(!useSubscription);
-              if (!useSubscription) setUseCredit(false);
-            }}
-          >
-            <View style={[styles.checkbox, useSubscription && styles.checkboxActive]} />
-            <View style={styles.optionInfo}>
-              <Text style={styles.optionLabel}>Use subscription</Text>
-              <Text style={styles.optionDescription}>If you have an active subscription</Text>
-            </View>
-          </Pressable>
-        </View>
-      ) : null}
 
       {needsPhoneNumber ? (
         <PhoneNumberPrompt
-          onSaved={() => {
+          onSaved={(phoneNumber) => {
             setNeedsPhoneNumber(false);
-            handlePublish();
+            handlePublish(phoneNumber);
           }}
         />
+      ) : null}
+
+      {publishState === "idle" ? (
+        <View style={styles.phoneSection}>
+          <Text style={styles.phoneLabel}>M-Pesa phone number (optional)</Text>
+          <Text style={styles.phoneHint}>
+            Leave blank to use your profile number. Enter a different number to receive the M-Pesa prompt on it.
+          </Text>
+          <TextInput
+            style={styles.phoneInput}
+            placeholder="e.g. 254712345678"
+            placeholderTextColor={colors.textSecondary}
+            value={overridePhone}
+            onChangeText={setOverridePhone}
+            keyboardType="phone-pad"
+          />
+        </View>
       ) : null}
 
       <View style={styles.actionRow}>
@@ -220,5 +208,9 @@ const styles = StyleSheet.create({
   optionInfo: { flex: 1, gap: 2 },
   optionLabel: { fontSize: typography.body, fontWeight: "600", color: colors.text },
   optionDescription: { fontSize: typography.metadata, color: colors.textSecondary },
+  phoneSection: { gap: spacing[2], marginTop: spacing[3], padding: spacing[3], borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
+  phoneLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
+  phoneHint: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: typography.metadata * 1.4 },
+  phoneInput: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3], fontSize: typography.body, color: colors.text, backgroundColor: colors.surface },
   actionRow: { marginTop: spacing[4] },
 });

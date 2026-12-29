@@ -106,6 +106,8 @@ export type ContactPreferences = {
 export type PublishInput = {
   useCredit?: boolean;
   useSubscription?: boolean;
+  /** Override phone number for M-Pesa STK push. */
+  phone_number?: string;
 };
 
 export type PublishResult =

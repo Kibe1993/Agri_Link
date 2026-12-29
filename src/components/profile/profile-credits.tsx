@@ -1,7 +1,16 @@
 import type { CreditSummary, CreditTransaction } from "@/types/credit.types";
+import { BuyCredits } from "./buy-credits";
 import styles from "./profile-credits.module.css";
 
-export function ProfileCredits({ summary, transactions }: { summary: CreditSummary; transactions: CreditTransaction[] }) {
+export function ProfileCredits({
+  summary,
+  transactions,
+  username,
+}: {
+  summary: CreditSummary;
+  transactions: CreditTransaction[];
+  username: string;
+}) {
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Credits</h1>
@@ -9,6 +18,7 @@ export function ProfileCredits({ summary, transactions }: { summary: CreditSumma
         <span className={styles.balanceValue}>{summary.totalRemaining}</span>
         <span className={styles.balanceLabel}>available credits</span>
       </div>
+      <BuyCredits username={username} />
       <h2 className={styles.sectionTitle}>Transaction history</h2>
       {transactions.length === 0 ? (
         <p className={styles.empty}>No credit transactions yet.</p>

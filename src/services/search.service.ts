@@ -1,5 +1,6 @@
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { ListingSummary, PaginationMeta, SearchResult, SortOption, ListingDetail } from "@/types/search.types";
 import type { Database, Json } from "@/types/database.types";
 
@@ -123,6 +124,7 @@ type SellerPublic = {
   full_name: string | null;
   profile_image_url: string | null;
   account_type: string;
+  phone_number?: string | null;
 } | null;
 
 async function fetchSellerPublic(sellerProfileId: string | null): Promise<SellerPublic> {
@@ -134,6 +136,32 @@ async function fetchSellerPublic(sellerProfileId: string | null): Promise<Seller
     .eq("id", sellerProfileId)
     .maybeSingle();
   return data as SellerPublic;
+}
+
+/**
+ * Fetch a seller's contact phone number using the service-role client
+ * (bypasses RLS). Falls back through phone_number → whatsapp_number →
+ * alternative_contact_number. Returns null if none are set or the
+ * service-role client is unavailable.
+ *
+ * Server-only. Caller must ensure the viewer is authenticated.
+ */
+export async function fetchSellerPhoneNumber(sellerProfileId: string | null): Promise<string | null> {
+  if (!sellerProfileId) return null;
+  try {
+    const supabase = await getSupabaseServiceRole();
+    const { data } = await supabase
+      .from("profile")
+      .select("phone_number, whatsapp_number, alternative_contact_number")
+      .eq("id", sellerProfileId)
+      .maybeSingle();
+    const row = data as { phone_number: string | null; whatsapp_number: string | null; alternative_contact_number: string | null } | null;
+    if (!row) return null;
+    return row.phone_number ?? row.whatsapp_number ?? row.alternative_contact_number ?? null;
+  } catch {
+    // Service client unavailable — return null
+    return null;
+  }
 }
 
 async function enrichListingWithSeller<T extends { seller_profile_id: string | null; seller?: unknown }>(

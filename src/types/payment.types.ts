@@ -36,6 +36,8 @@ export type InitiatePaymentInput = {
   buyer_request_id?: string;
   feeAmount?: number;
   publish_listing_id?: string;
+  /** Override the profile phone number for M-Pesa STK push. */
+  phone_number?: string;
 };
 
 export type CreditPackage = {

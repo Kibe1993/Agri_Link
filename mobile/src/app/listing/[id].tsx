@@ -7,7 +7,7 @@ import {
   Alert,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useCallback, useEffect } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
 import { useRecommendations } from "@/lib/query/hooks/use-recommendations";
 import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
@@ -41,6 +41,7 @@ import { useSessionRestore } from "@/lib/clerk/use-session-restore";
 import { MediaGallery, type MediaItem } from "@/components/composite/media-gallery";
 import { ContactActions } from "@/components/listing/contact-actions";
 import { DetailActions } from "@/components/listing/detail-actions";
+import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import { ModerationOutcome } from "@/components/create/moderation-outcome";
 import { ReactionBar } from "@/components/listing/reaction-bar";
 import { CommentThread } from "@/components/composite/comment-thread";
@@ -85,6 +86,7 @@ export default function ListingDetailScreen() {
 
   const { trackListingView } = useBehaviouralTracking();
   const reactionState = useOfferingReactionState("listings", id ?? "");
+  const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
 
   // NF-01 fix: useRecommendations must be called unconditionally (Rules of Hooks).
   // Previously this was called after early returns, causing a crash on every load.
@@ -130,36 +132,47 @@ export default function ListingDetailScreen() {
     [listing, refetch],
   );
 
-  const handlePublish = useCallback(() => {
-    if (!listing) return;
-    publishMutation.mutate(
-      { id: listing.id },
-      {
-        onSuccess: (result) => {
-          if (result.status === "active") {
-            Alert.alert("Published", result.message ?? "Your listing is now live.", [
-              { text: "OK", onPress: () => refetch() },
-            ]);
-          } else if (result.status === "pending") {
-            Alert.alert(
-              "Payment required",
-              result.customerMessage ?? `Publishing fee: KES ${result.fee}`,
-              [
-                {
-                  text: "Pay now",
-                  onPress: () => router.push("/profile/credits"),
-                },
-                { text: "Later", style: "cancel" },
-              ],
-            );
-          }
+  const handlePublish = useCallback(
+    (phoneOverride?: string) => {
+      if (!listing) return;
+      publishMutation.mutate(
+        {
+          id: listing.id,
+          input: phoneOverride ? { phone_number: phoneOverride } : undefined,
         },
-        onError: (err: Error) => {
-          Alert.alert("Publish failed", err.message);
+        {
+          onSuccess: (result) => {
+            setNeedsPhoneNumber(false);
+            if (result.status === "active") {
+              Alert.alert("Published", result.message ?? "Your listing is now live.", [
+                { text: "OK", onPress: () => refetch() },
+              ]);
+            } else if (result.status === "pending") {
+              Alert.alert(
+                "Payment required",
+                result.customerMessage ?? `Publishing fee: KES ${result.fee}`,
+                [
+                  {
+                    text: "Pay now",
+                    onPress: () => router.push("/profile/credits"),
+                  },
+                  { text: "Later", style: "cancel" },
+                ],
+              );
+            }
+          },
+          onError: (err: Error) => {
+            if (/phone number/i.test(err.message)) {
+              setNeedsPhoneNumber(true);
+            } else {
+              Alert.alert("Publish failed", err.message);
+            }
+          },
         },
-      },
-    );
-  }, [listing, publishMutation, refetch, router]);
+      );
+    },
+    [listing, publishMutation, refetch, router],
+  );
 
   const handleFeature = useCallback(() => {
     if (!listing) return;
@@ -488,16 +501,33 @@ export default function ListingDetailScreen() {
 
       <View style={styles.footer}>
         {isOwnerView && listing.status === "draft" ? (
-          <Pressable
-            style={styles.publishButton}
-            onPress={handlePublish}
-            disabled={publishMutation.isPending}
-          >
-            <Send size={18} color={colors.surface} />
-            <Text style={styles.publishButtonText}>
-              {publishMutation.isPending ? "Publishing..." : "Publish listing"}
-            </Text>
-          </Pressable>
+          needsPhoneNumber ? (
+            <View style={styles.phonePromptWrap}>
+              <PhoneNumberPrompt
+                onSaved={(phoneNumber) => {
+                  setNeedsPhoneNumber(false);
+                  handlePublish(phoneNumber);
+                }}
+              />
+              <Pressable
+                style={styles.cancelPhoneBtn}
+                onPress={() => setNeedsPhoneNumber(false)}
+              >
+                <Text style={styles.cancelPhoneText}>Cancel</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              style={styles.publishButton}
+              onPress={() => handlePublish()}
+              disabled={publishMutation.isPending}
+            >
+              <Send size={18} color={colors.surface} />
+              <Text style={styles.publishButtonText}>
+                {publishMutation.isPending ? "Publishing..." : "Publish listing"}
+              </Text>
+            </Pressable>
+          )
         ) : null}
         <DetailActions
           listingId={listing.id}
@@ -617,6 +647,22 @@ const styles = StyleSheet.create({
     fontSize: typography.body,
     color: colors.surface,
     fontWeight: "700",
+  },
+  phonePromptWrap: {
+    padding: spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  cancelPhoneBtn: {
+    alignSelf: "center",
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[4],
+    marginTop: spacing[2],
+  },
+  cancelPhoneText: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    fontWeight: "600",
   },
   ownerActions: {
     flexDirection: "row",

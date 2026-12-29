@@ -11,7 +11,8 @@ import {
 import { colors, spacing, typography, radius } from "@/styles/tokens";
 
 type PhoneNumberPromptProps = {
-  onSaved: () => void;
+  /** Called after the phone number is saved. Receives the saved number. */
+  onSaved: (phoneNumber: string) => void;
 };
 
 type ProfilePhoneData = {
@@ -97,7 +98,7 @@ export function PhoneNumberPrompt({ onSaved }: PhoneNumberPromptProps) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error ?? "Failed to save phone number");
       }
-      onSaved();
+      onSaved(phone);
     } catch (err) {
       Alert.alert(
         "Error",

@@ -1,12 +1,13 @@
 import { StyleSheet, View, Text, Pressable, FlatList, Alert } from "react-native";
 import { useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useUser } from "@clerk/expo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { colors, spacing, typography, radius, shadows, layout } from "@/styles/tokens";
 import { Plus, Trash2, Pencil, Package, Send } from "lucide-react-native";
 import { useDeleteListing, usePublishListing } from "@/lib/query/hooks/use-listing";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
+import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import { getUserListings, unwrapMyListingsResult } from "@/services/listing.service";
 import type { MyListingSummary } from "@/types/listing.types";
 
@@ -45,6 +46,8 @@ export default function MyListingsScreen() {
   const deleteMutation = useDeleteListing();
   const publishMutation = usePublishListing();
   const queryClient = useQueryClient();
+  const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
+  const [phonePromptListingId, setPhonePromptListingId] = useState<string | null>(null);
 
   const { data: listings, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["my-listings", "me", userId],
@@ -75,42 +78,55 @@ export default function MyListingsScreen() {
     ]);
   }, [deleteMutation, queryClient]);
 
-  const handlePublish = useCallback((id: string, title: string) => {
-    Alert.alert("Publish listing", `Publish "${title}" to the marketplace?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Publish",
-        onPress: () => {
-          publishMutation.mutate(
-            { id },
-            {
-              onSuccess: (result) => {
-                if (result.status === "active") {
-                  Alert.alert("Published", result.message ?? "Your listing is now live.");
-                } else if (result.status === "pending") {
-                  Alert.alert(
-                    "Payment required",
-                    result.customerMessage ?? `Publishing fee: KES ${result.fee}`,
-                    [
-                      {
-                        text: "Pay now",
-                        onPress: () => router.push("/profile/credits"),
-                      },
-                      { text: "Later", style: "cancel" },
-                    ],
-                  );
-                }
-                queryClient.invalidateQueries({ queryKey: ["my-listings"] });
+  const handlePublish = useCallback(
+    (id: string, title: string, phoneOverride?: string) => {
+      Alert.alert("Publish listing", `Publish "${title}" to the marketplace?`, [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Publish",
+          onPress: () => {
+            publishMutation.mutate(
+              {
+                id,
+                input: phoneOverride ? { phone_number: phoneOverride } : undefined,
               },
-              onError: (err: Error) => {
-                Alert.alert("Publish failed", err.message);
+              {
+                onSuccess: (result) => {
+                  setNeedsPhoneNumber(false);
+                  setPhonePromptListingId(null);
+                  if (result.status === "active") {
+                    Alert.alert("Published", result.message ?? "Your listing is now live.");
+                  } else if (result.status === "pending") {
+                    Alert.alert(
+                      "Payment required",
+                      result.customerMessage ?? `Publishing fee: KES ${result.fee}`,
+                      [
+                        {
+                          text: "Pay now",
+                          onPress: () => router.push("/profile/credits"),
+                        },
+                        { text: "Later", style: "cancel" },
+                      ],
+                    );
+                  }
+                  queryClient.invalidateQueries({ queryKey: ["my-listings"] });
+                },
+                onError: (err: Error) => {
+                  if (/phone number/i.test(err.message)) {
+                    setNeedsPhoneNumber(true);
+                    setPhonePromptListingId(id);
+                  } else {
+                    Alert.alert("Publish failed", err.message);
+                  }
+                },
               },
-            },
-          );
+            );
+          },
         },
-      },
-    ]);
-  }, [publishMutation, queryClient, router]);
+      ]);
+    },
+    [publishMutation, queryClient, router],
+  );
 
   if (isLoading) {
     return <View style={styles.container}><LoadingState label="Loading your listings..." /></View>;
@@ -149,13 +165,38 @@ export default function MyListingsScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          <Pressable
-            style={styles.newButton}
-            onPress={() => router.push("/(tabs)/create")}
-          >
-            <Plus size={18} color={colors.surface} />
-            <Text style={styles.newButtonText}>New Listing</Text>
-          </Pressable>
+          <>
+            {needsPhoneNumber && phonePromptListingId ? (
+              <View style={styles.phonePromptWrap}>
+                <PhoneNumberPrompt
+                  onSaved={(phoneNumber) => {
+                    const target = items.find((it) => it.id === phonePromptListingId);
+                    setNeedsPhoneNumber(false);
+                    setPhonePromptListingId(null);
+                    if (target) {
+                      handlePublish(target.id, target.title, phoneNumber);
+                    }
+                  }}
+                />
+                <Pressable
+                  style={styles.cancelPhoneBtn}
+                  onPress={() => {
+                    setNeedsPhoneNumber(false);
+                    setPhonePromptListingId(null);
+                  }}
+                >
+                  <Text style={styles.cancelPhoneText}>Cancel</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <Pressable
+              style={styles.newButton}
+              onPress={() => router.push("/(tabs)/create")}
+            >
+              <Plus size={18} color={colors.surface} />
+              <Text style={styles.newButtonText}>New Listing</Text>
+            </Pressable>
+          </>
         }
         renderItem={({ item }) => {
           const status = getStatusStyle(item.publication_state);
@@ -292,4 +333,18 @@ const styles = StyleSheet.create({
   },
   actionText: { fontSize: typography.metadata, color: colors.secondary, fontWeight: "600" },
   deleteButton: {},
+  phonePromptWrap: {
+    marginBottom: spacing[3],
+  },
+  cancelPhoneBtn: {
+    alignSelf: "center",
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[4],
+    marginTop: spacing[2],
+  },
+  cancelPhoneText: {
+    fontSize: typography.bodySm,
+    color: colors.textSecondary,
+    fontWeight: "600",
+  },
 });

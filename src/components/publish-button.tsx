@@ -2,7 +2,8 @@
 
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, ChevronDown, Phone } from "lucide-react";
+import { PhoneNumberPrompt } from "./phone-number-prompt";
 import styles from "./publish-button.module.css";
 
 const PAYMENT_POLL_INTERVAL_MS = 5_000;
@@ -40,6 +41,9 @@ export function PublishButton({
   const [paymentStatus, setPaymentStatus] = useState<"polling" | "confirmed" | "failed" | null>(null);
   const [inline, setInline] = useState<InlineMessage | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [showPhonePrompt, setShowPhonePrompt] = useState(false);
+  const [showPhoneField, setShowPhoneField] = useState(false);
+  const [overridePhone, setOverridePhone] = useState("");
   const inFlight = useRef(false);
 
 
@@ -90,12 +94,13 @@ export function PublishButton({
     };
   }, [pending, paymentStatus, onPublished, router]);
 
-  const handleClick = async () => {
+  const handleClick = async (overridePhone?: string) => {
     if (inFlight.current || isSubmitting) return;
     inFlight.current = true;
     setIsSubmitting(true);
     setInline(null);
     setPending(null);
+    setShowPhonePrompt(false);
 
     console.info("publication.button.clicked", {
       listing_id: listingId,
@@ -106,7 +111,7 @@ export function PublishButton({
       const response = await fetch(`/api/listings/${listingId}/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(overridePhone ? { phone_number: overridePhone } : {}),
       });
 
       if (response.status === 401) {
@@ -166,8 +171,13 @@ export function PublishButton({
 
       if (!response.ok) {
         const message = data?.error ?? "Failed to publish listing.";
-        setInline({ kind: "error", text: message });
-        onError?.(message);
+        if (/phone number/i.test(message)) {
+          setShowPhonePrompt(true);
+          setInline(null);
+        } else {
+          setInline({ kind: "error", text: message });
+          onError?.(message);
+        }
         return;
       }
 
@@ -189,10 +199,29 @@ export function PublishButton({
 
   return (
     <div className={styles.container}>
+      {variant === "primary" && !pending && !showPhonePrompt && (
+        <details className={styles.phoneDetails} onToggle={(e) => setShowPhoneField(e.currentTarget.open)}>
+          <summary className={styles.phoneSummary}>
+            <Phone size={13} />
+            <span>{showPhoneField ? "Hide phone override" : "Use different M-Pesa number"}</span>
+            <ChevronDown size={13} className={styles.chevron} />
+          </summary>
+          <div className={styles.phoneField}>
+            <input
+              type="tel"
+              className={styles.phoneInput}
+              placeholder="e.g. 254712345678 (leave blank to use profile number)"
+              value={overridePhone}
+              onChange={(e) => setOverridePhone(e.target.value)}
+              disabled={isSubmitting}
+            />
+          </div>
+        </details>
+      )}
       <button
         type="button"
         className={`${styles.button} ${variantClass}`}
-        onClick={handleClick}
+        onClick={() => void handleClick(overridePhone.trim() || undefined)}
         disabled={isSubmitting}
         aria-busy={isSubmitting}
       >
@@ -242,6 +271,16 @@ export function PublishButton({
             </button>
           )}
         </div>
+      )}
+
+      {showPhonePrompt && (
+        <PhoneNumberPrompt
+          listingId={listingId}
+          onSaved={(phoneNumber) => {
+            setShowPhonePrompt(false);
+            void handleClick(phoneNumber);
+          }}
+        />
       )}
     </div>
   );
