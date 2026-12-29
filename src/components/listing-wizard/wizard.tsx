@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import type { ListingType } from "@/components/posting/listing-type-selector";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
+import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import styles from "./wizard.module.css";
 
 type WizardProps = {
@@ -68,6 +69,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
 
@@ -246,7 +248,13 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
         setSubmitError("Payment prompt expired. Please try again.");
       }
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Publishing failed");
+      const msg = error instanceof Error ? error.message : "Publishing failed";
+      if (/phone number/i.test(msg)) {
+        setNeedsPhoneNumber(true);
+        setSubmitError(null);
+      } else {
+        setSubmitError(msg);
+      }
     } finally {
       setPublishing(false);
     }
@@ -319,7 +327,16 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
           ))}
         </div>
       )}
-      {submitError && <span className={styles.errorText}>{submitError}</span>}
+      {needsPhoneNumber && (
+        <PhoneNumberPrompt
+          listingId={listingId ?? undefined}
+          onSaved={() => {
+            setNeedsPhoneNumber(false);
+            submitListing();
+          }}
+        />
+      )}
+      {submitError && !needsPhoneNumber && <span className={styles.errorText}>{submitError}</span>}
 
       <div className={styles.actions}>
         {step > 0 && (

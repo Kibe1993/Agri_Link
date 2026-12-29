@@ -14,6 +14,7 @@ import { ClassificationPreview } from "@/components/classification-preview";
 import { PaymentConfirmation } from "@/components/payment-confirmation";
 import { ProgressiveInfoCollector } from "@/components/progressive-info-collector";
 import { CommercialClassificationBadge } from "@/components/commercial-classification-badge";
+import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import styles from "./activity-workflow-renderer.module.css";
 
 type ClassificationPreviewData = {
@@ -50,6 +51,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [paymentPending, setPaymentPending] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
 
   const handleCategoryChange = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -176,7 +178,13 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
       }
     } catch (err) {
       console.error("[publish] Failed —", err);
-      setPublishError(err instanceof Error ? err.message : "Failed to publish listing");
+      const msg = err instanceof Error ? err.message : "Failed to publish listing";
+      if (/phone number/i.test(msg)) {
+        setNeedsPhoneNumber(true);
+        setPublishError(null);
+      } else {
+        setPublishError(msg);
+      }
     } finally {
       setPublishing(false);
     }
@@ -271,7 +279,17 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
                   </p>
                   <MediaUploader entityType="listing" entityId={createdListingId} />
 
-                  {publishError && (
+                  {needsPhoneNumber && (
+                    <PhoneNumberPrompt
+                      listingId={createdListingId}
+                      onSaved={() => {
+                        setNeedsPhoneNumber(false);
+                        handlePublish();
+                      }}
+                    />
+                  )}
+
+                  {publishError && !needsPhoneNumber && (
                     <div className={styles.uploadErrorBanner} role="alert">
                       {publishError}
                     </div>

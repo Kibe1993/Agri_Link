@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Button } from "@/components/primitives/button";
 import { PublishSummary } from "@/components/create/publish-summary";
+import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import { useListing, usePublishListing } from "@/lib/query/hooks/use-listing";
 import { usePaymentStatus } from "@/lib/query/hooks/use-payment";
 import type { PublishResult } from "@/types/listing.types";
@@ -19,6 +20,7 @@ export default function PublishScreen() {
   const publishMutation = usePublishListing();
 
   const [publishResult, setPublishResult] = useState<PublishResult | null>(null);
+  const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
   const [useCredit, setUseCredit] = useState(false);
   const [useSubscription, setUseSubscription] = useState(false);
   const [paymentId, setPaymentId] = useState<string | null>(null);
@@ -69,7 +71,11 @@ export default function PublishScreen() {
           }
         },
         onError: (err: Error) => {
-          Alert.alert("Publish failed", err.message);
+          if (/phone number/i.test(err.message)) {
+            setNeedsPhoneNumber(true);
+          } else {
+            Alert.alert("Publish failed", err.message);
+          }
         },
       },
     );
@@ -141,6 +147,15 @@ export default function PublishScreen() {
             </View>
           </Pressable>
         </View>
+      ) : null}
+
+      {needsPhoneNumber ? (
+        <PhoneNumberPrompt
+          onSaved={() => {
+            setNeedsPhoneNumber(false);
+            handlePublish();
+          }}
+        />
       ) : null}
 
       <View style={styles.actionRow}>
