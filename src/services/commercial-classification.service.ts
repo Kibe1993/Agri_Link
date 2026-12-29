@@ -32,10 +32,35 @@ export async function classifyListing(
     .maybeSingle();
 
   if (!data) {
+    // Fallback: no explicit category→bracket mapping, but the activity still
+    // determines the bracket via bracket_token_rate. This ensures every
+    // commercial listing gets a bracket even for categories not yet seeded
+    // in category_bracket_mapping (e.g. expanded service subcategories).
+    const { data: fallbackData } = await supabase
+      .from("bracket_token_rate")
+      .select("commercial_pricing_bracket!inner(id, name, display_name, description, is_active, created_at, updated_at, updated_by)")
+      .eq("activity", activity)
+      .eq("is_active", true)
+      .eq("commercial_pricing_bracket.is_active", true)
+      .limit(1)
+      .maybeSingle();
+
+    if (fallbackData) {
+      const fallback = fallbackData as unknown as {
+        commercial_pricing_bracket: CommercialBracket;
+      };
+      return {
+        isCommercial: true,
+        bracket: fallback.commercial_pricing_bracket,
+        reason: `No category mapping found; bracket resolved from activity ${activity}`,
+        source: "unmapped",
+      };
+    }
+
     return {
       isCommercial: true,
       bracket: null,
-      reason: "No category-to-bracket mapping found; defaulting to commercial with unmapped bracket",
+      reason: "No category-to-bracket mapping found and no bracket token rate for this activity",
       source: "unmapped",
     };
   }

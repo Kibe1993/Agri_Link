@@ -4,6 +4,8 @@ export type OfferingFamily = "physical_product" | "professional_service" | "inst
 
 export type ListingType = "produce" | "products" | "services" | "finance";
 
+export type CategoryType = "produce" | "livestock" | "services" | "equipment" | "inputs" | "institutional";
+
 export type Category = {
   id: string;
   name: string;
@@ -16,6 +18,7 @@ export type Category = {
   created_at: string;
   applicable_offering_family: OfferingFamily;
   listing_type: ListingType;
+  category_type: CategoryType;
 };
 
 export type CategoryAttribute = {

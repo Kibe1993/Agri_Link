@@ -191,6 +191,7 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       title,
       price,
       price_unit,
+
       condition,
       is_featured,
       created_at,
@@ -227,7 +228,7 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       id: string;
       slug: string;
       title: string;
-      price: number;
+      price: number | null;
       price_unit: string | null;
       condition: string;
       is_featured: boolean;
@@ -242,11 +243,14 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       id: r.id,
       slug: r.slug,
       title: r.title,
-      price: Number(r.price),
+      price: r.price !== null ? Number(r.price) : null,
       price_unit: r.price_unit,
-      category_id: r.category?.id ?? "",
-      category_name: r.category?.name ?? "",
-      category_slug: r.category?.slug ?? "",
+      price_type: "fixed" as const,
+      custom_category: null,
+      display_category_name: r.category?.name ?? "",
+      category_id: r.category?.id ?? null,
+      category_name: r.category?.name ?? null,
+      category_slug: r.category?.slug ?? null,
       county_name: r.location?.name ?? null,
       locality: null,
       seller_type: r.seller?.account_type ?? "business",
@@ -255,6 +259,9 @@ export async function getSupplierStorefront(profileId: string): Promise<Supplier
       primary_image_url: primaryImage?.public_url ?? null,
       condition: r.condition,
       created_at: r.created_at,
+      description: null,
+      seller_name: null,
+      seller_avatar_url: null,
     };
   });
 

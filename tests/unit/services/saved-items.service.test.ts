@@ -47,6 +47,9 @@ describe("getSavedItems — mapping", () => {
         title: "Organic Maize",
         price: 1500,
         price_unit: "bag",
+        price_type: "fixed",
+        custom_category: null,
+        display_category_name: "Grains",
         category_id: "cat-1",
         category_name: "Grains",
         category_slug: "grains",
@@ -58,6 +61,9 @@ describe("getSavedItems — mapping", () => {
         primary_image_url: "https://example.com/img.jpg",
         condition: "new",
         created_at: "2024-01-01T00:00:00Z",
+        description: null,
+        seller_name: null,
+        seller_avatar_url: null,
       },
     ];
 
@@ -86,6 +92,9 @@ describe("getSavedItems — mapping", () => {
         title: "Item",
         price: 500,
         price_unit: null,
+        price_type: "fixed",
+        custom_category: null,
+        display_category_name: "Cat",
         category_id: "cat-1",
         category_name: "Cat",
         category_slug: "cat",
@@ -97,6 +106,9 @@ describe("getSavedItems — mapping", () => {
         primary_image_url: null,
         condition: "new",
         created_at: "2024-01-01T00:00:00Z",
+        description: null,
+        seller_name: null,
+        seller_avatar_url: null,
       },
     ];
 

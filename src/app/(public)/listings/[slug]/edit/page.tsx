@@ -25,7 +25,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ sl
     .maybeSingle();
 
   if (!data) notFound();
-  const listing = data as Listing;
+  const listing = data as unknown as Listing;
 
   if (listing.seller_profile_id !== session.profile?.id) {
     redirect(`/listings/${slug}`);

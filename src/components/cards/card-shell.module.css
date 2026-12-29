@@ -1,39 +1,54 @@
-.card {
+.wrapper {
+  position: relative;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background-color: var(--color-surface);
-  text-decoration: none;
-  color: inherit;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
 
-.wrapper {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-
-.actionOverlay {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 3;
-  pointer-events: auto;
-}
-
-.card:hover {
+.wrapper:hover {
   border-color: var(--color-leaf);
   box-shadow: var(--shadow-md);
 }
 
-.card:focus-visible {
+.cardLink {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+}
+
+.cardLink:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.imageLink {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.imageLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.header {
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  flex: 1 1 auto;
 }
 
 .imageWrapper {
@@ -50,8 +65,54 @@
   transition: transform var(--transition-slow);
 }
 
-.card:hover .image {
+.wrapper:hover .image {
   transform: scale(1.03);
+}
+
+.carousel {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.carouselSlide {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+.dots {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.5);
+  transition: background-color var(--transition-fast);
+}
+
+.dotActive {
+  background-color: var(--color-surface);
 }
 
 .placeholder {
@@ -67,15 +128,18 @@
   z-index: 1;
 }
 
-.content {
+.footer {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-4);
-  flex: 1 1 auto;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .card:hover .image {
+  .wrapper:hover .image {
     transform: none;
   }
 }

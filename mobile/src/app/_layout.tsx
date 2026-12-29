@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "@/styles/tokens";
 import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
 import { ApiAuthBridge } from "@/lib/clerk/api-auth-bridge";
@@ -12,6 +13,7 @@ import { initCrashReporting } from "@/lib/device/crash-reporting";
 import { usePushNotificationListener } from "@/lib/device/push-listener";
 import { useOnlineStatus } from "@/lib/device/use-online-status";
 import { OfflineBanner } from "@/components/primitives/offline-banner";
+import { ErrorBoundary } from "@/components/primitives/error-boundary";
 
 // NF-13 fix: Subscribe to OS deep link events at the root level.
 // This component renders nothing — it just sets up the event listener.
@@ -42,6 +44,7 @@ export default function RootLayout() {
   const isOnline = useOnlineStatus();
 
   return (
+    <SafeAreaProvider>
     <ClerkAuthProvider>
       <ApiAuthBridge />
       <QueryClientProvider client={queryClient}>
@@ -51,6 +54,7 @@ export default function RootLayout() {
           <CrashReportingInit />
           <DeepLinkListener />
           <PushNotificationListener />
+      <ErrorBoundary>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.ivory },
@@ -121,8 +125,10 @@ export default function RootLayout() {
           options={{ title: "Delete Account", presentation: "modal" }}
         />
       </Stack>
+      </ErrorBoundary>
       </View>
       </QueryClientProvider>
     </ClerkAuthProvider>
+    </SafeAreaProvider>
   );
 }

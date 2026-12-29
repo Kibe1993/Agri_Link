@@ -58,10 +58,29 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
   if (!session.profile) throw new AuthorizationError("Profile required to create listings", 400);
   const parsed = createDraftSchema.parse(input);
 
-  const categoryWithAttrs = await getCategoryWithAttributes(parsed.category_id);
-  const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
-  if (!attrValidation.valid) {
-    throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
+  // Validate attributes against category only when a predefined category is selected
+  if (parsed.category_id) {
+    const categoryWithAttrs = await getCategoryWithAttributes(parsed.category_id);
+    const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
+    if (!attrValidation.valid) {
+      throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
+    }
+  }
+
+  // Reject custom categories that exactly match an existing category name (case-insensitive)
+  if (parsed.custom_category) {
+    const adminClient0 = await getSupabaseServiceRole();
+    const { data: existingCat } = await adminClient0
+      .from("category")
+      .select("id, name")
+      .ilike("name", parsed.custom_category)
+      .maybeSingle();
+    if (existingCat) {
+      throw new AuthorizationError(
+        `A category named "${parsed.custom_category}" already exists. Please select it from the category list.`,
+        422,
+      );
+    }
   }
 
   const supabase = await getSupabaseAuthenticated();
@@ -73,14 +92,16 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
     const slug = await generateUniqueSlug(adminClient, baseSlug);
     const reference = await generateReference(adminClient);
 
-    const insertValue: ListingInsert = {
+    const insertValue = {
       seller_profile_id: session.profile.id,
-      category_id: parsed.category_id,
+      category_id: parsed.category_id ?? null,
+      custom_category: parsed.custom_category ?? null,
       title: parsed.title,
       slug,
       reference,
       description: parsed.description ?? null,
-      price: parsed.price,
+      price: parsed.price ?? null,
+      price_type: parsed.price_type,
       price_unit: parsed.price_unit ?? null,
       quantity_available: parsed.quantity_available ?? null,
       quantity_unit: parsed.quantity_unit ?? null,
@@ -91,7 +112,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       publication_state: "draft",
       payment_state: "unpaid",
       contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
-    };
+    } as unknown as ListingInsert;
 
     const { data, error } = await supabase
       .from("listing")
@@ -104,7 +125,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       console.error("[listing.service] createDraft insert failed:", { code: error.code, message: error.message, constraint: error.details });
       throw new Error(`Failed to create draft: ${error.message}`);
     }
-    return data as Listing;
+    return data as unknown as Listing;
   }
 
   throw new Error("Failed to create draft after maximum retries");
@@ -123,7 +144,7 @@ export async function updateListing(session: Session, listingId: string, input: 
     .maybeSingle();
 
   if (fetchError || !existing) throw new NotFoundError("Listing not found");
-  const listing = existing as Listing;
+  const listing = existing as unknown as Listing;
 
   if (listing.seller_profile_id !== session.profile.id) {
     throw new AuthorizationError("You do not own this listing", 403);
@@ -154,7 +175,7 @@ export async function updateListing(session: Session, listingId: string, input: 
     if (!attrValidation.valid) {
       throw new AuthorizationError(`Invalid attributes: ${attrValidation.errors.join(", ")}`, 422);
     }
-  } else if (parsed.attributes) {
+  } else if (parsed.attributes && listing.category_id) {
     const categoryWithAttrs = await getCategoryWithAttributes(listing.category_id);
     const attrValidation = validateAttributesAgainstCategory(parsed.attributes, categoryWithAttrs.attributes);
     if (!attrValidation.valid) {
@@ -162,10 +183,12 @@ export async function updateListing(session: Session, listingId: string, input: 
     }
   }
 
-  const updateValue: ListingUpdate = {
+  const updateValue = {
     ...parsed,
     attributes: parsed.attributes as unknown as ListingUpdate["attributes"],
-  };
+    category_id: parsed.category_id ?? null,
+    price: parsed.price ?? null,
+  } as unknown as ListingUpdate;
 
 
   const { data, error } = await supabase
@@ -176,7 +199,7 @@ export async function updateListing(session: Session, listingId: string, input: 
     .single();
 
   if (error || !data) throw new Error(`Failed to update listing: ${error?.message ?? "unknown"}`);
-  return data as Listing;
+  return data as unknown as Listing;
 }
 
 export async function getListingById(session: Session, listingId: string): Promise<Listing> {
@@ -188,7 +211,7 @@ export async function getListingById(session: Session, listingId: string): Promi
     .maybeSingle();
 
   if (error || !data) throw new NotFoundError("Listing not found");
-  const listing = data as Listing;
+  const listing = data as unknown as Listing;
 
   if (listing.seller_profile_id !== session.profile?.id) {
     throw new AuthorizationError("You do not own this listing", 403);
@@ -236,7 +259,7 @@ export async function deleteListing(session: Session, listingId: string): Promis
     .maybeSingle();
 
   if (!existing) throw new NotFoundError("Listing not found");
-  const listing = existing as Listing;
+  const listing = existing as unknown as Listing;
 
   if (listing.seller_profile_id !== session.profile.id) {
     throw new AuthorizationError("You do not own this listing", 403);
@@ -325,7 +348,7 @@ export async function getSellerListings(session: Session): Promise<Listing[]> {
     .eq("seller_profile_id", session.profile.id)
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
-  return (data as Listing[] | null) ?? [];
+  return (data as unknown as Listing[] | null) ?? [];
 }
 
 export async function getStatusHistory(listingId: string): Promise<ListingStatusHistory[]> {
@@ -353,7 +376,7 @@ export async function transitionStatus(
     .maybeSingle();
 
   if (!existing) throw new NotFoundError("Listing not found");
-  const listing = existing as Listing;
+  const listing = existing as unknown as Listing;
 
   if (listing.seller_profile_id !== session.profile.id) {
     throw new AuthorizationError("You do not own this listing", 403);
@@ -380,7 +403,7 @@ export async function transitionStatus(
     .single();
 
   if (error || !data) throw new Error(`Failed to fetch updated listing: ${error?.message ?? "unknown"}`);
-  return data as Listing;
+  return data as unknown as Listing;
 }
 
 export async function markSold(session: Session, listingId: string): Promise<Listing> {
@@ -416,7 +439,7 @@ export async function confirmAvailability(session: Session, listingId: string): 
     .maybeSingle();
 
   if (!existing) throw new NotFoundError("Listing not found");
-  const listing = existing as Listing;
+  const listing = existing as unknown as Listing;
 
   if (listing.seller_profile_id !== session.profile.id) {
     throw new AuthorizationError("You do not own this listing", 403);
@@ -444,7 +467,8 @@ export async function evaluatePublicationConditions(
   if (!session.profile?.is_active) reasons.push("Seller account is not active");
   if (!listing.title || listing.title.length < 3) reasons.push("Title is incomplete");
   if (!listing.description) reasons.push("Description is missing");
-  if (listing.price <= 0) reasons.push("Price must be positive");
+  const priceType = (listing as { price_type?: string | null }).price_type ?? "fixed";
+  if (priceType === "fixed" && (listing.price === null || listing.price <= 0)) reasons.push("Price must be positive");
   if (listing.status === "suspended") reasons.push("Listing is suspended");
   if (listing.status === "sold") reasons.push("Listing is already sold");
   if (listing.status === "expired") reasons.push("Listing has expired");

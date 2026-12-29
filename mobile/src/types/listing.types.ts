@@ -21,17 +21,21 @@ export type ModerationStatus =
 
 export type ListingCondition = "new" | "used" | "refurbished" | "not_applicable";
 
+export type PriceType = "fixed" | "quote";
+
 export type Listing = {
   id: string;
   seller_profile_id: string;
   business_profile_id: string | null;
-  category_id: string;
+  category_id: string | null;
   location_id: string | null;
   title: string;
   slug: string;
   reference: string;
   description: string | null;
-  price: number;
+  price: number | null;
+  price_type: PriceType;
+  custom_category: string | null;
   currency: string;
   price_unit: string | null;
   quantity_available: number | null;

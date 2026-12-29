@@ -250,14 +250,17 @@ export async function publishServiceOffering(
   const offering = existing as ServiceOffering;
   await requireOfferingOwnership(session, offering);
 
-  const { error: rpcError } = await supabase.rpc("transition_service_offering_status", {
-    p_offering_id: id,
-    p_new_status: "pending_review",
-    p_actor: session.clerkUserId,
-    p_reason: "Submitted for review",
-  });
+  // Auto-approve: no admin moderation required. Paying the token is sufficient.
+  const { error: updateError } = await supabase
+    .from("service_offering")
+    .update({
+      status: "active",
+      moderation_status: "approved",
+      published_at: new Date().toISOString(),
+    })
+    .eq("id", id);
 
-  if (rpcError) throw new Error(`Failed to publish service offering: ${rpcError.message}`);
+  if (updateError) throw new Error(`Failed to publish service offering: ${updateError.message}`);
 
   const { data, error } = await supabase
     .from("service_offering")

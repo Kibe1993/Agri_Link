@@ -25,11 +25,13 @@ export async function GET(
       const images = await getListingImages(id);
       const supabase = await getSupabaseAuthenticated();
 
-      const { data: category } = await supabase
-        .from("category")
-        .select("id, name, slug")
-        .eq("id", listing.category_id)
-        .maybeSingle();
+      const { data: category } = listing.category_id
+        ? await supabase
+            .from("category")
+            .select("id, name, slug")
+            .eq("id", listing.category_id)
+            .maybeSingle()
+        : { data: null };
 
       const { data: location } = listing.location_id
         ? await supabase

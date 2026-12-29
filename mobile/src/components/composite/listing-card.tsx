@@ -1,8 +1,24 @@
-import { StyleSheet, View, Text, Pressable, Image } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Text,
+  Pressable,
+  Image,
+  ScrollView,
+  Modal,
+  Dimensions,
+  Share,
+  Alert,
+} from "react-native";
 import { useRouter } from "expo-router";
+import { useState, useCallback, useMemo } from "react";
+import { useAuth } from "@clerk/expo";
 import { colors, spacing, radius, typography, shadows } from "@/styles/tokens";
-import { Star, MapPin } from "lucide-react-native";
-import { getThumbnailUrl } from "@/lib/cloudinary/transforms";
+import { Star, MapPin, Heart, Share2, MessageCircle, ThumbsDown } from "lucide-react-native";
+import { getThumbnailUrl, getGalleryImageUrl } from "@/lib/cloudinary/transforms";
+import { ListingPrice } from "@/components/primitives/listing-price";
+import { useFavorites, useToggleFavorite } from "@/lib/query/hooks/use-interactions";
+import { formatRelativeTime } from "@/lib/format-time";
 import type { DiscoveryFeedItem } from "@/types/discovery-feed.types";
 import type { ListingSummary } from "@/types/search.types";
 
@@ -24,70 +40,337 @@ function isFeedItem(item: DiscoveryFeedItem | ListingSummary): item is Discovery
   return "listing_id" in item;
 }
 
+const SCREEN_WIDTH = Dimensions.get("window").width;
+
 export function ListingCard({ item, variant = "default", onPress }: ListingCardProps) {
   const router = useRouter();
+  const { isSignedIn } = useAuth();
+  const toggleFavorite = useToggleFavorite();
+  const favoritesQuery = useFavorites();
+
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
+  const [isDisliked, setIsDisliked] = useState(false);
+
   const id = isFeedItem(item) ? item.listing_id : item.id;
   const title = item.title;
   const price = item.price;
   const priceUnit = item.price_unit;
-  const primaryImage = isFeedItem(item) ? item.primary_image_url : item.primary_image_url;
-  const categoryName = isFeedItem(item) ? item.category_name : item.category_name;
-  const categorySlug = isFeedItem(item) ? item.category_slug : item.category_slug;
+  const primaryImage = item.primary_image_url;
   const countyName = isFeedItem(item) ? null : item.county_name;
   const locality = isFeedItem(item) ? null : item.locality;
   const isFeatured = isFeedItem(item) ? false : item.is_featured;
   const slug = isFeedItem(item) ? item.slug : item.slug;
+  const description = item.description ?? null;
+  const sellerName = item.seller_name ?? null;
+  const sellerAvatarUrl = item.seller_avatar_url ?? null;
+  const createdAt = item.created_at;
 
-  const locationText = locality ?? countyName ?? "Kenya";
+  const priceType = isFeedItem(item) ? (item.price_type ?? "fixed") : (item.price_type ?? "fixed");
+  const locationText = locality ?? countyName;
 
-  // Flatten the conditional style so it is a single object — expo-router's
-  // <Slot> (used by <Link asChild>) throws on array styles.
+  // Build images array — prefer explicit `images`, fall back to primary_image_url
+  const images = useMemo(() => {
+    const rawImages = item.images;
+    if (rawImages && rawImages.length > 0) return rawImages;
+    if (primaryImage) return [primaryImage];
+    return [];
+  }, [item.images, primaryImage]);
+
+  const isFavorited = useMemo(() => {
+    const favs = favoritesQuery.data;
+    if (!favs || !Array.isArray(favs.items)) return false;
+    return favs.items.some((f: { listing_id: string }) => f.listing_id === id);
+  }, [favoritesQuery.data, id]);
+
+  const sellerInitial = sellerName?.charAt(0).toUpperCase() ?? "?";
+  const relativeTime = formatRelativeTime(createdAt);
+  // Show "See more" only if description is long enough to likely exceed 2 lines
+  const showSeeMore = description !== null && description.length > 100;
+
+  const handleSave = useCallback(() => {
+    if (!isSignedIn) {
+      router.push("/(auth)/sign-in");
+      return;
+    }
+    toggleFavorite.mutate(id);
+  }, [isSignedIn, router, toggleFavorite, id]);
+
+  const handleComment = useCallback(() => {
+    onPress?.();
+    router.push(`/listing/${id}`);
+  }, [onPress, router, id]);
+
+  const handleShare = useCallback(async () => {
+    const url = `https://agrilink.ke/listings/${id}`;
+    try {
+      await Share.share({
+        message: `${title} — ${url}`,
+        url,
+        title: "Agrilink Kenya",
+      });
+    } catch {
+      Alert.alert("Sharing is not available on this device.");
+    }
+  }, [title, id]);
+
+  const handleDislike = useCallback(() => {
+    setIsDisliked((prev) => !prev);
+  }, []);
+
+  const handleImagePress = useCallback((index: number) => {
+    setPreviewIndex(index);
+    setPreviewVisible(true);
+  }, []);
+
+  const handleScroll = useCallback((event: { nativeEvent: { contentOffset: { x: number } } }) => {
+    const offset = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offset / SCREEN_WIDTH);
+    setActiveImageIndex(Math.min(Math.max(0, index), images.length - 1));
+  }, [images.length]);
+
+  const navigateToDetail = useCallback(() => {
+    onPress?.();
+    router.push(`/listing/${id}`);
+  }, [onPress, router, id]);
+
   const cardStyle =
     variant === "compact"
       ? StyleSheet.flatten([styles.card, styles.compact])
       : styles.card;
 
+  const hasMultipleImages = images.length > 1;
+
   return (
-    <Pressable
-      style={cardStyle}
-      onPress={() => {
-        onPress?.();
-        router.push(`/listing/${id}`);
-      }}
-    >
-        {primaryImage ? (
-          ExpoImage ? (
-            <ExpoImage source={getThumbnailUrl(primaryImage) ?? primaryImage} style={styles.image} contentFit="cover" transition={150} />
+    <>
+      <View style={cardStyle}>
+        {/* Header — poster info + price */}
+        <Pressable style={styles.header} onPress={navigateToDetail}>
+          <View style={styles.posterLeft}>
+            {sellerAvatarUrl ? (
+              ExpoImage ? (
+                <ExpoImage
+                  source={sellerAvatarUrl}
+                  style={styles.avatar}
+                  contentFit="cover"
+                  transition={150}
+                />
+              ) : (
+                <Image source={{ uri: sellerAvatarUrl }} style={styles.avatar} resizeMode="cover" />
+              )
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Text style={styles.avatarPlaceholderText}>{sellerInitial}</Text>
+              </View>
+            )}
+            <View style={styles.posterText}>
+              <Text style={styles.sellerName} numberOfLines={1}>{sellerName ?? "Unknown seller"}</Text>
+              <Text style={styles.timestamp}>{relativeTime}</Text>
+            </View>
+          </View>
+          <ListingPrice
+            price={price}
+            priceType={priceType}
+            priceUnit={priceUnit}
+            style={styles.headerPrice}
+          />
+        </Pressable>
+
+        {/* Content — title + description */}
+        <Pressable style={styles.content} onPress={navigateToDetail}>
+          <Text style={styles.title} numberOfLines={2}>{title}</Text>
+          {description ? (
+            <View style={styles.descriptionWrap}>
+              <Text style={styles.description} numberOfLines={2}>{description}</Text>
+              {showSeeMore ? <Text style={styles.seeMore}>See more</Text> : null}
+            </View>
+          ) : null}
+        </Pressable>
+
+        {/* Image carousel or single image */}
+        {images.length > 0 ? (
+          hasMultipleImages ? (
+            <View style={styles.carouselContainer}>
+              <ScrollView
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                style={styles.carousel}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
+              >
+                {images.map((img, i) => (
+                  <Pressable
+                    key={i}
+                    style={styles.carouselSlide}
+                    onPress={() => handleImagePress(i)}
+                  >
+                    {ExpoImage ? (
+                      <ExpoImage
+                        source={getThumbnailUrl(img) ?? img}
+                        style={styles.image}
+                        contentFit="cover"
+                        transition={150}
+                      />
+                    ) : (
+                      <Image
+                        source={{ uri: getThumbnailUrl(img) ?? img }}
+                        style={styles.image}
+                        resizeMode="cover"
+                      />
+                    )}
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <View style={styles.dots}>
+                {images.map((_, i) => (
+                  <View
+                    key={i}
+                    style={[styles.dot, i === activeImageIndex && styles.dotActive]}
+                  />
+                ))}
+              </View>
+              {isFeatured ? (
+                <View style={styles.featuredBadge}>
+                  <Star size={10} color={colors.surface} />
+                  <Text style={styles.featuredText}>Featured</Text>
+                </View>
+              ) : null}
+            </View>
           ) : (
-            <Image source={{ uri: getThumbnailUrl(primaryImage) ?? primaryImage }} style={styles.image} resizeMode="cover" />
+            <Pressable
+              style={styles.imageWrapper}
+              onPress={() => handleImagePress(0)}
+            >
+              {ExpoImage ? (
+                <ExpoImage
+                  source={getThumbnailUrl(images[0]) ?? images[0]}
+                  style={styles.image}
+                  contentFit="cover"
+                  transition={150}
+                />
+              ) : (
+                <Image
+                  source={{ uri: getThumbnailUrl(images[0]) ?? images[0] }}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              )}
+              {isFeatured ? (
+                <View style={styles.featuredBadge}>
+                  <Star size={10} color={colors.surface} />
+                  <Text style={styles.featuredText}>Featured</Text>
+                </View>
+              ) : null}
+            </Pressable>
           )
         ) : (
           <View style={[styles.image, styles.imagePlaceholder]}>
-            <Text style={styles.imagePlaceholderText}>{categoryName.charAt(0)}</Text>
+            <Text style={styles.imagePlaceholderText}>A</Text>
           </View>
         )}
 
-        {isFeatured ? (
-          <View style={styles.featuredBadge}>
-            <Star size={10} color={colors.surface} />
-            <Text style={styles.featuredText}>Featured</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.content}>
-          <Text style={styles.categoryBadge}>{categoryName}</Text>
-          <Text style={styles.title} numberOfLines={2}>{title}</Text>
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>KSh {price.toLocaleString()}</Text>
-            {priceUnit ? <Text style={styles.priceUnit}>/{priceUnit}</Text> : null}
-          </View>
-          <View style={styles.locationRow}>
-            <MapPin size={12} color={colors.textSecondary} />
-            <Text style={styles.location} numberOfLines={1}>{locationText}</Text>
+        {/* Footer — location + interaction bar */}
+        <View style={styles.footer}>
+          {locationText ? (
+            <View style={styles.locationRow}>
+              <MapPin size={12} color={colors.textSecondary} />
+              <Text style={styles.location} numberOfLines={1}>{locationText}</Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          <View style={styles.actions}>
+            <Pressable
+              style={styles.iconBtn}
+              onPress={handleSave}
+              disabled={toggleFavorite.isPending}
+              hitSlop={8}
+            >
+              <Heart
+                size={16}
+                color={isFavorited ? colors.error : colors.textSecondary}
+                fill={isFavorited ? colors.error : "none"}
+              />
+            </Pressable>
+            <Pressable
+              style={styles.iconBtn}
+              onPress={handleComment}
+              hitSlop={8}
+            >
+              <MessageCircle size={16} color={colors.textSecondary} />
+            </Pressable>
+            <Pressable
+              style={styles.iconBtn}
+              onPress={handleShare}
+              hitSlop={8}
+            >
+              <Share2 size={16} color={colors.textSecondary} />
+            </Pressable>
+            <Pressable
+              style={styles.iconBtn}
+              onPress={handleDislike}
+              hitSlop={8}
+            >
+              <ThumbsDown
+                size={16}
+                color={colors.textSecondary}
+                fill={isDisliked ? colors.textSecondary : "none"}
+              />
+            </Pressable>
           </View>
         </View>
-      </Pressable>
+      </View>
 
+      {/* Image preview modal */}
+      <Modal
+        visible={previewVisible}
+        transparent
+        onRequestClose={() => setPreviewVisible(false)}
+      >
+        <View style={styles.previewOverlay}>
+          <Pressable style={styles.previewClose} onPress={() => setPreviewVisible(false)}>
+            <Text style={styles.previewCloseText}>✕</Text>
+          </Pressable>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            style={styles.previewScroll}
+            contentContainerStyle={styles.previewScrollContent}
+          >
+            {images.map((img, i) => (
+              <View key={i} style={styles.previewSlide}>
+                {ExpoImage ? (
+                  <ExpoImage
+                    source={getGalleryImageUrl(img) ?? img}
+                    style={styles.previewImage}
+                    contentFit="contain"
+                  />
+                ) : (
+                  <Image
+                    source={{ uri: getGalleryImageUrl(img) ?? img }}
+                    style={styles.previewImage}
+                    resizeMode="contain"
+                  />
+                )}
+              </View>
+            ))}
+          </ScrollView>
+          {hasMultipleImages && (
+            <View style={styles.previewDots}>
+              {images.map((_, i) => (
+                <View
+                  key={i}
+                  style={[styles.dot, i === previewIndex && styles.dotActive]}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -102,6 +385,102 @@ const styles = StyleSheet.create({
   },
   compact: {
     flexDirection: "row",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing[2],
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+  },
+  posterLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    flexShrink: 1,
+  },
+  posterText: {
+    flexDirection: "column",
+    gap: 1,
+    flexShrink: 1,
+  },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    flexShrink: 0,
+  },
+  avatarPlaceholder: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.secondaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  avatarPlaceholderText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: colors.primary,
+  },
+  sellerName: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.text,
+    flexShrink: 1,
+  },
+  timestamp: {
+    fontSize: 10,
+    color: colors.textSecondary,
+  },
+  headerPrice: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.primary,
+    flexShrink: 0,
+  },
+  content: {
+    padding: spacing[3],
+    gap: spacing[1],
+  },
+  title: {
+    fontSize: typography.body,
+    fontWeight: "600",
+    color: colors.text,
+    lineHeight: typography.body * typography.lineHeightTight,
+  },
+  descriptionWrap: {
+    gap: 2,
+    marginTop: spacing[1],
+  },
+  description: {
+    fontSize: typography.metadata,
+    color: colors.textSecondary,
+    lineHeight: typography.metadata * typography.lineHeightNormal,
+  },
+  seeMore: {
+    fontSize: typography.metadata,
+    color: colors.primary,
+    fontWeight: "500",
+    alignSelf: "flex-start",
+  },
+  carouselContainer: {
+    width: "100%" as unknown as number,
+    aspectRatio: 4 / 3,
+  },
+  carousel: {
+    width: "100%" as unknown as number,
+    height: "100%" as unknown as number,
+  },
+  carouselSlide: {
+    width: "100%" as unknown as number,
+    height: "100%" as unknown as number,
+  },
+  imageWrapper: {
+    width: "100%" as unknown as number,
+    aspectRatio: 4 / 3,
   },
   image: {
     width: "100%" as unknown as number,
@@ -118,10 +497,28 @@ const styles = StyleSheet.create({
     color: colors.primary,
     opacity: 0.3,
   },
+  dots: {
+    position: "absolute",
+    bottom: spacing[2],
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 4,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.5)",
+  },
+  dotActive: {
+    backgroundColor: colors.surface,
+  },
   featuredBadge: {
     position: "absolute",
     top: spacing[2],
-    right: spacing[2],
+    left: spacing[2],
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
@@ -135,47 +532,84 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.surface,
   },
-  content: {
-    padding: spacing[3],
-    gap: spacing[1],
-  },
-  categoryBadge: {
-    fontSize: typography.metadata,
-    fontWeight: "500",
-    color: colors.secondary,
-    textTransform: "uppercase" as const,
-    letterSpacing: 0.5,
-  },
-  title: {
-    fontSize: typography.body,
-    fontWeight: "600",
-    color: colors.text,
-    lineHeight: typography.body * typography.lineHeightTight,
-  },
-  priceRow: {
+  footer: {
     flexDirection: "row",
-    alignItems: "baseline",
-    gap: 2,
-    marginTop: spacing[1],
-  },
-  price: {
-    fontSize: typography.body,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-  priceUnit: {
-    fontSize: typography.metadata,
-    color: colors.textSecondary,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[2],
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   locationRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: spacing[1],
+    flexShrink: 1,
   },
   location: {
     fontSize: typography.metadata,
     color: colors.textSecondary,
+    flexShrink: 1,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    flexShrink: 0,
+  },
+  iconBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // Preview modal styles
+  previewOverlay: {
     flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.95)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  previewClose: {
+    position: "absolute",
+    top: 50,
+    right: spacing[4],
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  previewCloseText: {
+    color: colors.surface,
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  previewScroll: {
+    width: "100%" as unknown as number,
+    height: "70%" as unknown as number,
+  },
+  previewScrollContent: {
+    alignItems: "center",
+  },
+  previewSlide: {
+    width: SCREEN_WIDTH,
+    height: "100%" as unknown as number,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  previewImage: {
+    width: SCREEN_WIDTH - spacing[4] * 2,
+    height: "90%" as unknown as number,
+  },
+  previewDots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 4,
+    marginTop: spacing[4],
   },
 });

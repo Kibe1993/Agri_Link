@@ -2,8 +2,12 @@ export type ListingSummary = {
   id: string;
   slug: string;
   title: string;
-  price: number;
+  description: string | null;
+  price: number | null;
+  price_type: "fixed" | "quote" | null;
   price_unit: string | null;
+  custom_category: string | null;
+  display_category_name: string;
   category_id: string;
   category_name: string;
   category_slug: string;
@@ -11,8 +15,11 @@ export type ListingSummary = {
   locality: string | null;
   seller_type: string;
   seller_profile_id: string;
+  seller_name: string | null;
+  seller_avatar_url: string | null;
   is_featured: boolean;
   primary_image_url: string | null;
+  images?: string[];
   condition: string;
   created_at: string;
   relevance_score?: number;

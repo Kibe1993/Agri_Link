@@ -11,6 +11,7 @@ import { ProfileSummary } from "@/components/ui/profile-summary";
 import { SellerContact } from "@/components/seller-contact";
 import { ReportListingModal } from "@/components/report-listing-modal";
 import { MediaGallery } from "@/components/media-gallery";
+import { ListingPrice } from "@/components/listing-price";
 import { ListingOwnerActions } from "@/components/listing-owner-actions";
 import { ListingStatusBadge } from "@/components/profile/listing-status-badge";
 import { OwnerPreviewWarning } from "@/components/owner-preview-warning";
@@ -165,8 +166,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               <ListingStatusBadge status={listing.status ?? "draft"} />
             )}
             <p className={styles.price}>
-              KES {listing.price.toLocaleString()}
-              {listing.price_unit && <span className={styles.priceUnit}> {listing.price_unit}</span>}
+              <ListingPrice
+                priceType={(listing as { price_type?: "fixed" | "quote" }).price_type ?? "fixed"}
+                price={listing.price}
+                priceUnit={listing.price_unit}
+              />
             </p>
             {listing.quantity_available !== null && (
               <p className={styles.quantity}>

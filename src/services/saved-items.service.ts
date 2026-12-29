@@ -12,7 +12,7 @@ type SavedListing = {
     id: string;
     title: string;
     slug: string;
-    price: number;
+    price: number | null;
     currency: string;
     profile_image_url: string | null;
   };

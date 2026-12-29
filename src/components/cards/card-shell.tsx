@@ -1,31 +1,54 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import type { ReactNode, CSSProperties } from "react";
+import { useState, useRef, useCallback, type ReactNode, type CSSProperties } from "react";
 import styles from "./card-shell.module.css";
 
 type CardShellProps = {
   href: string;
   image?: { src: string; alt: string } | null;
+  images?: { src: string; alt: string }[];
   fallbackImageSrc?: string;
   badge?: ReactNode;
-  action?: ReactNode;
+  header?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
   aspectRatio?: string;
 };
 
-export function CardShell({ href, image, fallbackImageSrc, badge, action, children, aspectRatio }: CardShellProps) {
+export function CardShell({
+  href,
+  image,
+  images,
+  fallbackImageSrc,
+  badge,
+  header,
+  footer,
+  children,
+  aspectRatio,
+}: CardShellProps) {
   const imageStyle = aspectRatio
     ? ({ "--card-aspect-ratio": aspectRatio } as CSSProperties)
     : undefined;
 
+  const carouselImages = images && images.length > 1 ? images : null;
+  const singleImage = carouselImages ? null : image;
+
   return (
     <div className={styles.wrapper}>
-      <Link href={href} className={styles.card}>
+      <Link href={href} className={styles.cardLink}>
+        {header && <div className={styles.header}>{header}</div>}
+        <div className={styles.content}>{children}</div>
+      </Link>
+      <Link href={href} className={styles.imageLink}>
         <div className={styles.imageWrapper} style={imageStyle}>
-          {image ? (
+          {carouselImages ? (
+            <CardCarousel images={carouselImages} />
+          ) : singleImage ? (
             <Image
-              src={image.src}
-              alt={image.alt}
+              src={singleImage.src}
+              alt={singleImage.alt}
               fill
               sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className={styles.image}
@@ -45,9 +68,53 @@ export function CardShell({ href, image, fallbackImageSrc, badge, action, childr
           )}
           {badge && <div className={styles.badgeOverlay}>{badge}</div>}
         </div>
-        <div className={styles.content}>{children}</div>
       </Link>
-      {action && <div className={styles.actionOverlay}>{action}</div>}
+      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
+  );
+}
+
+function CardCarousel({ images }: { images: { src: string; alt: string }[] }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    setActiveIndex(Math.min(idx, images.length - 1));
+  }, [images.length]);
+
+  return (
+    <>
+      <div
+        className={styles.carousel}
+        ref={scrollRef}
+        onScroll={handleScroll}
+      >
+        {images.map((img, i) => (
+          <div className={styles.carouselSlide} key={i}>
+            <Image
+              src={img.src}
+              alt={img.alt}
+              fill
+              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className={styles.image}
+              loading={i === 0 ? "eager" : "lazy"}
+            />
+          </div>
+        ))}
+      </div>
+      {images.length > 1 && (
+        <div className={styles.dots}>
+          {images.map((_, i) => (
+            <span
+              key={i}
+              className={`${styles.dot} ${i === activeIndex ? styles.dotActive : ""}`}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

@@ -211,7 +211,7 @@ export async function decide(
     .maybeSingle();
 
   if (fetchError || !listing) throw new NotFoundError("Listing not found");
-  const listingRow = listing as Listing;
+  const listingRow = listing as unknown as Listing;
 
   let newStatus: ListingStatus;
   let newModerationStatus: string;

@@ -1,0 +1,35 @@
+.container {
+  margin-top: var(--space-3);
+}
+
+.label {
+  display: block;
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-body);
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  transition: border-color var(--transition-fast);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.warning {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-metadata);
+  color: var(--color-warning-text, #92400e);
+}

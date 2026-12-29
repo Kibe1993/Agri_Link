@@ -52,15 +52,17 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { activity, title, category_id, description, ...rest } = parsed.data;
+    const { activity, title, category_id, custom_category, description, ...rest } = parsed.data;
 
-    const classification = await classifyListing(category_id, activity, { title, description: description ?? undefined });
+    const classification = await classifyListing(category_id ?? "", activity, { title, description: description ?? undefined });
 
     const listing = await createDraft(session, {
       title,
       category_id,
+      custom_category,
       description: description ?? undefined,
-      price: rest.price,
+      price: rest.price_type === "quote" ? null : rest.price,
+      price_type: rest.price_type,
       price_unit: rest.price_unit ?? undefined,
       quantity_available: rest.quantity_available ?? undefined,
       quantity_unit: rest.quantity_unit ?? undefined,

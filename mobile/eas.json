@@ -9,7 +9,11 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_AGRILINK_API_URL": "https://staging-api.agrilink.ke",
+        "EXPO_PUBLIC_AGRILINK_API_URL": "https://agri-link-taupe.vercel.app/api",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_c3VwcmVtZS1qYXktNDMwMi5jbGVyay5hY2NvdW50cy5kZXYk",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://buvakuusfmjnnqhpxhqb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmFrdXVzZm1qbm5xaHB4aHFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5OTAzNjcsImV4cCI6MjExMjU2NjM2N30.Vk9ORrfKIogowLGrCh3G1oU8sZuhXkio3JaV76cqU1U",
+        "EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME": "yolhihsh",
         "DARAJA_ENVIRONMENT": "sandbox"
       },
       "ios": {
@@ -23,7 +27,11 @@
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_AGRILINK_API_URL": "https://staging-api.agrilink.ke",
+        "EXPO_PUBLIC_AGRILINK_API_URL": "https://agri-link-taupe.vercel.app/api",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_c3VwcmVtZS1qYXktNDMwMi5jbGVyay5hY2NvdW50cy5kZXYk",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://buvakuusfmjnnqhpxhqb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmFrdXVzZm1qbm5xaHB4aHFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5OTAzNjcsImV4cCI6MjExMjU2NjM2N30.Vk9ORrfKIogowLGrCh3G1oU8sZuhXkio3JaV76cqU1U",
+        "EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME": "yolhihsh",
         "DARAJA_ENVIRONMENT": "sandbox"
       },
       "android": {
@@ -34,7 +42,11 @@
       "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_AGRILINK_API_URL": "https://api.agrilink.ke",
+        "EXPO_PUBLIC_AGRILINK_API_URL": "https://agri-link-taupe.vercel.app/api",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_c3VwcmVtZS1qYXktNDMwMi5jbGVyay5hY2NvdW50cy5kZXYk",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://buvakuusfmjnnqhpxhqb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1dmFrdXVzZm1qbm5xaHB4aHFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5OTAzNjcsImV4cCI6MjExMjU2NjM2N30.Vk9ORrfKIogowLGrCh3G1oU8sZuhXkio3JaV76cqU1U",
+        "EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME": "yolhihsh",
         "DARAJA_ENVIRONMENT": "production"
       }
     }

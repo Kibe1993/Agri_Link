@@ -85,7 +85,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
         if (!data?.listing) return;
         const l = data.listing as Listing;
         setForm({
-          category_id: l.category_id,
+          category_id: l.category_id ?? "",
           title: l.title,
           description: l.description ?? "",
           condition: l.condition,

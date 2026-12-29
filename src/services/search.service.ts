@@ -38,8 +38,12 @@ type SearchListingsRpcResult = {
     id: string;
     slug: string;
     title: string;
-    price: number;
+    description: string | null;
+    price: number | null;
     price_unit: string | null;
+    price_type: "fixed" | "quote";
+    custom_category: string | null;
+    display_category_name: string;
     condition: string;
     is_featured: boolean;
     created_at: string;
@@ -49,7 +53,10 @@ type SearchListingsRpcResult = {
     county_name: string | null;
     seller_profile_id: string;
     seller_type: string;
+    seller_name: string | null;
+    seller_avatar_url: string | null;
     primary_image_url: string | null;
+    images: string[] | null;
     relevance_score: number;
   }>;
   total: number;
@@ -59,14 +66,17 @@ type RawListingRow = {
   id: string;
   slug: string;
   title: string;
-  price: number;
+  description: string | null;
+  price: number | null;
   price_unit: string | null;
+  price_type: "fixed" | "quote";
+  custom_category: string | null;
   condition: string;
   is_featured: boolean;
   created_at: string;
   seller_profile_id: string | null;
   category: { id: string; name: string; slug: string } | null;
-  seller: { id: string; account_type: string } | null;
+  seller: { id: string; account_type: string; full_name: string | null; profile_image_url: string | null } | null;
   location: { name: string } | null;
   listing_image: Array<{ image_url: string | null; is_primary: boolean; display_order: number }> | null;
 };
@@ -75,14 +85,17 @@ const listingSummarySelect = `
   id,
   slug,
   title,
+  description,
   price,
   price_unit,
+  price_type,
+  custom_category,
   condition,
   is_featured,
   created_at,
   seller_profile_id,
   category:category_id ( id, name, slug ),
-  seller:seller_profile_id ( id, account_type ),
+  seller:seller_profile_id ( id, account_type, full_name, profile_image_url ),
   location:location_id ( name ),
   listing_image!left ( image_url, is_primary, display_order )
 `;
@@ -177,23 +190,35 @@ function mapToListingSummaries(data: unknown[]): ListingSummary[] {
     const r = row as RawListingRow;
     const images = r.listing_image ?? [];
     const primaryImage = images.find((img) => img.is_primary) ?? images[0];
+    const imageUrls = images
+      .sort((a, b) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || a.display_order - b.display_order)
+      .slice(0, 4)
+      .map((img) => img.image_url)
+      .filter((url): url is string => url !== null);
     return {
       id: r.id,
       slug: r.slug,
       title: r.title,
-      price: Number(r.price),
+      price: r.price !== null ? Number(r.price) : null,
       price_unit: r.price_unit,
-      category_id: r.category?.id ?? "",
-      category_name: r.category?.name ?? "",
-      category_slug: r.category?.slug ?? "",
+      price_type: r.price_type,
+      custom_category: r.custom_category,
+      display_category_name: r.custom_category ?? r.category?.name ?? "",
+      category_id: r.category?.id ?? null,
+      category_name: r.category?.name ?? null,
+      category_slug: r.category?.slug ?? null,
       county_name: r.location?.name ?? null,
       locality: null,
       seller_type: r.seller?.account_type ?? "individual",
       seller_profile_id: r.seller_profile_id ?? r.seller?.id ?? "",
       is_featured: r.is_featured,
       primary_image_url: primaryImage?.image_url ?? null,
+      images: imageUrls,
       condition: r.condition,
       created_at: r.created_at,
+      description: r.description ?? null,
+      seller_name: r.seller?.full_name ?? null,
+      seller_avatar_url: r.seller?.profile_image_url ?? null,
     };
   });
 }
@@ -224,17 +249,24 @@ async function processSearchResult(
     id: row.id,
     slug: row.slug,
     title: row.title,
-    price: Number(row.price),
+    description: row.description ?? null,
+    price: row.price !== null ? Number(row.price) : null,
     price_unit: row.price_unit,
-    category_id: row.category_id ?? "",
-    category_name: row.category_name ?? "",
-    category_slug: row.category_slug ?? "",
+    price_type: row.price_type,
+    custom_category: row.custom_category,
+    display_category_name: row.display_category_name,
+    category_id: row.category_id ?? null,
+    category_name: row.category_name ?? null,
+    category_slug: row.category_slug ?? null,
     county_name: row.county_name,
     locality: null,
     seller_type: row.seller_type,
     seller_profile_id: row.seller_profile_id,
+    seller_name: row.seller_name ?? null,
+    seller_avatar_url: row.seller_avatar_url ?? null,
     is_featured: row.is_featured,
     primary_image_url: row.primary_image_url,
+    images: row.images ?? [],
     condition: row.condition,
     created_at: row.created_at,
     relevance_score: row.relevance_score,

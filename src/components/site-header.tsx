@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
-import { Menu, Leaf, Shield, Plus } from "lucide-react";
+import { Menu, Shield, Plus } from "lucide-react";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { MobileNav } from "./mobile-nav";
@@ -57,10 +58,14 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
       <div className={styles.topBar}>
         <div className={styles.topInner}>
           <Link href={routes.HOME} className={styles.brand} aria-label="Agrilink Kenya home">
-            <span className={styles.brandMark} aria-hidden="true">
-              <Leaf className={styles.brandIcon} />
-            </span>
-            <span className={styles.brandName}>Agrilink</span>
+            <Image
+              src="/agrilink-logo.png"
+              alt="Agrilink"
+              width={120}
+              height={32}
+              priority
+              className={styles.brandLogo}
+            />
           </Link>
 
           <div className={styles.searchArea}>

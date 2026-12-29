@@ -8,12 +8,43 @@ import { simplifiedOnboardingSchema, listingContextOnboardingSchema } from "@/sc
 import type { SimplifiedOnboardingInput, ListingContextOnboardingInput } from "@/schemas/unified-profile.schema";
 import type { Capability, Session } from "@/types/auth.types";
 import { AuthorizationError } from "@/types/auth.types";
-import type { CreditRule } from "@/types/unified-profile.types";
+import type { CreditRule, PostingActivity } from "@/types/unified-profile.types";
 import type { ProgressiveOnboardingInput } from "@/schemas/onboarding.schema";
 import type { Database } from "@/types/database.types";
 
 type ProfileUpdate = Database["public"]["Tables"]["profile"]["Update"];
 type BusinessProfileInsert = Database["public"]["Tables"]["business_profile"]["Insert"];
+
+/**
+ * Translate UI marketplace activity values to DB posting_activity_enum values.
+ *
+ * The onboarding form uses user-friendly values (e.g. "offer_services", "sell_inputs")
+ * but the DB posting_activity_enum and bracket_token_rate.activity use different
+ * names (e.g. "offer_service", "advertise_inputs"). The resolve_credit_rules RPC
+ * does a text equality join on activity, so stored values must match the enum.
+ *
+ * Mapping:
+ *   sell_produce    → sell_produce    (same)
+ *   sell_livestock  → sell_livestock  (same)
+ *   sell_inputs     → advertise_inputs
+ *   offer_services  → offer_service
+ *   sell_equipment  → advertise_equipment
+ *   buy_produce     → sell_produce    (buyer in produce market → farmer_producer bracket)
+ *   other           → other           (same)
+ */
+const ACTIVITY_TO_DB_ENUM: Record<string, PostingActivity> = {
+  sell_produce: "sell_produce",
+  sell_livestock: "sell_livestock",
+  sell_inputs: "advertise_inputs",
+  offer_services: "offer_service",
+  sell_equipment: "advertise_equipment",
+  buy_produce: "sell_produce",
+  other: "other",
+};
+
+function translateMarketplaceActivities(activities: string[]): PostingActivity[] {
+  return activities.map((a) => ACTIVITY_TO_DB_ENUM[a] ?? "other");
+}
 
 export async function completeProgressiveOnboarding(
   profileId: string,
@@ -192,10 +223,15 @@ export async function completeListingContextOnboarding(
     throw new AuthorizationError("Complete your personal profile first", 400);
   }
 
+  // Translate UI activity values (e.g. "offer_services") to DB enum values
+  // (e.g. "offer_service") before storing and before resolving credit rules.
+  const translatedActivities = translateMarketplaceActivities(parsed.activities);
+  console.log(`${tag} activities translated — ${JSON.stringify(parsed.activities)} → ${JSON.stringify(translatedActivities)}`);
+
   const { error: updateError } = await serviceClient
     .from("profile")
     .update({
-      marketplace_participation_categories: parsed.activities,
+      marketplace_participation_categories: translatedActivities,
       first_listing_onboarding_completed: true,
       first_listing_onboarding_at: new Date().toISOString(),
       commercial_onboarding_completed: true,
@@ -223,7 +259,7 @@ export async function completeListingContextOnboarding(
   }
 
   const { data: rpcData, error: rpcError } = await serviceClient
-    .rpc("resolve_credit_rules", { p_participation_categories: parsed.activities });
+    .rpc("resolve_credit_rules", { p_participation_categories: translatedActivities });
 
   if (rpcError) {
     console.error(`${tag} resolve_credit_rules RPC ERROR —`, rpcError);

@@ -108,6 +108,7 @@ export type ActivityWorkflow = {
   requiresPayment: boolean;
   requiresVerification: boolean;
   allowsOrganisation: boolean;
+  allowsQuote: boolean;
   requiredFields: string[];
   optionalFields: string[];
   verificationRequirements: string[];

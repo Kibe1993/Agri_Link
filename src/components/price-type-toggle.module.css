@@ -1,0 +1,35 @@
+.container {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+}
+
+.option {
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  font-family: var(--font-body);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.option:hover {
+  color: var(--color-text);
+}
+
+.optionActive {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.optionActive:hover {
+  color: var(--color-surface);
+}

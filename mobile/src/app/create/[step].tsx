@@ -22,6 +22,7 @@ import {
 } from "@/schemas/create-listing.schema";
 import type { ListingType } from "@/types/category.types";
 import { useCreateFormDraft } from "@/lib/hooks/use-create-form-draft";
+import { CATEGORY_TYPE_FIELDS, CATEGORY_TYPE_PRICE_UNITS, QUOTE_ALLOWED_TYPES } from "@/lib/category-tailored-fields.config";
 
 const TOTAL_STEPS = 4;
 
@@ -90,10 +91,12 @@ export default function CreateWizardScreen() {
 
   const buildDraftInput = useCallback(
     (data: WizardFormValues): CreateDraftInput => ({
-      category_id: data.category_id,
+      category_id: data.category_id || null,
+      custom_category: data.custom_category ?? null,
       title: data.title,
       description: data.description ?? null,
-      price: data.price,
+      price: data.price_type === "quote" ? null : (data.price ?? null),
+      price_type: data.price_type,
       price_unit: data.price_unit ?? null,
       quantity_available: data.quantity_available ?? null,
       quantity_unit: data.quantity_unit ?? null,
@@ -121,9 +124,11 @@ export default function CreateWizardScreen() {
     resolver: zodResolver(wizardFormSchema),
     defaultValues: {
       category_id: "",
+      custom_category: null,
       title: "",
       description: "",
       price: 0,
+      price_type: "fixed",
       price_unit: "kg",
       quantity_available: null,
       quantity_unit: "kg",
@@ -216,8 +221,8 @@ export default function CreateWizardScreen() {
   const validateStep = useCallback(
     (currentStep: number): boolean => {
       const values = getValues();
-      if (currentStep === 0 && !values.category_id) {
-        Alert.alert("Category required", "Please select a category to continue");
+      if (currentStep === 0 && !values.category_id && !values.custom_category) {
+        Alert.alert("Category required", "Please select or type a category to continue");
         return false;
       }
       if (currentStep === 1) {
@@ -225,13 +230,10 @@ export default function CreateWizardScreen() {
           Alert.alert("Title required", "Title must be at least 3 characters");
           return false;
         }
-        if (!values.price || values.price <= 0) {
+        if (values.price_type === "fixed" && (!values.price || values.price <= 0)) {
           Alert.alert("Price required", "Price must be a positive number");
           return false;
         }
-        // Category attributes are optional — do not block submission.
-        // The server validates only the type/format of provided values,
-        // not their presence (validateAttributesAgainstCategory skips is_required).
       }
       return true;
     },
@@ -350,9 +352,17 @@ export default function CreateWizardScreen() {
         {step === 0 ? (
           <CategoryStep
             categories={filteredCategories}
-            selectedId={watchedCategoryId}
-            onSelect={(id) => setValue("category_id", id)}
-            error={errors.category_id?.message}
+            selectedId={watchedCategoryId ?? null}
+            onSelect={(id) => {
+              setValue("category_id", id);
+              setValue("custom_category", null);
+            }}
+            customCategory={watch("custom_category") ?? null}
+            onCustomCategoryChange={(v) => {
+              setValue("custom_category", v || null);
+              if (v) setValue("category_id", null);
+            }}
+            error={errors.category_id?.message ?? errors.custom_category?.message}
           />
         ) : null}
 
@@ -370,6 +380,7 @@ export default function CreateWizardScreen() {
             selectedLocality={watch("location_id") ?? null}
             onSelectLocality={(id) => setValue("location_id", id)}
             categoryType={categoryType}
+            setValue={setValue}
           />
         ) : null}
 
@@ -413,12 +424,14 @@ export default function CreateWizardScreen() {
 
 type CategoryStepProps = {
   categories: { id: string; name: string; description: string | null }[];
-  selectedId: string;
+  selectedId: string | null;
   onSelect: (id: string) => void;
+  customCategory: string | null;
+  onCustomCategoryChange: (value: string) => void;
   error?: string;
 };
 
-function CategoryStep({ categories, selectedId, onSelect, error }: CategoryStepProps) {
+function CategoryStep({ categories, selectedId, onSelect, customCategory, onCustomCategoryChange, error }: CategoryStepProps) {
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Select a Category</Text>
@@ -452,6 +465,21 @@ function CategoryStep({ categories, selectedId, onSelect, error }: CategoryStepP
           );
         })}
       </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>Or type a custom category</Text>
+        <TextInput
+          style={styles.input}
+          value={customCategory ?? ""}
+          onChangeText={onCustomCategoryChange}
+          placeholder="e.g. Beekeeping supplies"
+          placeholderTextColor={colors.textSecondary}
+        />
+        {customCategory && customCategory.trim() ? (
+          <Text style={styles.categoryHint}>A new category &quot;{customCategory}&quot; will be created.</Text>
+        ) : null}
+      </View>
+
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
@@ -467,10 +495,13 @@ type DetailsStepProps = {
   selectedLocality: string | null;
   onSelectLocality: (id: string) => void;
   categoryType: ListingType;
+  setValue: ReturnType<typeof useForm<WizardFormValues>>["setValue"];
 };
 
-function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality, categoryType }: DetailsStepProps) {
+function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality, categoryType, setValue }: DetailsStepProps) {
   const labels = CATEGORY_TYPE_LABELS[categoryType];
+  const allowsQuote = QUOTE_ALLOWED_TYPES.includes(categoryType);
+  const tailoredFields = CATEGORY_TYPE_FIELDS[categoryType] ?? [];
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Listing Details</Text>
@@ -500,56 +531,100 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           control={control}
           name="description"
           render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                value={value ?? ""}
-                onChangeText={onChange}
-                placeholder={labels.descriptionPlaceholder}
-                placeholderTextColor={colors.textSecondary}
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-              />
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={value ?? ""}
+              onChangeText={onChange}
+              placeholder={labels.descriptionPlaceholder}
+              placeholderTextColor={colors.textSecondary}
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+            />
           )}
         />
         {errors.description ? <Text style={styles.errorText}>{errors.description.message}</Text> : null}
       </View>
 
-      <View style={styles.row}>
-        <View style={[styles.field, { flex: 1 }]}>
-          <Text style={styles.label}>Price (KES) *</Text>
-          <Controller
-            control={control}
-            name="price"
-            render={({ field: { value, onChange } }) => (
-              <TextInput
-                style={styles.input}
-                value={value ? String(value) : ""}
-                onChangeText={(v) => onChange(v ? parseFloat(v) : 0)}
-                placeholder="0"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="numeric"
-              />
-            )}
-          />
-          {errors.price ? <Text style={styles.errorText}>{errors.price.message}</Text> : null}
-        </View>
+      <Controller
+        control={control}
+        name="price_type"
+        render={({ field: { value, onChange } }) => (
+          <View style={styles.field}>
+            <Text style={styles.label}>Pricing</Text>
+            <View style={styles.priceTypeRow}>
+              <Pressable
+                style={[styles.priceTypeChip, value === "fixed" && styles.priceTypeChipActive]}
+                onPress={() => {
+                  onChange("fixed");
+                  setValue("price", 0);
+                }}
+              >
+                <Text style={[styles.priceTypeText, value === "fixed" && styles.priceTypeTextActive]}>Fixed Price</Text>
+              </Pressable>
+              {allowsQuote ? (
+                <Pressable
+                  style={[styles.priceTypeChip, value === "quote" && styles.priceTypeChipActive]}
+                  onPress={() => {
+                    onChange("quote");
+                    setValue("price", null);
+                  }}
+                >
+                  <Text style={[styles.priceTypeText, value === "quote" && styles.priceTypeTextActive]}>Request Quote</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        )}
+      />
 
-        <View style={{ flex: 1 }}>
-          <Controller
-            control={control}
-            name="price_unit"
-            render={({ field: { value, onChange } }) => (
-              <UnitPicker
-                label="Per unit"
-                value={value ?? ""}
-                presets={labels.priceUnits}
-                onChange={onChange}
-              />
-            )}
-          />
-        </View>
-      </View>
+      <Controller
+        control={control}
+        name="price_type"
+        render={({ field: { value: priceType } }) =>
+          priceType === "quote" ? (
+            <View style={styles.field}>
+              <Text style={styles.categoryHint}>Buyers will contact you for a price.</Text>
+            </View>
+          ) : (
+            <View style={styles.row}>
+              <View style={[styles.field, { flex: 1 }]}>
+                <Text style={styles.label}>Price (KES) *</Text>
+                <Controller
+                  control={control}
+                  name="price"
+                  render={({ field: { value, onChange } }) => (
+                    <TextInput
+                      style={styles.input}
+                      value={value ? String(value) : ""}
+                      onChangeText={(v) => onChange(v ? parseFloat(v) : 0)}
+                      placeholder="0"
+                      placeholderTextColor={colors.textSecondary}
+                      keyboardType="numeric"
+                    />
+                  )}
+                />
+                {errors.price ? <Text style={styles.errorText}>{errors.price.message}</Text> : null}
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Controller
+                  control={control}
+                  name="price_unit"
+                  render={({ field: { value, onChange } }) => (
+                    <UnitPicker
+                      label="Per unit"
+                      value={value ?? ""}
+                      presets={CATEGORY_TYPE_PRICE_UNITS[categoryType] ?? labels.priceUnits}
+                      onChange={onChange}
+                    />
+                  )}
+                />
+              </View>
+            </View>
+          )
+        }
+      />
 
       <View style={styles.row}>
         <View style={[styles.field, { flex: 1 }]}>
@@ -654,16 +729,19 @@ type ReviewStepProps = {
 };
 
 function ReviewStep({ values, categoryName, countyName }: ReviewStepProps) {
+  const priceDisplay = values.price_type === "quote"
+    ? "Request Quote"
+    : `KES ${(values.price ?? 0).toLocaleString()} / ${values.price_unit ?? "unit"}`;
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Review & Save</Text>
       <Text style={styles.stepSubtitle}>Check your listing before saving as a draft</Text>
 
       <View style={styles.reviewCard}>
-        <ReviewRow label="Category" value={categoryName} />
+        <ReviewRow label="Category" value={values.custom_category ?? categoryName} />
         <ReviewRow label="Title" value={values.title} />
         <ReviewRow label="Description" value={values.description ?? "—"} />
-        <ReviewRow label="Price" value={`KES ${values.price.toLocaleString()} / ${values.price_unit ?? "unit"}`} />
+        <ReviewRow label="Price" value={priceDisplay} />
         {values.quantity_available != null ? (
           <ReviewRow
             label="Quantity"
@@ -785,6 +863,21 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: "center",
   },
+  priceTypeRow: { flexDirection: "row", gap: spacing[2] },
+  priceTypeChip: {
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  priceTypeChipActive: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
+  priceTypeText: { fontSize: typography.bodySm, color: colors.text, fontWeight: "500" },
+  priceTypeTextActive: { color: colors.primary, fontWeight: "600" },
+  categoryHint: { fontSize: typography.metadata, color: colors.textSecondary, fontStyle: "italic" },
   errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
   reviewCard: {
     backgroundColor: colors.surface,

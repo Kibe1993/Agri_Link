@@ -43,7 +43,7 @@ export function ProfileSaved({ saved }: { saved: UnifiedSavedItems }) {
                         <div className={styles.listingBody}>
                           <h3 className={styles.listingTitle}>{listing.title}</h3>
                           <p className={styles.listingPrice}>
-                            {listing.currency} {listing.price.toLocaleString()}
+                            {listing.currency} {(listing.price ?? 0).toLocaleString()}
                           </p>
                         </div>
                       </Link>

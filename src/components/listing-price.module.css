@@ -1,0 +1,30 @@
+.quoteBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.quoteIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.price {
+  font-size: var(--text-section-heading);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.unit {
+  font-weight: 400;
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+}

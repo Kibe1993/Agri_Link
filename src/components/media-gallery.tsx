@@ -27,6 +27,7 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
   return (
     <video
       controls
+      preload="metadata"
       poster={poster}
       className={styles.heroVideo}
       onError={() => setFailed(true)}
@@ -127,6 +128,7 @@ export function MediaGallery({ entityType, entityId }: MediaGalleryProps) {
         )}
         {active && active.mediaType === "video" && (
           <VideoPlayer
+            key={active.id}
             src={active.publicUrl}
             mimeType={active.mimeType}
             poster={active.thumbnailUrl ?? undefined}

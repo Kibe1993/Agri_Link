@@ -68,7 +68,7 @@ export function ListingEditForm({ listing, editable = true }: ListingEditFormPro
     defaultValues: {
       title: listing.title,
       description: listing.description ?? "",
-      price: listing.price,
+      price: listing.price ?? 0,
       price_unit: listing.price_unit ?? "",
       quantity_available: listing.quantity_available ?? null,
       quantity_unit: listing.quantity_unit ?? "",

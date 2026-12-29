@@ -54,50 +54,7 @@
 }
 
 .gallery {
-  display: flex;
-  gap: var(--space-3);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
-}
-
-.gallery::-webkit-scrollbar {
-  display: none;
-}
-
-.galleryImage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background-color: var(--color-sage);
-  flex-shrink: 0;
-  scroll-snap-align: start;
-}
-
-@media (min-width: 768px) {
-  .gallery {
-    display: grid;
-    grid-template-columns: 1fr;
-    overflow: visible;
-  }
-}
-
-.image {
-  object-fit: cover;
-}
-
-.noImage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  background-color: var(--color-sage);
-  border-radius: var(--radius-lg);
-  color: var(--color-text-secondary);
+  display: block;
 }
 
 .section {

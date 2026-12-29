@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Loader2, AlertCircle, ExternalLink } from "lucide-react";
 import type { ActivityWorkflow, CommercialBracketSummary } from "@/types/unified-profile.types";
@@ -50,8 +50,60 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [published, setPublished] = useState(false);
   const [paymentPending, setPaymentPending] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+  const [paymentPolling, setPaymentPolling] = useState(false);
+  const [paymentTimedOut, setPaymentTimedOut] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
+
+  // Poll payment status until confirmed, failed, or timeout (3 minutes).
+  useEffect(() => {
+    if (!paymentId || !paymentPending) return;
+
+    let cancelled = false;
+    let attempt = 0;
+    const MAX_ATTEMPTS = 36; // 36 × 5s = 3 minutes
+    const INTERVAL_MS = 5_000;
+
+    const poll = async () => {
+      if (cancelled || !paymentId) return;
+      attempt++;
+      if (attempt > MAX_ATTEMPTS) {
+        if (!cancelled) {
+          setPaymentPolling(false);
+          setPaymentTimedOut(true);
+        }
+        return;
+      }
+      try {
+        const res = await fetch(`/api/payments/${paymentId}`);
+        if (!res.ok) return;
+        const body = (await res.json()) as { payment?: { status?: string } };
+        const status = body.payment?.status;
+        if (status === "successful" && !cancelled) {
+          setPaymentPolling(false);
+          setPaymentPending(false);
+          setPublished(true);
+          router.refresh();
+        } else if (status === "failed" && !cancelled) {
+          setPaymentPolling(false);
+          setPaymentPending(false);
+          setPublishError("Payment failed. Please try publishing again.");
+        }
+      } catch {
+        // transient network error — keep polling
+      }
+    };
+
+    setPaymentPolling(true);
+    setPaymentTimedOut(false);
+    poll();
+    const interval = setInterval(poll, INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [paymentId, paymentPending, router]);
 
   const handleCategoryChange = useCallback((categoryId: string | null) => {
     setSelectedCategoryId(categoryId);
@@ -144,6 +196,8 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
     setPublishError(null);
     setPaymentPending(false);
     setPaymentMessage(null);
+    setPaymentId(null);
+    setPaymentTimedOut(false);
     try {
       const useCredit = paymentRequired && creditsAvailable > 0;
       console.info("[publish] Publishing listing", {
@@ -174,6 +228,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
       } else if (data.status === "pending") {
         console.info("[publish] Payment initiated", { listingId: createdListingId, paymentId: data.paymentId });
         setPaymentPending(true);
+        setPaymentId(data.paymentId ?? null);
         setPaymentMessage(data.customerMessage ?? "Check your phone for the M-Pesa payment prompt.");
       }
     } catch (err) {
@@ -257,9 +312,24 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
                       {paymentMessage ?? "Check your phone for the M-Pesa payment prompt."}
                     </p>
                   </div>
-                  <p className={styles.successMessage}>
-                    Once payment is confirmed, your listing will be published automatically.
-                  </p>
+                  {paymentTimedOut ? (
+                    <p className={styles.successMessage}>
+                      Payment confirmation timed out. If you completed the M-Pesa payment,
+                      your listing will be published automatically within a few minutes.
+                    </p>
+                  ) : paymentPolling ? (
+                    <>
+                      <p className={styles.successMessage}>
+                        Confirming your payment... Your listing will go live automatically
+                        once confirmed.
+                      </p>
+                      <Loader2 className={styles.spinner} aria-hidden="true" />
+                    </>
+                  ) : (
+                    <p className={styles.successMessage}>
+                      Once payment is confirmed, your listing will be published automatically.
+                    </p>
+                  )}
                   <div className={styles.successActions}>
                     <Button variant="secondary" size="md" onClick={handleFinish}>
                       Finish
@@ -347,6 +417,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
       <MinimalPostForm
         workflow={workflow}
         categories={categories}
+        activity={workflow.activity}
         onCategoryChange={handleCategoryChange}
         onSubmit={handleSubmit}
         submitting={submitting}
