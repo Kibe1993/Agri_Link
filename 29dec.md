@@ -97,7 +97,15 @@ Rewrote `mobile/src/components/composite/listing-card.tsx` to match the same Fac
 - Footer: location with MapPin (left) + interaction buttons (right)
 - Interactions: Heart (favorite), MessageCircle (comment → navigate), Share2 (Share API), ThumbsDown (visual toggle)
 
-### 11. Verification
+### 11. /services Page Filtering Bug Fix
+
+**Bug:** A produce listing ("Super Napier on Sale") was appearing on the `/services` page. Root cause: `src/app/(public)/services/page.tsx` was calling `searchListings()` without passing `listingType: "services"`. Unlike `/produce` and `/products` which both filter correctly, `/services` was returning ALL listings regardless of category type.
+
+**Fix:** Added `listingType: "services"` to the `searchListings` call (one line). Commit `52fe4d5`.
+
+**Architecture note:** `listing_type` lives on the `category` table (migration 101), not the `listing` table. The `search_listings` RPC derives it via a join (`c.listing_type = p_listing_type`). The creation flow is fine — the listing's category determines its type. The bug was purely that `/services` wasn't requesting the filter.
+
+### 12. Verification
 
 - Web typecheck (`npx tsc --noEmit`): ✅ PASS
 - Mobile typecheck: ✅ PASS
