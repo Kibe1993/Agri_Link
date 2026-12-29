@@ -63,7 +63,7 @@ export default async function ServicesMarketplacePage({ searchParams }: { search
       sort: (params.sort as SortOption) ?? "recent",
       page,
       pageSize: 20,
-
+      listingType: "services",
     }),
     getCategoryTree(),
     getCounties(),
