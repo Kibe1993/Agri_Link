@@ -34,6 +34,20 @@ export const marketplaceActivitySchema = z.enum([
 
 export const participationModeSchema = z.enum(["individual", "business"]);
 
+/**
+ * Username validation: lowercase alphanumeric with hyphens.
+ * Rejects leading/trailing hyphens and consecutive hyphens to prevent
+ * confusing URLs like /profile/-- or /profile/-kenya-.
+ */
+export const usernameFieldSchema = z
+  .string()
+  .min(3, "Username must be at least 3 characters")
+  .max(50, "Username is too long")
+  .regex(/^[a-z0-9-]+$/, "Username must be lowercase alphanumeric with hyphens")
+  .refine((v) => !v.startsWith("-"), "Username cannot start with a hyphen")
+  .refine((v) => !v.endsWith("-"), "Username cannot end with a hyphen")
+  .refine((v) => !v.includes("--"), "Username cannot contain consecutive hyphens");
+
 export const simplifiedOnboardingSchema = z.object({
   first_name: z.string().min(1, "First name is required").max(100, "First name is too long"),
   last_name: z.string().min(1, "Last name is required").max(100, "Last name is too long"),
@@ -61,7 +75,7 @@ export type ListingContextOnboardingInput = z.infer<typeof listingContextOnboard
 
 export const profileSettingsSchema = z.object({
   full_name: z.string().min(1).max(200).optional(),
-  username: z.string().min(3, "Username must be at least 3 characters").max(50, "Username is too long").regex(/^[a-z0-9-]+$/, "Username must be lowercase alphanumeric with hyphens").optional(),
+  username: usernameFieldSchema.optional(),
   profile_description: z.string().max(2000).optional().nullable(),
   profile_image_url: z.string().url().optional().nullable(),
   phone_number: z.string().max(20).optional().nullable(),

@@ -114,3 +114,44 @@
     --container-width: 80%;
   }
 }
+/* Dark theme — applied via next-themes data-theme attribute */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #4A9D72;
+  --color-primary-deep: #3D865A;
+  --color-secondary: #5BA882;
+  --color-secondary-light: #1A2E24;
+  --color-ivory: #0F1A14;
+  --color-surface: #16221B;
+  --color-sage: #1A2E24;
+  --color-leaf: #5BA882;
+  --color-gold: #D49A5C;
+  --color-copper: #D49A5C;
+  --color-text: #E8EDE8;
+  --color-text-secondary: #9CA89C;
+  --color-border: #2A3A30;
+
+  --color-success: #5BA882;
+  --color-warning: #D49A5C;
+  --color-error: #E07060;
+
+  --color-success-bg: #1A2E24;
+  --color-success-text: #7BC99A;
+  --color-warning-bg: #2A2418;
+  --color-warning-text: #D4A66E;
+  --color-error-bg: #2A1815;
+  --color-error-text: #E08878;
+  --color-info-bg: #1A2230;
+  --color-info-text: #7BA3DB;
+  --color-neutral-bg: #1A1F1B;
+  --color-neutral-text: #9CA89C;
+
+  --color-primary-10: rgba(74, 157, 114, 0.1);
+  --color-primary-20: rgba(74, 157, 114, 0.2);
+  --color-surface-overlay: rgba(22, 34, 27, 0.96);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.3);
+}

@@ -10,6 +10,8 @@ import { queryClient } from "@/lib/query/query-client";
 import { useDeepLinkHandler } from "@/lib/device/deep-linking";
 import { initCrashReporting } from "@/lib/device/crash-reporting";
 import { usePushNotificationListener } from "@/lib/device/push-listener";
+import { useOnlineStatus } from "@/lib/device/use-online-status";
+import { OfflineBanner } from "@/components/primitives/offline-banner";
 
 // NF-13 fix: Subscribe to OS deep link events at the root level.
 // This component renders nothing — it just sets up the event listener.
@@ -37,12 +39,15 @@ const styles = StyleSheet.create({
 });
 
 export default function RootLayout() {
+  const isOnline = useOnlineStatus();
+
   return (
     <ClerkAuthProvider>
       <ApiAuthBridge />
       <QueryClientProvider client={queryClient}>
         <View style={styles.container}>
           <StatusBar style="dark" />
+          <OfflineBanner visible={!isOnline} />
           <CrashReportingInit />
           <DeepLinkListener />
           <PushNotificationListener />

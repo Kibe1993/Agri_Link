@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/profile.schema";
 import type { County } from "@/types/auth.types";
+import { useFormDraft } from "@/lib/hooks/use-form-draft";
 
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -39,6 +40,8 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
     register,
     handleSubmit,
     control,
+    reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<OnboardingInput>({
     resolver: zodResolver(onboardingSchema),
@@ -48,6 +51,23 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
       business: null,
     },
   });
+
+  // --- Draft persistence: restore on mount, save on changes, clear on submit ---
+  const { saveDraft, loadDraft, clearDraft } = useFormDraft<OnboardingInput>(
+    "agrilink:onboarding-draft",
+  );
+
+  useEffect(() => {
+    const draft = loadDraft();
+    if (draft) {
+      reset(draft);
+    }
+  }, [loadDraft, reset]);
+
+  const formValues = watch();
+  useEffect(() => {
+    saveDraft(formValues);
+  }, [formValues, saveDraft]);
 
   const accountType = useWatch({ control, name: "account_type" });
   const isBusiness = accountType === "business";
@@ -64,6 +84,7 @@ export function OnboardingForm({ counties, clerkUserId }: OnboardingPageProps) {
         const body = await response.json();
         throw new Error(body.message ?? "Onboarding failed");
       }
+      clearDraft();
       router.push("/profile");
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Onboarding failed");

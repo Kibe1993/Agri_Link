@@ -36,6 +36,7 @@ export function useMyProfile(clerkUserId: string | null) {
   });
 }
 
+
 /**
  * useMyCreditBalance — fetches the authenticated user's credit balance via
  * /api/profile/me/credits/balance (resolved by Clerk user ID).
@@ -51,6 +52,7 @@ export function useMyCreditBalance(clerkUserId: string | null) {
       return result.data;
     },
     enabled: !!clerkUserId,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -177,6 +179,7 @@ export function useCredits(username: string | null) {
       return result.data;
     },
     enabled: !!username,
+    refetchOnWindowFocus: true,
   });
 }
 

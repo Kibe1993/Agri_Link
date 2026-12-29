@@ -3,9 +3,10 @@ import { z } from "zod";
 import { getSession } from "@/services/auth.service";
 import { checkUsernameAvailability } from "@/services/profile-route.service";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
+import { usernameFieldSchema } from "@/schemas/unified-profile.schema";
 
 const querySchema = z.object({
-  username: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/, "Username must be lowercase alphanumeric with hyphens"),
+  username: usernameFieldSchema,
 });
 
 export async function GET(request: NextRequest) {

@@ -30,6 +30,39 @@ export const colors = {
   surfaceOverlay: "rgba(255, 255, 255, 0.96)",
 } as const;
 
+/** Dark theme color palette — mirrors web [data-theme="dark"] tokens */
+export const darkColors = {
+  primary: "#4A9D72",
+  primaryDeep: "#3D865A",
+  secondary: "#5BA882",
+  secondaryLight: "#1A2E24",
+  ivory: "#0F1A14",
+  surface: "#16221B",
+  sage: "#1A2E24",
+  leaf: "#5BA882",
+  gold: "#D49A5C",
+  copper: "#D49A5C",
+  text: "#E8EDE8",
+  textSecondary: "#9CA89C",
+  border: "#2A3A30",
+  success: "#5BA882",
+  warning: "#D49A5C",
+  error: "#E07060",
+  successBg: "#1A2E24",
+  successText: "#7BC99A",
+  warningBg: "#2A2418",
+  warningText: "#D4A66E",
+  errorBg: "#2A1815",
+  errorText: "#E08878",
+  infoBg: "#1A2230",
+  infoText: "#7BA3DB",
+  neutralBg: "#1A1F1B",
+  neutralText: "#9CA89C",
+  primary10: "rgba(74, 157, 114, 0.1)",
+  primary20: "rgba(74, 157, 114, 0.2)",
+  surfaceOverlay: "rgba(22, 34, 27, 0.96)",
+} as const;
+
 export const spacing = {
   0: 0,
   1: 4,

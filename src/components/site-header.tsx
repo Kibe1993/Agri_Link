@@ -11,6 +11,7 @@ import { Button } from "./ui/button";
 import { ProfileMenu } from "./profile/profile-menu";
 import { CreditBalance } from "./credit-balance";
 import { NotificationBell } from "./notification-bell";
+import { ThemeToggle } from "./theme-toggle";
 import { routes } from "@/lib/routes";
 import styles from "./site-header.module.css";
 
@@ -109,6 +110,7 @@ export function SiteHeader({ profileImageUrl, username, fullName }: SiteHeaderPr
                 <Plus className={styles.iconLinkIcon} aria-hidden="true" /> Create
               </Button>
             )}
+            <ThemeToggle />
             <button
               type="button"
               className={styles.menuButton}

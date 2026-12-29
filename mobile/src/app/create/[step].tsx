@@ -1,6 +1,6 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, TextInput, Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
@@ -21,6 +21,7 @@ import {
   CONDITION_OPTIONS,
 } from "@/schemas/create-listing.schema";
 import type { ListingType } from "@/types/category.types";
+import { useCreateFormDraft } from "@/lib/hooks/use-create-form-draft";
 
 const TOTAL_STEPS = 4;
 
@@ -142,6 +143,67 @@ export default function CreateWizardScreen() {
     [filteredCategories, watchedCategoryId],
   );
 
+  // --- Draft persistence: restore on mount, save on changes, clear on submit ---
+  const { saveDraft, loadDraft, clearDraft } = useCreateFormDraft();
+  const draftRestored = useRef(false);
+
+  // Restore draft on mount (once)
+  useEffect(() => {
+    if (draftRestored.current) return;
+    draftRestored.current = true;
+
+    (async () => {
+      const draft = await loadDraft();
+      if (!draft) return;
+
+      // Only restore if the form is still empty (user hasn't started typing)
+      const current = getValues();
+      if (current.title || current.category_id) return;
+
+      // Restore form values
+      setValue("category_id", draft.values.category_id);
+      setValue("title", draft.values.title);
+      setValue("description", draft.values.description ?? "");
+      setValue("price", draft.values.price);
+      setValue("price_unit", draft.values.price_unit ?? "kg");
+      setValue("quantity_available", draft.values.quantity_available ?? null);
+      setValue("quantity_unit", draft.values.quantity_unit ?? "kg");
+      setValue("condition", draft.values.condition);
+      setValue("location_id", draft.values.location_id ?? null);
+      setValue("attributes", draft.values.attributes ?? {});
+      setValue("contact_preferences", draft.values.contact_preferences ?? { telephone: true, whatsapp: true });
+      setValue("media_uris", draft.values.media_uris ?? []);
+
+      setStep(draft.step);
+      setSelectedCounty(draft.selectedCounty);
+
+      const ageMin = Math.round(
+        (Date.now() - new Date(draft.savedAt).getTime()) / 60_000,
+      );
+      Alert.alert(
+        "Draft restored",
+        `Restored your in-progress listing from ${ageMin} min ago.`,
+        [{ text: "Continue" }],
+      );
+    })();
+  }, [loadDraft, getValues, setValue]);
+
+  // Auto-save draft on form/step changes (debounced inside the hook)
+  const allValues = watch();
+  useEffect(() => {
+    // Don't save until restoration has been attempted
+    if (!draftRestored.current) return;
+    // Don't save if the form is completely empty
+    if (!allValues.title && !allValues.category_id) return;
+
+    saveDraft({
+      values: allValues,
+      step,
+      categoryType,
+      selectedCounty,
+    });
+  }, [allValues, step, categoryType, selectedCounty, saveDraft]);
+
 
   const goNext = useCallback(() => {
     setStep((s) => Math.min(s + 1, TOTAL_STEPS - 1));
@@ -244,7 +306,10 @@ export default function CreateWizardScreen() {
         Alert.alert("Draft saved", "Your listing draft has been saved.", [
           {
             text: "Continue to publish",
-            onPress: () => router.push({ pathname: "/create/publish", params: { id: draftId } }),
+            onPress: () => {
+              clearDraft();
+              router.push({ pathname: "/create/publish", params: { id: draftId } });
+            },
           },
         ]);
         return;
@@ -261,6 +326,7 @@ export default function CreateWizardScreen() {
         },
         {
           onSuccess: (result) => {
+            clearDraft();
             Alert.alert("Draft saved", "Your listing draft has been saved.", [
               {
                 text: "Continue to publish",
