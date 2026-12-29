@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
       title,
       category_id,
       custom_category,
+      posting_activity: activity,
       description: description ?? undefined,
       price: rest.price_type === "quote" ? null : rest.price,
       price_type: rest.price_type,

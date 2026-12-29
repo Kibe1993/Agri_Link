@@ -96,6 +96,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       seller_profile_id: session.profile.id,
       category_id: parsed.category_id ?? null,
       custom_category: parsed.custom_category ?? null,
+      posting_activity: parsed.posting_activity ?? null,
       title: parsed.title,
       slug,
       reference,

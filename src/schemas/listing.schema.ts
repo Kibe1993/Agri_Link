@@ -37,6 +37,10 @@ export const contactPreferencesSchema = z.object({
 export const createDraftSchema = z.object({
   category_id: z.string().uuid("Valid category is required").optional().nullable(),
   custom_category: z.string().trim().min(1).max(100).optional().nullable(),
+  posting_activity: z.enum([
+    "sell_produce", "sell_livestock", "advertise_inputs", "advertise_equipment",
+    "offer_service", "publish_institutional_offering", "start_discussion", "other",
+  ]).optional().nullable(),
   title: z.string().min(3, "Title must be at least 3 characters").max(200, "Title must be 200 characters or less"),
   description: z.string().max(5000, "Description must be 5000 characters or less").optional().nullable(),
   price: z.number().min(0, "Price cannot be negative").max(10_000_000, "Price exceeds maximum").optional().nullable(),
