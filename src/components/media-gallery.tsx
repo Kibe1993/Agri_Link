@@ -76,13 +76,11 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
       controls
       autoPlay
       playsInline
+      src={src}
       poster={poster}
       className={styles.heroVideo}
       onError={() => setFailed(true)}
-    >
-      <source src={src} />
-      <source src={src} type={mimeType} />
-    </video>
+    />
   );
 }
 
