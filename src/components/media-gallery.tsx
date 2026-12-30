@@ -24,7 +24,15 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
     return (
       <div className={styles.heroVideoError} role="alert">
         <AlertTriangle aria-hidden="true" />
-        <span>This video could not be loaded. Please re-upload the video.</span>
+        <span>This video could not be loaded in the browser.</span>
+        <a
+          href={src}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.videoRetryBtn}
+        >
+          Open video in new tab
+        </a>
         <button
           type="button"
           className={styles.videoRetryBtn}
@@ -72,6 +80,7 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
       className={styles.heroVideo}
       onError={() => setFailed(true)}
     >
+      <source src={src} />
       <source src={src} type={mimeType} />
     </video>
   );
