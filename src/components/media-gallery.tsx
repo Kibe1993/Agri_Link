@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { FileText, ImageOff, Play, AlertTriangle, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { EntityType, MediaAsset } from "@/types/media.types";
@@ -14,10 +14,17 @@ type VideoPlayerProps = {
 
 function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
   const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const handlePlay = useCallback(() => {
+    setPlaying(true);
+    videoRef.current?.play().catch(() => setFailed(true));
+  }, []);
 
   if (failed) {
     return (
-      <div className={styles.heroVideo} role="alert">
+      <div className={styles.heroVideoError} role="alert">
         <AlertTriangle aria-hidden="true" />
         <span>This video could not be loaded. Please re-upload the video.</span>
       </div>
@@ -25,15 +32,31 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
   }
 
   return (
-    <video
-      controls
-      preload="metadata"
-      poster={poster}
-      className={styles.heroVideo}
-      onError={() => setFailed(true)}
-    >
-      <source src={src} type={mimeType} />
-    </video>
+    <div className={styles.heroVideoWrap}>
+      <video
+        ref={videoRef}
+        controls={playing}
+        preload="metadata"
+        poster={poster}
+        playsInline
+        className={styles.heroVideo}
+        onError={() => setFailed(true)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      >
+        <source src={src} type={mimeType} />
+      </video>
+      {!playing && (
+        <button
+          type="button"
+          className={styles.videoPlayBtn}
+          onClick={handlePlay}
+          aria-label="Play video"
+        >
+          <Play aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }
 

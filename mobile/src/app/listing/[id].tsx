@@ -319,13 +319,17 @@ export default function ListingDetailScreen() {
         return a.display_order - b.display_order;
       })
       .filter((img) => img.image_url)
-      .map((img) => ({
-        id: img.id,
-        url: img.image_url as string,
-        thumbnailUrl: img.thumbnail_url,
-        alt: listing.title,
-        mediaType: "image" as const,
-      }));
+      .map((img) => {
+        const url = img.image_url as string;
+        const isVideo = /\.(mp4|webm|mov|m4v|avi|mkv)(\?|$)/i.test(url);
+        return {
+          id: img.id,
+          url,
+          thumbnailUrl: img.thumbnail_url,
+          alt: listing.title,
+          mediaType: isVideo ? ("video" as const) : ("image" as const),
+        };
+      });
   }, [listing]);
 
   if (isLoading) {
