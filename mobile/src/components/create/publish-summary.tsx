@@ -1,5 +1,6 @@
 import { StyleSheet, View, Text } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 type Props = {
   title: string;
@@ -12,16 +13,19 @@ type Props = {
 };
 
 export function PublishSummary({ title, price, priceUnit, categoryName, fee, status, customerMessage }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>Publish Summary</Text>
 
       <View style={styles.card}>
-        <Row label="Listing" value={title} />
-        {categoryName ? <Row label="Category" value={categoryName} /> : null}
-        <Row label="Price" value={`KES ${price.toLocaleString()} / ${priceUnit ?? "unit"}`} />
-        {fee != null && fee > 0 ? <Row label="Listing fee" value={`KES ${fee.toLocaleString()}`} highlight /> : null}
-        {fee === 0 ? <Row label="Listing fee" value="Free" highlight /> : null}
+        <Row label="Listing" value={title} styles={styles} />
+        {categoryName ? <Row label="Category" value={categoryName} styles={styles} /> : null}
+        <Row label="Price" value={`KES ${price.toLocaleString()} / ${priceUnit ?? "unit"}`} styles={styles} />
+        {fee != null && fee > 0 ? <Row label="Listing fee" value={`KES ${fee.toLocaleString()}`} highlight styles={styles} /> : null}
+        {fee === 0 ? <Row label="Listing fee" value="Free" highlight styles={styles} /> : null}
       </View>
 
       {status === "pending" && customerMessage ? (
@@ -51,7 +55,7 @@ export function PublishSummary({ title, price, priceUnit, categoryName, fee, sta
   );
 }
 
-function Row({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+function Row({ label, value, highlight, styles }: { label: string; value: string; highlight?: boolean; styles: ReturnType<typeof createStyles> }) {
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -60,36 +64,36 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[3] },
-  heading: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  heading: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[4],
     gap: spacing[2],
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: spacing[3] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
-  value: { fontSize: typography.bodySm, color: colors.text, textAlign: "right", flex: 1 },
-  valueHighlight: { fontWeight: "700", color: colors.primary },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary },
+  value: { fontSize: typography.bodySm, color: c.text, textAlign: "right", flex: 1 },
+  valueHighlight: { fontWeight: "700", color: c.primary },
   messageBox: {
     padding: spacing[3],
     borderRadius: radius.md,
-    backgroundColor: colors.warningBg,
+    backgroundColor: c.warningBg,
   },
-  messageText: { fontSize: typography.bodySm, color: colors.warningText },
+  messageText: { fontSize: typography.bodySm, color: c.warningText },
   statusRow: {
     padding: spacing[3],
     borderRadius: radius.md,
-    backgroundColor: colors.infoBg,
+    backgroundColor: c.infoBg,
     alignItems: "center",
   },
-  statusText: { fontSize: typography.bodySm, fontWeight: "600", color: colors.infoText },
-  successRow: { backgroundColor: colors.successBg },
-  successText: { color: colors.successText },
-  errorRow: { backgroundColor: colors.errorBg },
-  errorText: { color: colors.errorText },
+  statusText: { fontSize: typography.bodySm, fontWeight: "600", color: c.infoText },
+  successRow: { backgroundColor: c.successBg },
+  successText: { color: c.successText },
+  errorRow: { backgroundColor: c.errorBg },
+  errorText: { color: c.errorText },
 });

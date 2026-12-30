@@ -1,5 +1,6 @@
 import { StyleSheet, View, Text } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react-native";
 import type { Payment } from "@/types/payment.types";
 
@@ -9,6 +10,9 @@ type Props = {
 };
 
 export function PaymentStatusPoller({ payment, isPolling }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   if (!payment && isPolling) {
     return (
       <View style={[styles.container, styles.pending]}>
@@ -57,7 +61,7 @@ export function PaymentStatusPoller({ payment, isPolling }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
@@ -65,10 +69,10 @@ const styles = StyleSheet.create({
     padding: spacing[3],
     borderRadius: radius.md,
   },
-  pending: { backgroundColor: colors.infoBg },
-  success: { backgroundColor: colors.successBg },
-  error: { backgroundColor: colors.errorBg },
-  message: { fontSize: typography.bodySm, fontWeight: "600", color: colors.infoText, flex: 1 },
-  successText: { color: colors.successText },
-  errorText: { color: colors.errorText },
+  pending: { backgroundColor: c.infoBg },
+  success: { backgroundColor: c.successBg },
+  error: { backgroundColor: c.errorBg },
+  message: { fontSize: typography.bodySm, fontWeight: "600", color: c.infoText, flex: 1 },
+  successText: { color: c.successText },
+  errorText: { color: c.errorText },
 });

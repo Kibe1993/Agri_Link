@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { StyleSheet, View, Text, Pressable, ScrollView, Image, Alert, ActivityIndicator } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Star, ChevronUp, ChevronDown, Trash2 } from "lucide-react-native";
 import { getThumbnailUrl } from "@/lib/cloudinary/transforms";
 import {
@@ -18,6 +19,8 @@ interface MediaManagerProps {
 }
 
 export function MediaManager({ listingId, onMediaChanged, editable = true }: MediaManagerProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
@@ -183,11 +186,11 @@ export function MediaManager({ listingId, onMediaChanged, editable = true }: Med
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[2] },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  hint: { fontSize: typography.metadata, color: colors.textSecondary },
-  empty: { fontSize: typography.bodySm, color: colors.textSecondary },
+  title: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
+  hint: { fontSize: typography.metadata, color: c.textSecondary },
+  empty: { fontSize: typography.bodySm, color: c.textSecondary },
   scroll: { flexGrow: 0 },
   row: { flexDirection: "row", gap: spacing[2] },
   itemWrapper: { position: "relative" },
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: radius.md,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
   primaryBadge: {
     position: "absolute",
@@ -204,12 +207,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
-    backgroundColor: colors.copper,
+    backgroundColor: c.copper,
     paddingHorizontal: spacing[1],
     paddingVertical: 2,
     borderRadius: radius.sm,
   },
-  primaryText: { fontSize: 9, fontWeight: "700", color: colors.surface },
+  primaryText: { fontSize: 9, fontWeight: "700", color: c.surface },
   itemActions: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -220,9 +223,9 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
   },

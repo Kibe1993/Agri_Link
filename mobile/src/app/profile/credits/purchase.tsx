@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { useState, useCallback, useEffect, useRef } from "react";
-import { colors, spacing, typography, radius, layout, shadows } from "@/styles/tokens";
+import { spacing, typography, radius, layout, shadows, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { PaymentStatusPoller } from "@/components/profile/payment-status-poller";
 import { useInitiatePayment, usePaymentStatus } from "@/lib/query/hooks/use-payment";
@@ -12,6 +13,8 @@ import type { CreditPackage } from "@/types/payment.types";
 type PurchaseState = "selecting" | "initiating" | "polling" | "done" | "failed";
 
 export default function PurchaseCreditsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [paymentId, setPaymentId] = useState<string | null>(null);
@@ -176,12 +179,12 @@ export default function PurchaseCreditsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], gap: spacing[4] },
-  center: { flex: 1, backgroundColor: colors.ivory, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
+  center: { flex: 1, backgroundColor: c.ivory, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: typography.pageHeading, fontWeight: "700", color: c.primary },
+  subtitle: { fontSize: typography.body, color: c.textSecondary, marginBottom: spacing[2] },
   bundleList: { gap: spacing[2] },
   bundleCard: {
     flexDirection: "row",
@@ -189,34 +192,34 @@ const styles = StyleSheet.create({
     gap: spacing[3],
     padding: spacing[4],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
   },
   bundleCardActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.secondaryLight,
+    borderColor: c.primary,
+    backgroundColor: c.secondaryLight,
     ...shadows.sm,
   },
   bundleInfo: { flex: 1, gap: 2 },
-  bundleLabel: { fontSize: typography.body, fontWeight: "600", color: colors.text },
-  bundleLabelActive: { color: colors.primary },
-  bundlePrice: { fontSize: typography.bodySm, color: colors.textSecondary },
+  bundleLabel: { fontSize: typography.body, fontWeight: "600", color: c.text },
+  bundleLabelActive: { color: c.primary },
+  bundlePrice: { fontSize: typography.bodySm, color: c.textSecondary },
   popularBadge: {
-    backgroundColor: colors.copper,
+    backgroundColor: c.copper,
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.pill,
   },
-  popularText: { fontSize: typography.metadata, fontWeight: "700", color: colors.surface },
+  popularText: { fontSize: typography.metadata, fontWeight: "700", color: c.surface },
   radio: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
-  radioActive: { borderColor: colors.primary, backgroundColor: colors.primary },
+  radioActive: { borderColor: c.primary, backgroundColor: c.primary },
   actionRow: { marginTop: spacing[4] },
 });

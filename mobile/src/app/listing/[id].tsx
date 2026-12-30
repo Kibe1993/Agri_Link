@@ -11,7 +11,8 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useCallback, useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
+import { spacing, typography, radius, shadows, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { useRecommendations } from "@/lib/query/hooks/use-recommendations";
 import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
 import { ListingCard } from "@/components/composite/listing-card";
@@ -92,6 +93,8 @@ const CATEGORY_ICONS: Record<string, typeof Tag> = {
 };
 
 export default function ListingDetailScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -782,15 +785,15 @@ export default function ListingDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   // Page foundation
   container: {
     flex: 1,
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
   },
   center: {
     flex: 1,
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing[5],
@@ -817,7 +820,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.sectionHeading,
     fontWeight: "800",
-    color: colors.text,
+    color: c.text,
     lineHeight: typography.sectionHeading * 1.22,
     letterSpacing: -0.45,
   },
@@ -825,16 +828,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.copper + "55",
+    borderColor: c.copper + "55",
   },
   featuredText: {
     fontSize: typography.metadata,
-    color: colors.copper,
+    color: c.copper,
     fontWeight: "700",
   },
 
@@ -843,17 +846,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
-    backgroundColor: colors.warningBg,
+    backgroundColor: c.warningBg,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     alignSelf: "flex-start",
     borderWidth: 1,
-    borderColor: colors.warningText + "30",
+    borderColor: c.warningText + "30",
   },
   statusText: {
     fontSize: typography.metadata,
-    color: colors.warningText,
+    color: c.warningText,
     fontWeight: "700",
   },
 
@@ -861,7 +864,7 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 27,
     fontWeight: "800",
-    color: colors.citron,
+    color: c.citron,
     letterSpacing: -0.7,
     marginTop: spacing[1],
     marginBottom: spacing[1],
@@ -875,15 +878,15 @@ const styles = StyleSheet.create({
     minHeight: 42,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   metaText: {
     flex: 1,
     fontSize: typography.bodySm,
-    color: colors.text,
+    color: c.text,
     fontWeight: "500",
     lineHeight: 20,
   },
@@ -893,22 +896,22 @@ const styles = StyleSheet.create({
     marginTop: spacing[3],
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     ...shadows.sm,
   },
   sectionTitle: {
     fontSize: typography.bodySm,
     fontWeight: "800",
-    color: colors.citron,
+    color: c.citron,
     textTransform: "none",
     letterSpacing: 0.15,
   },
   description: {
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     lineHeight: typography.body * 1.65,
     letterSpacing: 0.05,
   },
@@ -922,7 +925,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     marginTop: spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
     paddingBottom: spacing[3],
   },
   interactionBtn: {
@@ -935,15 +938,15 @@ const styles = StyleSheet.create({
     minHeight: 40,
   },
   interactionBtnActive: {
-    backgroundColor: colors.citron12,
+    backgroundColor: c.citron12,
   },
   interactionLabel: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   interactionLabelActive: {
-    color: colors.citron,
+    color: c.citron,
   },
 
   // Seller profile card
@@ -952,25 +955,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[3],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   sellerAvatar: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: colors.secondaryLight,
+    borderColor: c.secondaryLight,
   },
   sellerInitial: {
     fontSize: 21,
     fontWeight: "800",
-    color: colors.ink,
+    color: c.ink,
   },
   sellerInfo: {
     flex: 1,
@@ -979,33 +982,33 @@ const styles = StyleSheet.create({
   sellerName: {
     fontSize: typography.body,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
   },
   sellerType: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "capitalize",
   },
   sellerPhone: {
     fontSize: typography.metadata,
-    color: colors.citron,
+    color: c.citron,
     fontWeight: "700",
     marginTop: 2,
   },
 
   // Buyer safety note
   safetyTip: {
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     marginTop: spacing[1],
     borderLeftWidth: 3,
-    borderLeftColor: colors.copper,
+    borderLeftColor: c.copper,
   },
   safetyText: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     lineHeight: 19,
     fontWeight: "500",
   },
@@ -1033,17 +1036,17 @@ const styles = StyleSheet.create({
     minHeight: 42,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
   miniPillText: {
     fontSize: typography.metadata,
-    color: colors.text,
+    color: c.text,
     fontWeight: "700",
   },
   featurePill: {
-    borderColor: colors.copper,
-    backgroundColor: colors.secondaryLight,
+    borderColor: c.copper,
+    backgroundColor: c.secondaryLight,
   },
 
   // Similar listings
@@ -1051,7 +1054,7 @@ const styles = StyleSheet.create({
   similarCardWrap: { gap: spacing[2] },
   explanation: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     lineHeight: 19,
     paddingHorizontal: spacing[1],
   },
@@ -1059,8 +1062,8 @@ const styles = StyleSheet.create({
   // Persistent bottom action area
   footer: {
     borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
     paddingHorizontal: spacing[4],
     paddingTop: spacing[3],
     paddingBottom: spacing[3],
@@ -1083,13 +1086,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   iconBtnActive: {
-    backgroundColor: colors.secondaryLight,
-    borderColor: colors.copper,
+    backgroundColor: c.secondaryLight,
+    borderColor: c.copper,
   },
   footerPrimary: {
     flex: 1,
@@ -1106,14 +1109,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     borderRadius: radius.pill,
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
     minHeight: 46,
   },
-  whatsappBtn: { backgroundColor: colors.success },
+  whatsappBtn: { backgroundColor: c.success },
   contactBtnText: {
     fontSize: typography.bodySm,
     fontWeight: "700",
-    color: colors.ink,
+    color: c.ink,
   },
 
   // Publish action
@@ -1125,12 +1128,12 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[4],
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
     borderRadius: radius.pill,
   },
   publishButtonText: {
     fontSize: typography.body,
-    color: colors.ink,
+    color: c.ink,
     fontWeight: "800",
   },
   phonePromptWrap: { padding: spacing[2] },
@@ -1142,7 +1145,7 @@ const styles = StyleSheet.create({
   },
   cancelPhoneText: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontWeight: "700",
   },
 });

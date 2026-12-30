@@ -3,7 +3,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { AuthView } from "@clerk/expo/native-components";
 import { usePostAuthRedirect } from "@/lib/clerk/use-post-auth-redirect";
-import { colors } from "@/styles/tokens";
+import { type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 /**
  * Clerk native sign-in screen.
@@ -14,6 +15,8 @@ import { colors } from "@/styles/tokens";
  * param (defaulting to `/(tabs)`; invalid values fall back to `/(tabs)`).
  */
 export default function SignInScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const params = useLocalSearchParams<{ redirect_url?: string }>();
   const redirectUrl =
     typeof params.redirect_url === "string" ? params.redirect_url : null;
@@ -26,6 +29,6 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
 });

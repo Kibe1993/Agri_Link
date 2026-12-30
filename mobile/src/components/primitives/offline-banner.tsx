@@ -1,8 +1,11 @@
 import { StyleSheet, View, Text } from "react-native";
-import { colors, spacing, typography, layout } from "@/styles/tokens";
+import { spacing, typography, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { WifiOff } from "lucide-react-native";
 
 export function OfflineBanner({ visible }: { visible: boolean }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   if (!visible) return null;
   return (
     <View style={styles.container}>
@@ -12,19 +15,19 @@ export function OfflineBanner({ visible }: { visible: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing[2],
-    backgroundColor: colors.text,
+    backgroundColor: c.text,
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[4],
     minHeight: 36,
   },
   text: {
-    color: colors.surface,
+    color: c.surface,
     fontSize: typography.metadata,
     fontWeight: "500",
   },

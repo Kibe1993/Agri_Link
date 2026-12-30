@@ -1,0 +1,11 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+Init   [   0% ] Loading test script...
+Init   [   0% ] Building the archive...
+Init   [   0% ] Validating script options
+time="2026-12-30T19:14:20+03:00" level=error msg="(400/E2004) The Virtual User (VU) count for this test (1000 VUs) exceeds the maximum allowed for your project (100 VUs). Reduce the number of VUs or have an admin increase your project's limits in your Grafana Cloud k6 project settings. Learn more: https://grafana.com/docs/grafana-cloud/k6/projects-and-users/limits-and-quotas/"

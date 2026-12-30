@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { Pressable } from "react-native";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { AlertCircle, Edit3, XCircle } from "lucide-react-native";
 
 type Props = {
@@ -11,6 +12,8 @@ type Props = {
 };
 
 export function ModerationOutcome({ listingId, status, reason }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
 
   const isRejected = status === "rejected";
@@ -47,7 +50,7 @@ export function ModerationOutcome({ listingId, status, reason }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     borderRadius: radius.md,
     padding: spacing[4],
@@ -55,18 +58,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   rejected: {
-    backgroundColor: colors.errorBg,
-    borderColor: colors.error,
+    backgroundColor: c.errorBg,
+    borderColor: c.error,
   },
   corrections: {
-    backgroundColor: colors.warningBg,
-    borderColor: colors.warning,
+    backgroundColor: c.warningBg,
+    borderColor: c.warning,
   },
   header: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   title: { fontSize: typography.body, fontWeight: "700" },
-  rejectedTitle: { color: colors.errorText },
-  correctionsTitle: { color: colors.warningText },
-  message: { fontSize: typography.bodySm, color: colors.text, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
+  rejectedTitle: { color: c.errorText },
+  correctionsTitle: { color: c.warningText },
+  message: { fontSize: typography.bodySm, color: c.text, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
   editButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -74,10 +77,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
     borderRadius: radius.md,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignSelf: "flex-start",
     minHeight: layout.touchTargetMin,
     justifyContent: "center",
   },
-  editLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.surface },
+  editLabel: { fontSize: typography.bodySm, fontWeight: "600", color: c.surface },
 });

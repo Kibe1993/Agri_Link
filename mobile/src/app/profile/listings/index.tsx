@@ -3,7 +3,8 @@ import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useUser } from "@clerk/expo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { colors, spacing, typography, radius, shadows, layout } from "@/styles/tokens";
+import { spacing, typography, radius, shadows, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Plus, Trash2, Pencil, Package, Send } from "lucide-react-native";
 import { useDeleteListing, usePublishListing } from "@/lib/query/hooks/use-listing";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
@@ -13,24 +14,24 @@ import type { MyListingSummary } from "@/types/listing.types";
 
 type StatusStyle = { bg: string; text: string; label: string };
 
-function getStatusStyle(state: string | null): StatusStyle {
+function getStatusStyle(state: string | null, c: ColorTokens): StatusStyle {
   switch (state) {
     case "published":
-      return { bg: colors.successBg, text: colors.successText, label: "Published" };
+      return { bg: c.successBg, text: c.successText, label: "Published" };
     case "draft":
-      return { bg: colors.neutralBg, text: colors.neutralText, label: "Draft" };
+      return { bg: c.neutralBg, text: c.neutralText, label: "Draft" };
     case "paused":
-      return { bg: colors.warningBg, text: colors.warningText, label: "Paused" };
+      return { bg: c.warningBg, text: c.warningText, label: "Paused" };
     case "expired":
-      return { bg: colors.neutralBg, text: colors.neutralText, label: "Expired" };
+      return { bg: c.neutralBg, text: c.neutralText, label: "Expired" };
     case "pending_review":
-      return { bg: colors.warningBg, text: colors.warningText, label: "Pending Review" };
+      return { bg: c.warningBg, text: c.warningText, label: "Pending Review" };
     case "corrections_requested":
-      return { bg: colors.errorBg, text: colors.errorText, label: "Action Needed" };
+      return { bg: c.errorBg, text: c.errorText, label: "Action Needed" };
     case "rejected":
-      return { bg: colors.errorBg, text: colors.errorText, label: "Rejected" };
+      return { bg: c.errorBg, text: c.errorText, label: "Rejected" };
     default:
-      return { bg: colors.neutralBg, text: colors.neutralText, label: state?.replace(/_/g, " ") ?? "Unknown" };
+      return { bg: c.neutralBg, text: c.neutralText, label: state?.replace(/_/g, " ") ?? "Unknown" };
   }
 }
 
@@ -40,6 +41,8 @@ function formatDate(iso: string): string {
 }
 
 export default function MyListingsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const { user } = useUser();
   const userId = user?.id ?? null;
@@ -199,7 +202,7 @@ export default function MyListingsScreen() {
           </>
         }
         renderItem={({ item }) => {
-          const status = getStatusStyle(item.publication_state);
+          const status = getStatusStyle(item.publication_state, colors);
           return (
             <Pressable
               style={styles.card}
@@ -259,8 +262,8 @@ export default function MyListingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing[4] },
   list: { padding: spacing[4], gap: spacing[3] },
   newButton: {
@@ -268,18 +271,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing[2],
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     paddingVertical: spacing[3],
     borderRadius: radius.md,
     minHeight: layout.touchTargetMin,
     marginBottom: spacing[2],
   },
-  newButtonText: { fontSize: typography.bodySm, color: colors.surface, fontWeight: "600" },
+  newButtonText: { fontSize: typography.bodySm, color: c.surface, fontWeight: "600" },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     overflow: "hidden",
     ...shadows.sm,
   },
@@ -293,7 +296,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.md,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -301,10 +304,10 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: typography.body,
     fontWeight: "600",
-    color: colors.text,
+    color: c.text,
     lineHeight: typography.body * typography.lineHeightTight,
   },
-  cardPrice: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "700" },
+  cardPrice: { fontSize: typography.bodySm, color: c.primary, fontWeight: "700" },
   statusPill: {
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
@@ -319,9 +322,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: c.border,
   },
-  dateText: { fontSize: typography.metadata, color: colors.textSecondary },
+  dateText: { fontSize: typography.metadata, color: c.textSecondary },
   actions: { flexDirection: "row", gap: spacing[3] },
   actionButton: {
     flexDirection: "row",
@@ -331,7 +334,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[2],
     minHeight: layout.touchTargetMin,
   },
-  actionText: { fontSize: typography.metadata, color: colors.secondary, fontWeight: "600" },
+  actionText: { fontSize: typography.metadata, color: c.secondary, fontWeight: "600" },
   deleteButton: {},
   phonePromptWrap: {
     marginBottom: spacing[3],
@@ -344,7 +347,7 @@ const styles = StyleSheet.create({
   },
   cancelPhoneText: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontWeight: "600",
   },
 });

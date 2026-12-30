@@ -1,7 +1,8 @@
 import { Tabs } from "expo-router";
 import { Home, Search, Store, PlusCircle, Bell, User } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, layout } from "@/styles/tokens";
+import { layout } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { useAuth } from "@clerk/expo";
 import { useUnreadNotificationCount } from "@/lib/query/hooks/use-notifications";
 
@@ -16,6 +17,7 @@ import { useUnreadNotificationCount } from "@/lib/query/hooks/use-notifications"
  * and shown as a tabBarBadge on the Alerts tab when user is signed in.
  */
 export default function TabLayout() {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const dockBottom = insets.bottom > 0 ? insets.bottom + 4 : 24;
   const { isSignedIn } = useAuth();

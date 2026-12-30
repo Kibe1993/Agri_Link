@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius, shadows, layout } from "@/styles/tokens";
+import { spacing, typography, radius, shadows, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import {
   Wheat,
   Beef,
@@ -94,6 +95,8 @@ const ACTIVITY_CARDS: ActivityCard[] = [
 ];
 
 export default function CreateScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
@@ -154,18 +157,18 @@ export default function CreateScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], gap: spacing[3] },
   title: {
     fontSize: typography.pageHeading,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
     fontFamily: typography.fontFamily.serif,
   },
   subtitle: {
     fontSize: typography.body,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     marginBottom: spacing[2],
   },
   grid: {
@@ -177,10 +180,10 @@ const styles = StyleSheet.create({
     width: "48%",
     flexGrow: 1,
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     gap: spacing[2],
     ...shadows.sm,
   },
@@ -188,18 +191,18 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.md,
-    backgroundColor: colors.citron12,
+    backgroundColor: c.citron12,
     alignItems: "center",
     justifyContent: "center",
   },
   cardLabel: {
     fontSize: typography.body,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
   },
   cardDescription: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     lineHeight: typography.metadata * typography.lineHeightNormal,
   },
 });

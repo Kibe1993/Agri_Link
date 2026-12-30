@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { useState, useCallback } from "react";
-import { colors, spacing, typography } from "@/styles/tokens";
+import { spacing, typography, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft } from "lucide-react-native";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { ListingCard } from "@/components/composite/listing-card";
@@ -10,6 +11,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/st
 import type { ListingSummary } from "@/types/search.types";
 
 export default function ProductsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(1);
   const [allResults, setAllResults] = useState<ListingSummary[]>([]);
@@ -82,16 +85,16 @@ export default function ProductsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   backButton: {
     width: 44,
@@ -103,13 +106,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
   },
   description: {
     paddingHorizontal: spacing[4],
     paddingTop: spacing[3],
     fontSize: 14,
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   list: { padding: spacing[4], gap: spacing[3] },
 });

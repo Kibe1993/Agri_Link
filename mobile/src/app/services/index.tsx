@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "rea
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft, Briefcase } from "lucide-react-native";
 import { apiGet } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -20,6 +21,8 @@ type ServiceOffering = {
 };
 
 export default function ServicesScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [services, setServices] = useState<ServiceOffering[]>([]);
@@ -104,24 +107,24 @@ export default function ServicesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   listContent: { padding: spacing[3], gap: spacing[2] },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[3],
     gap: spacing[2],
   },
@@ -129,17 +132,17 @@ const styles = StyleSheet.create({
   category: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.secondary,
+    color: c.secondary,
     textTransform: "uppercase",
   },
-  cardTitle: { fontSize: typography.body, fontWeight: "700", color: colors.text },
-  cardDescription: { fontSize: typography.bodySm, color: colors.textSecondary },
+  cardTitle: { fontSize: typography.body, fontWeight: "700", color: c.text },
+  cardDescription: { fontSize: typography.bodySm, color: c.textSecondary },
   footer: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: spacing[1],
   },
-  price: { fontSize: typography.body, fontWeight: "700", color: colors.citron },
-  provider: { fontSize: typography.metadata, color: colors.textSecondary },
+  price: { fontSize: typography.body, fontWeight: "700", color: c.citron },
+  provider: { fontSize: typography.metadata, color: c.textSecondary },
 });

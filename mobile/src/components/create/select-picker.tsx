@@ -11,7 +11,8 @@ import {
   Platform,
 } from "react-native";
 import { ChevronDown, Check, X, Search } from "lucide-react-native";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 type Option = {
   value: string;
@@ -37,6 +38,8 @@ export function SelectPicker({
   placeholder = "Select...",
   disabled = false,
 }: Props) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -140,29 +143,29 @@ export function SelectPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[2] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary },
   field: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     minHeight: layout.touchTargetMin,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
   },
   fieldDisabled: {
     opacity: 0.5,
   },
   fieldText: {
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     flex: 1,
   },
-  placeholder: { color: colors.textSecondary },
+  placeholder: { color: c.textSecondary },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
@@ -170,7 +173,7 @@ const styles = StyleSheet.create({
   },
   sheetWrapper: { flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: spacing[4],
@@ -182,12 +185,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  sheetTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  sheetTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   closeButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.neutralBg,
+    backgroundColor: c.neutralBg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -196,16 +199,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing[2],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
     minHeight: 44,
   },
   searchInput: {
     flex: 1,
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     paddingVertical: spacing[2],
   },
   optionList: { flex: 1 },
@@ -217,8 +220,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[2],
     borderRadius: radius.md,
   },
-  optionRowActive: { backgroundColor: colors.secondaryLight },
-  optionText: { fontSize: typography.body, color: colors.text },
-  optionTextActive: { color: colors.primary, fontWeight: "600" },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  optionRowActive: { backgroundColor: c.secondaryLight },
+  optionText: { fontSize: typography.body, color: c.text },
+  optionTextActive: { color: c.primary, fontWeight: "600" },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
 });

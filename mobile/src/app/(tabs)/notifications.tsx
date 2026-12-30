@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "rea
 import { useCallback, useEffect } from "react";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Bell, CheckCheck, Circle, LogIn } from "lucide-react-native";
 import {
   useNotifications,
@@ -17,15 +18,15 @@ import { LoadingState, EmptyState, ErrorState } from "@/components/primitives/st
 import { Button } from "@/components/primitives/button";
 import type { Notification, NotificationType } from "@/types/notification.types";
 
-const TYPE_ICON_COLOR: Partial<Record<NotificationType, string>> = {
-  moderation_approved: colors.success,
-  moderation_rejected: colors.error,
-  corrections_requested: colors.warning,
-  payment_confirmed: colors.success,
-  listing_expiry: colors.warning,
-  comment_received: colors.secondary,
-  reply_received: colors.secondary,
-};
+const createTypeIconColor = (c: ColorTokens): Partial<Record<NotificationType, string>> => ({
+  moderation_approved: c.success,
+  moderation_rejected: c.error,
+  corrections_requested: c.warning,
+  payment_confirmed: c.success,
+  listing_expiry: c.warning,
+  comment_received: c.secondary,
+  reply_received: c.secondary,
+});
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -43,6 +44,9 @@ function formatTimestamp(iso: string): string {
 }
 
 export default function NotificationsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
+  const typeIconColor = createTypeIconColor(colors);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
@@ -81,7 +85,7 @@ export default function NotificationsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Notification }) => {
-      const accentColor = TYPE_ICON_COLOR[item.notification_type] ?? colors.secondary;
+      const accentColor = typeIconColor[item.notification_type] ?? colors.secondary;
       return (
         <Pressable
           style={[styles.item, !item.is_read && styles.itemUnread]}
@@ -225,32 +229,32 @@ function inferDeepLink(type: NotificationType, entityId: string): string | null 
   }
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   markAllButton: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
-  markAllText: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "600" },
+  markAllText: { fontSize: typography.bodySm, color: c.primary, fontWeight: "600" },
   listContent: { padding: spacing[3], gap: spacing[2] },
   item: {
     padding: spacing[3],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     gap: spacing[1],
   },
   itemUnread: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary10,
+    borderColor: c.primary,
+    backgroundColor: c.primary10,
   },
   itemHeader: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   iconBadge: {
@@ -260,9 +264,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  itemTitle: { flex: 1, fontSize: typography.body, fontWeight: "600", color: colors.text },
-  itemMessage: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
-  itemTimestamp: { fontSize: typography.metadata, color: colors.textSecondary },
+  itemTitle: { flex: 1, fontSize: typography.body, fontWeight: "600", color: c.text },
+  itemMessage: { fontSize: typography.bodySm, color: c.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
+  itemTimestamp: { fontSize: typography.metadata, color: c.textSecondary },
   authGate: {
     flex: 1,
     alignItems: "center",
@@ -273,11 +277,11 @@ const styles = StyleSheet.create({
   authGateTitle: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
   },
   authGateText: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
   },
 });

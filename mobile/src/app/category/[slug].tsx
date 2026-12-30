@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
 import { useLocalSearchParams, Link } from "expo-router";
 import { useState, useCallback, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft, SlidersHorizontal } from "lucide-react-native";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { useCategoryBySlug } from "@/lib/query/hooks/use-categories";
@@ -11,6 +12,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/st
 import type { ListingSummary } from "@/types/search.types";
 
 export default function CategoryScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(1);
@@ -120,16 +123,16 @@ export default function CategoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   backButton: {
     width: 44,
@@ -142,14 +145,14 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
     textTransform: "capitalize",
   },
   description: {
     paddingHorizontal: spacing[4],
     paddingTop: spacing[3],
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     lineHeight: typography.bodySm * typography.lineHeightNormal,
   },
   list: { padding: spacing[4], gap: spacing[3] },

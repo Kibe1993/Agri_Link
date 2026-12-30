@@ -13,7 +13,8 @@ import {
 import { useRouter } from "expo-router";
 import { useState, useCallback, useMemo } from "react";
 import { useAuth } from "@clerk/expo";
-import { colors, spacing, radius, typography, shadows } from "@/styles/tokens";
+import { spacing, radius, typography, shadows, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Star, MapPin, Heart, Share2, MessageCircle, ThumbsDown } from "lucide-react-native";
 import { getThumbnailUrl, getGalleryImageUrl } from "@/lib/cloudinary/transforms";
 import { ListingPrice } from "@/components/primitives/listing-price";
@@ -45,6 +46,8 @@ function isFeedItem(item: DiscoveryFeedItem | ListingSummary): item is Discovery
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 export function ListingCard({ item, variant = "default", onPress }: ListingCardProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const toggleFavorite = useToggleFavorite();
@@ -415,12 +418,12 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   card: {
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.bone09,
+    borderColor: c.bone09,
     overflow: "hidden",
     ...shadows.sm,
   },
@@ -456,7 +459,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.canopy,
+    backgroundColor: c.canopy,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -464,22 +467,22 @@ const styles = StyleSheet.create({
   avatarPlaceholderText: {
     fontSize: 10,
     fontWeight: "600",
-    color: colors.citron,
+    color: c.citron,
   },
   sellerName: {
     fontSize: 12,
     fontWeight: "600",
-    color: colors.bone,
+    color: c.bone,
     flexShrink: 1,
   },
   timestamp: {
     fontSize: 10,
-    color: colors.bone48,
+    color: c.bone48,
   },
   headerPrice: {
     fontSize: 12,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
     flexShrink: 0,
   },
   content: {
@@ -489,7 +492,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.body,
     fontWeight: "600",
-    color: colors.bone,
+    color: c.bone,
     lineHeight: typography.body * typography.lineHeightTight,
   },
   descriptionWrap: {
@@ -498,12 +501,12 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: typography.metadata,
-    color: colors.bone48,
+    color: c.bone48,
     lineHeight: typography.metadata * typography.lineHeightNormal,
   },
   seeMore: {
     fontSize: typography.metadata,
-    color: colors.citron,
+    color: c.citron,
     fontWeight: "500",
     alignSelf: "flex-start",
   },
@@ -526,7 +529,7 @@ const styles = StyleSheet.create({
   image: {
     width: "100%" as unknown as number,
     aspectRatio: 4 / 3,
-    backgroundColor: colors.canopy,
+    backgroundColor: c.canopy,
   },
   imagePlaceholder: {
     alignItems: "center",
@@ -535,7 +538,7 @@ const styles = StyleSheet.create({
   imagePlaceholderText: {
     fontSize: 32,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
     opacity: 0.3,
   },
   dots: {
@@ -554,7 +557,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.5)",
   },
   dotActive: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
   },
   featuredBadge: {
     position: "absolute",
@@ -563,7 +566,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.pill,
@@ -571,7 +574,7 @@ const styles = StyleSheet.create({
   featuredText: {
     fontSize: 10,
     fontWeight: "600",
-    color: colors.ink,
+    color: c.ink,
   },
   footer: {
     flexDirection: "row",
@@ -581,7 +584,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     borderTopWidth: 1,
-    borderTopColor: colors.bone09,
+    borderTopColor: c.bone09,
   },
   locationRow: {
     flexDirection: "row",
@@ -591,7 +594,7 @@ const styles = StyleSheet.create({
   },
   location: {
     fontSize: typography.metadata,
-    color: colors.bone48,
+    color: c.bone48,
     flexShrink: 1,
   },
   actions: {
@@ -614,7 +617,7 @@ const styles = StyleSheet.create({
   countBadge: {
     fontSize: 11,
     fontWeight: "500",
-    color: colors.bone48,
+    color: c.bone48,
     lineHeight: 14,
   },
   // Preview modal styles
@@ -637,7 +640,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   previewCloseText: {
-    color: colors.surface,
+    color: c.surface,
     fontSize: 18,
     fontWeight: "600",
   },

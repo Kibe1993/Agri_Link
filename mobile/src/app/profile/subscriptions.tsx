@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft, CreditCard, Calendar, Briefcase, Sparkles } from "lucide-react-native";
 import { useMyProfile } from "@/lib/query/hooks/use-profile";
 import { useInitiatePayment } from "@/lib/query/hooks/use-payment";
@@ -31,6 +32,8 @@ function formatDate(iso: string): string {
 }
 
 export default function SubscriptionsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useUser();
@@ -110,7 +113,7 @@ export default function SubscriptionsScreen() {
         <Text style={styles.amount}>KES {item.amount_paid.toLocaleString()}</Text>
       ) : null}
     </View>
-  ), []);
+  ), [colors, styles]);
 
   return (
     <View style={styles.container}>
@@ -167,70 +170,70 @@ export default function SubscriptionsScreen() {
 }
 
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   scroll: { flex: 1 },
   scrollContent: { padding: spacing[3], gap: spacing[3] },
   sectionTitle: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   sectionSubtitle: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     marginBottom: spacing[2],
   },
   listContent: { gap: spacing[2] },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[3],
     gap: spacing[2],
   },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  planName: { flex: 1, fontSize: typography.body, fontWeight: "700", color: colors.text },
+  planName: { flex: 1, fontSize: typography.body, fontWeight: "700", color: c.text },
   statusBadge: {
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.sm,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
-  statusActive: { backgroundColor: colors.successBg },
-  statusText: { fontSize: typography.metadata, fontWeight: "600", color: colors.textSecondary },
+  statusActive: { backgroundColor: c.successBg },
+  statusText: { fontSize: typography.metadata, fontWeight: "600", color: c.textSecondary },
   dateRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  dateText: { fontSize: typography.metadata, color: colors.textSecondary },
-  amount: { fontSize: typography.body, fontWeight: "700", color: colors.primary },
+  dateText: { fontSize: typography.metadata, color: c.textSecondary },
+  amount: { fontSize: typography.body, fontWeight: "700", color: c.primary },
   packageSection: { marginTop: spacing[4], gap: spacing[2] },
   packageCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[3],
     gap: spacing[2],
   },
   packageHeader: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  packageName: { flex: 1, fontSize: typography.body, fontWeight: "700", color: colors.text },
-  packageDescription: { fontSize: typography.bodySm, color: colors.textSecondary },
+  packageName: { flex: 1, fontSize: typography.body, fontWeight: "700", color: c.text },
+  packageDescription: { fontSize: typography.bodySm, color: c.textSecondary },
   packageCta: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.primary,
+    color: c.primary,
     marginTop: spacing[1],
   },
 });

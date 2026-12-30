@@ -3,7 +3,8 @@ import { StyleSheet, View, Text, Pressable, ScrollView, Alert, TextInput } from 
 import { useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
 import { useMutation } from "@tanstack/react-query";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { AlertTriangle } from "lucide-react-native";
 import { Button } from "@/components/primitives/button";
 import { getApiClient } from "@/lib/api/api-client";
@@ -14,6 +15,8 @@ async function deleteAccount(): Promise<void> {
 }
 
 export default function DeleteAccountScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const { signOut } = useAuth();
   const [confirmText, setConfirmText] = useState("");
@@ -139,73 +142,73 @@ export default function DeleteAccountScreen() {
 }
 
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
   warningCard: {
     alignItems: "center",
     gap: spacing[2],
     padding: spacing[5],
-    backgroundColor: colors.errorBg,
+    backgroundColor: c.errorBg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.error,
+    borderColor: c.error,
   },
   warningTitle: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.error,
+    color: c.error,
   },
   warningText: {
     fontSize: typography.bodySm,
-    color: colors.errorText,
+    color: c.errorText,
     textAlign: "center",
     lineHeight: typography.bodySm * typography.lineHeightRelaxed,
   },
   section: {
     gap: spacing[2],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     padding: spacing[4],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   sectionTitle: {
     fontSize: typography.body,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
   },
   bullet: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     lineHeight: typography.bodySm * typography.lineHeightRelaxed,
   },
   instruction: {
     fontSize: typography.bodySm,
-    color: colors.text,
+    color: c.text,
   },
   codeWord: {
     fontWeight: "700",
-    color: colors.error,
+    color: c.error,
     letterSpacing: 1,
   },
   confirmInput: {
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     padding: spacing[3],
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
   },
   confirmInputMatch: {
-    borderColor: colors.error,
+    borderColor: c.error,
   },
   confirmInputText: {
     fontSize: typography.body,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     letterSpacing: 2,
   },
   confirmInputFilled: {
-    color: colors.text,
+    color: c.text,
     fontWeight: "700",
   },
   hiddenInput: {
@@ -225,22 +228,22 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: radius.sm,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
   },
   checkboxChecked: {
-    backgroundColor: colors.error,
-    borderColor: colors.error,
+    backgroundColor: c.error,
+    borderColor: c.error,
   },
   checkmark: {
-    color: colors.surface,
+    color: c.surface,
     fontWeight: "700",
     fontSize: 16,
   },
   checkboxLabel: {
     flex: 1,
     fontSize: typography.bodySm,
-    color: colors.text,
+    color: c.text,
   },
 });

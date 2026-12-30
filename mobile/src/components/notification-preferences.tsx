@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, ActivityIndicator, Switch } from "react-native";
 import { useEffect, useState, useCallback } from "react";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import type { NotificationType } from "@/types/notification.types";
 import {
   getNotificationPreferences,
@@ -26,6 +27,9 @@ const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
 const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TYPE_LABELS) as NotificationType[];
 
 export function NotificationPreferences({ username }: { username: string }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   const [preferences, setPreferences] = useState<Preferences>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,12 +113,12 @@ export function NotificationPreferences({ username }: { username: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   section: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     overflow: "hidden",
     padding: spacing[3],
     gap: spacing[2],
@@ -122,13 +126,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   errorText: {
     fontSize: typography.bodySm,
-    color: colors.error,
+    color: c.error,
   },
   row: {
     flexDirection: "row",
@@ -139,7 +143,7 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     fontWeight: "500",
     flex: 1,
   },

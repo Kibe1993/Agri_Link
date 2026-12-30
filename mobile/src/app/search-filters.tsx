@@ -10,7 +10,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useState, useMemo, useCallback } from "react";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { useCategories, useCategoryBySlug } from "@/lib/query/hooks/use-categories";
 import { useCounties, useLocalities } from "@/lib/query/hooks/use-counties";
@@ -48,6 +49,8 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 ];
 
 export default function SearchFiltersScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const existing = useSearchFilters();
@@ -291,6 +294,8 @@ export default function SearchFiltersScreen() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -310,6 +315,8 @@ function ChipRow({
   onSelect: (value: string) => void;
   compact?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={[styles.chipRow, compact && styles.chipRowCompact]}>
       {options.map((opt) => {
@@ -328,8 +335,8 @@ function ChipRow({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8] },
   header: {
     flexDirection: "row",
@@ -337,30 +344,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: spacing[4],
   },
-  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
-  clearAll: { fontSize: typography.bodySm, color: colors.copper, fontWeight: "600" },
+  title: { fontSize: typography.pageHeading, fontWeight: "700", color: c.primary },
+  clearAll: { fontSize: typography.bodySm, color: c.copper, fontWeight: "600" },
   section: { marginBottom: spacing[5] },
   sectionTitle: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     marginBottom: spacing[2],
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: Platform.select({ ios: spacing[3], android: spacing[2] }),
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
   },
   priceRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   priceInput: { flex: 1 },
-  priceDash: { color: colors.textSecondary, fontSize: typography.body },
+  priceDash: { color: c.textSecondary, fontSize: typography.body },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   chipRowCompact: { gap: spacing[1] },
   chip: {
@@ -368,16 +375,16 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
     justifyContent: "center",
   },
   chipCompact: { paddingHorizontal: spacing[2], paddingVertical: spacing[1], minHeight: 32 },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: typography.bodySm, color: colors.text, fontWeight: "500" },
-  chipTextActive: { color: colors.surface, fontWeight: "600" },
+  chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+  chipText: { fontSize: typography.bodySm, color: c.text, fontWeight: "500" },
+  chipTextActive: { color: c.surface, fontWeight: "600" },
   attrRow: { marginBottom: spacing[3] },
-  attrLabel: { fontSize: typography.bodySm, color: colors.text, marginBottom: spacing[1], fontWeight: "500" },
+  attrLabel: { fontSize: typography.bodySm, color: c.text, marginBottom: spacing[1], fontWeight: "500" },
   actions: { gap: spacing[2], marginTop: spacing[4] },
 });

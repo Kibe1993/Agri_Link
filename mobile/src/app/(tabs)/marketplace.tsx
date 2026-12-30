@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
 import { useState, useCallback, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, layout } from "@/styles/tokens";
+import { spacing, typography, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
@@ -16,6 +17,8 @@ const SORT_OPTIONS = [
 ] as const;
 
 export default function MarketplaceScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
   const [page, setPage] = useState(1);
@@ -118,22 +121,22 @@ export default function MarketplaceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   title: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
   },
   subtitle: {
     fontSize: 14,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     marginTop: spacing[1],
   },
   sortRow: {
@@ -141,26 +144,26 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   sortChip: {
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[1],
     borderRadius: 20,
-    backgroundColor: colors.neutralBg,
+    backgroundColor: c.neutralBg,
   },
   sortChipActive: {
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
   },
   sortText: {
     fontSize: 13,
     fontWeight: "500",
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   sortTextActive: {
-    color: colors.surface,
+    color: c.surface,
     fontWeight: "600",
   },
   list: { padding: spacing[4], gap: spacing[3] },

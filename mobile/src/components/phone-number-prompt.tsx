@@ -8,7 +8,8 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 type PhoneNumberPromptProps = {
   /** Called after the phone number is saved. Receives the saved number. */
@@ -27,6 +28,9 @@ type ProfilePhoneData = {
  * and a manual entry field. Saves via PATCH /api/profile/me.
  */
 export function PhoneNumberPrompt({ onSaved }: PhoneNumberPromptProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   const [savedNumbers, setSavedNumbers] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
@@ -191,28 +195,28 @@ export function PhoneNumberPrompt({ onSaved }: PhoneNumberPromptProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     gap: spacing[3],
     padding: spacing[4],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
   },
   title: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.primary,
+    color: c.primary,
   },
   subtitle: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     lineHeight: typography.bodySm * typography.lineHeightNormal,
   },
   loadingText: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
     marginTop: spacing[2],
   },
@@ -220,7 +224,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase" as const,
   },
   chips: {
@@ -233,29 +237,29 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
   chipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.secondaryLight,
+    borderColor: c.primary,
+    backgroundColor: c.secondaryLight,
   },
   chipText: {
     fontSize: typography.bodySm,
     fontWeight: "500",
-    color: colors.text,
+    color: c.text,
   },
-  chipTextActive: { color: colors.primary },
+  chipTextActive: { color: c.primary },
   manualSection: { gap: spacing[2] },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
   },
   saveButton: {
     alignItems: "center",
@@ -263,13 +267,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[5],
     borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     minHeight: 48,
   },
   saveButtonDisabled: { opacity: 0.5 },
   saveButtonText: {
     fontSize: typography.body,
     fontWeight: "600",
-    color: colors.surface,
+    color: c.surface,
   },
 });

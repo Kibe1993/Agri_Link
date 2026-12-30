@@ -4,7 +4,8 @@ import { useRouter } from "expo-router";
 import { useState, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { useCounties, useLocalities } from "@/lib/query/hooks/use-counties";
 import { useSimplifiedOnboarding } from "@/lib/query/hooks/use-onboarding";
@@ -17,6 +18,8 @@ import {
 type FormValues = ProgressiveOnboardingInput;
 
 export default function ProfileOnboardingScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data: counties } = useCounties();
@@ -172,26 +175,26 @@ export default function ProfileOnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[3] },
-  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
+  title: { fontSize: typography.pageHeading, fontWeight: "700", color: c.primary },
+  subtitle: { fontSize: typography.body, color: c.textSecondary, marginBottom: spacing[2] },
   section: { gap: spacing[1] },
   label: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.text,
+    color: c.text,
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
   },
   chipScroll: { flexGrow: 0 },
@@ -201,14 +204,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     minHeight: 36,
     justifyContent: "center",
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: typography.bodySm, color: colors.text, fontWeight: "500" },
-  chipTextActive: { color: colors.surface, fontWeight: "600" },
-  errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+  chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+  chipText: { fontSize: typography.bodySm, color: c.text, fontWeight: "500" },
+  chipTextActive: { color: c.surface, fontWeight: "600" },
+  errorText: { fontSize: typography.metadata, color: c.error, marginTop: 2 },
   submitRow: { marginTop: spacing[4] },
 });

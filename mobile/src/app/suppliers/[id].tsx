@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft, MapPin, Phone, Mail } from "lucide-react-native";
 import { apiGet } from "@/lib/api/api-client";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
@@ -20,6 +21,8 @@ type SupplierProfile = {
 };
 
 export default function SupplierDetailScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -87,28 +90,28 @@ export default function SupplierDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   content: { padding: spacing[4], gap: spacing[3] },
-  name: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  name: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  metaText: { fontSize: typography.body, color: colors.text },
+  metaText: { fontSize: typography.body, color: c.text },
   badge: {
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[1],
     borderRadius: radius.pill,
     alignSelf: "flex-start",
   },
-  badgeText: { fontSize: typography.metadata, color: colors.secondary, fontWeight: "600" },
+  badgeText: { fontSize: typography.metadata, color: c.secondary, fontWeight: "600" },
 });

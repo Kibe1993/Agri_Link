@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, Alert, Share } from "react-native";
 import { useState, useCallback } from "react";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Heart, Share2, Flag, LogIn } from "lucide-react-native";
 import { Link, useRouter } from "expo-router";
 import { useToggleFavorite, useFavorites } from "@/lib/query/hooks/use-interactions";
@@ -14,6 +15,8 @@ interface DetailActionsProps {
 }
 
 export function DetailActions({ listingId, listingTitle, publicUrl }: DetailActionsProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const session = useSessionRestore();
   const isSignedIn = session.state === "authenticated";
@@ -104,14 +107,14 @@ export function DetailActions({ listingId, listingTitle, publicUrl }: DetailActi
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "space-around",
     paddingVertical: spacing[3],
     borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
   action: {
     flexDirection: "row",
@@ -122,7 +125,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     minHeight: layout.touchTargetMin,
   },
-  actionActive: { backgroundColor: colors.secondaryLight },
-  actionText: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "500" },
-  actionTextActive: { color: colors.error, fontWeight: "600" },
+  actionActive: { backgroundColor: c.secondaryLight },
+  actionText: { fontSize: typography.bodySm, color: c.primary, fontWeight: "500" },
+  actionTextActive: { color: c.error, fontWeight: "600" },
 });

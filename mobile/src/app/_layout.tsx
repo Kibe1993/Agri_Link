@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { colors } from "@/styles/tokens";
+
 import { ThemeProvider, useTheme } from "@/styles/theme-context";
 import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
 import { ApiAuthBridge } from "@/lib/clerk/api-auth-bridge";
@@ -38,7 +38,7 @@ function PushNotificationListener() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ink },
+  container: { flex: 1 },
 });
 
 export default function RootLayout() {

@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, Alert } from "react-native";
 import { useCallback } from "react";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Phone, MessageCircle, Info } from "lucide-react-native";
 import { useContactSeller } from "@/lib/query/hooks/use-contact";
 import { openDialer, openWhatsApp } from "@/lib/device/contact-launcher";
@@ -19,6 +20,8 @@ export function ContactActions({
   sellerPhone,
   disabled,
 }: ContactActionsProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const contactMutation = useContactSeller();
 
   const telephoneEnabled = contactPreferences?.telephone === true;
@@ -91,12 +94,12 @@ export function ContactActions({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[2] },
   label: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -111,16 +114,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     minHeight: layout.touchTargetMin,
   },
-  callButton: { backgroundColor: colors.primary },
+  callButton: { backgroundColor: c.primary },
   whatsappButton: { backgroundColor: "#25D366" },
-  buttonText: { fontSize: typography.body, fontWeight: "600", color: colors.surface },
+  buttonText: { fontSize: typography.body, fontWeight: "600", color: c.surface },
   unavailable: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
     padding: spacing[3],
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     borderRadius: radius.md,
   },
-  unavailableText: { fontSize: typography.bodySm, color: colors.textSecondary },
+  unavailableText: { fontSize: typography.bodySm, color: c.textSecondary },
 });

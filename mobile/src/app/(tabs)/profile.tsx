@@ -4,13 +4,14 @@ import { useCallback, type ComponentProps } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth, useUser } from "@clerk/expo";
 import {
-  colors,
   spacing,
   typography,
   radius,
   shadows,
   layout,
+  type ColorTokens,
 } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import {
   LogOut,
   ChevronRight,
@@ -36,6 +37,8 @@ import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/st
 import type { County } from "@/types/auth.types";
 
 export default function ProfileScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
@@ -267,6 +270,8 @@ function MenuRow({
   icon: typeof ChevronRight;
   label: string;
 } & Omit<ComponentProps<typeof Pressable>, "style">) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   return (
     <Pressable style={styles.menuRow} {...pressableProps}>
       <View style={styles.menuRowLeft}>
@@ -278,16 +283,16 @@ function MenuRow({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
 
   // Header card
   headerCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     ...shadows.sm,
   },
   headerRow: {
@@ -300,19 +305,19 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
     flexShrink: 0,
   },
   avatarImage: { width: 72, height: 72, resizeMode: "cover" },
-  avatarText: { fontSize: 28, fontWeight: "700", color: colors.surface },
+  avatarText: { fontSize: 28, fontWeight: "700", color: c.surface },
   headerInfo: { flex: 1, gap: 2 },
-  name: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  name: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   role: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "capitalize",
   },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: spacing[2], marginTop: 4 },
@@ -326,12 +331,12 @@ const styles = StyleSheet.create({
   overviewRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   overviewText: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     flex: 1,
   },
   bio: {
     fontSize: typography.bodySm,
-    color: colors.text,
+    color: c.text,
     lineHeight: typography.bodySm * typography.lineHeightNormal,
   },
 
@@ -342,12 +347,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing[2],
     gap: spacing[2],
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopColor: c.border,
   },
   contactRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   contactText: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     flex: 1,
   },
 
@@ -356,22 +361,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: colors.successBg,
+    backgroundColor: c.successBg,
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.pill,
   },
-  verifiedText: { fontSize: typography.metadata, color: colors.successText, fontWeight: "600" },
+  verifiedText: { fontSize: typography.metadata, color: c.successText, fontWeight: "600" },
   adminBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.pill,
   },
-  adminText: { fontSize: typography.metadata, color: colors.surface, fontWeight: "600" },
+  adminText: { fontSize: typography.metadata, color: c.surface, fontWeight: "600" },
 
   // Credit card
   creditCard: {
@@ -379,27 +384,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     padding: spacing[4],
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     borderRadius: radius.lg,
     ...shadows.md,
   },
   creditCardLeft: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  creditLabel: { fontSize: typography.bodySm, color: colors.surface, opacity: 0.9 },
-  creditValue: { fontSize: 28, fontWeight: "700", color: colors.surface },
+  creditLabel: { fontSize: typography.bodySm, color: c.surface, opacity: 0.9 },
+  creditValue: { fontSize: 28, fontWeight: "700", color: c.surface },
 
   // Sections
   section: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     overflow: "hidden",
     ...shadows.sm,
   },
   sectionTitle: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     paddingHorizontal: spacing[4],
@@ -414,10 +419,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     minHeight: layout.touchTargetMin,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   menuRowLeft: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
-  menuLabel: { fontSize: typography.body, color: colors.text, fontWeight: "500" },
+  menuLabel: { fontSize: typography.body, color: c.text, fontWeight: "500" },
 
   // Sign out
   logoutRow: {
@@ -427,19 +432,19 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     paddingVertical: spacing[3],
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.error,
+    borderColor: c.error,
     minHeight: layout.touchTargetMin,
   },
-  logoutText: { fontSize: typography.body, color: colors.error, fontWeight: "600" },
+  logoutText: { fontSize: typography.body, color: c.error, fontWeight: "600" },
   signInButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[5],
     borderRadius: radius.md,
     alignSelf: "center",
     marginTop: spacing[4],
   },
-  signInButtonText: { fontSize: typography.body, color: colors.surface, fontWeight: "600" },
+  signInButtonText: { fontSize: typography.body, color: c.surface, fontWeight: "600" },
 });

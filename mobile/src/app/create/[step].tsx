@@ -4,7 +4,8 @@ import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { WizardProgress } from "@/components/create/wizard-progress";
 import { MediaStep } from "@/components/create/media-step";
@@ -60,6 +61,8 @@ const CATEGORY_TYPE_LABELS: Record<ListingType, {
 };
 
 export default function CreateWizardScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const params = useLocalSearchParams<{ step?: string; category?: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -434,6 +437,8 @@ type CategoryStepProps = {
 };
 
 function CategoryStep({ categories, selectedId, onSelect, customCategory, onCustomCategoryChange, error }: CategoryStepProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Select a Category</Text>
@@ -501,6 +506,8 @@ type DetailsStepProps = {
 };
 
 function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality, categoryType, setValue }: DetailsStepProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const labels = CATEGORY_TYPE_LABELS[categoryType];
   const allowsQuote = QUOTE_ALLOWED_TYPES.includes(categoryType);
   const tailoredFields = CATEGORY_TYPE_FIELDS[categoryType] ?? [];
@@ -731,6 +738,8 @@ type ReviewStepProps = {
 };
 
 function ReviewStep({ values, categoryName, countyName }: ReviewStepProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const priceDisplay = values.price_type === "quote"
     ? "Request Quote"
     : `KES ${(values.price ?? 0).toLocaleString()} / ${values.price_unit ?? "unit"}`;
@@ -772,6 +781,8 @@ function ReviewStep({ values, categoryName, countyName }: ReviewStepProps) {
 }
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.reviewRow}>
       <Text style={styles.reviewLabel}>{label}</Text>
@@ -782,23 +793,23 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   scroll: { flex: 1 },
   scrollContent: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[5] },
   navBar: {
     flexDirection: "row",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: c.border,
     alignItems: "center",
   },
   stepContainer: { gap: spacing[5] },
-  stepTitle: { fontSize: typography.sectionHeading, fontWeight: "700", color: colors.text },
-  stepSubtitle: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightNormal },
-  emptyText: { fontSize: typography.body, color: colors.textSecondary, textAlign: "center", padding: spacing[4] },
+  stepTitle: { fontSize: typography.sectionHeading, fontWeight: "700", color: c.text },
+  stepSubtitle: { fontSize: typography.bodySm, color: c.textSecondary, lineHeight: typography.bodySm * typography.lineHeightNormal },
+  emptyText: { fontSize: typography.body, color: c.textSecondary, textAlign: "center", padding: spacing[4] },
   categoryList: { gap: spacing[2] },
   categoryCard: {
     flexDirection: "row",
@@ -806,35 +817,35 @@ const styles = StyleSheet.create({
     gap: spacing[3],
     padding: spacing[4],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
   },
-  categoryCardActive: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
+  categoryCardActive: { borderColor: c.primary, backgroundColor: c.secondaryLight },
   radio: {
     width: 20,
     height: 20,
     borderRadius: radius.pill,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
-  radioActive: { borderColor: colors.primary, backgroundColor: colors.primary },
+  radioActive: { borderColor: c.primary, backgroundColor: c.primary },
   categoryInfo: { flex: 1, gap: 2 },
-  categoryLabel: { fontSize: typography.body, fontWeight: "600", color: colors.text },
-  categoryLabelActive: { color: colors.primary },
-  categoryDescription: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: typography.metadata * typography.lineHeightNormal },
+  categoryLabel: { fontSize: typography.body, fontWeight: "600", color: c.text },
+  categoryLabelActive: { color: c.primary },
+  categoryDescription: { fontSize: typography.metadata, color: c.textSecondary, lineHeight: typography.metadata * typography.lineHeightNormal },
   field: { gap: spacing[2] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
   },
   textArea: { minHeight: 120, textAlignVertical: "top" },
@@ -846,22 +857,22 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     minHeight: 40,
     justifyContent: "center",
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: typography.bodySm, color: colors.text, fontWeight: "500" },
-  chipTextActive: { color: colors.surface, fontWeight: "600" },
+  chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+  chipText: { fontSize: typography.bodySm, color: c.text, fontWeight: "500" },
+  chipTextActive: { color: c.surface, fontWeight: "600" },
   contactRow: { flexDirection: "row", gap: spacing[2] },
   contactChip: {
     paddingHorizontal: spacing[5],
     paddingVertical: spacing[3],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     minHeight: 44,
     justifyContent: "center",
   },
@@ -871,30 +882,30 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     minHeight: 44,
     justifyContent: "center",
   },
-  priceTypeChipActive: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
-  priceTypeText: { fontSize: typography.bodySm, color: colors.text, fontWeight: "500" },
-  priceTypeTextActive: { color: colors.primary, fontWeight: "600" },
-  categoryHint: { fontSize: typography.metadata, color: colors.textSecondary, fontStyle: "italic" },
-  errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+  priceTypeChipActive: { borderColor: c.primary, backgroundColor: c.secondaryLight },
+  priceTypeText: { fontSize: typography.bodySm, color: c.text, fontWeight: "500" },
+  priceTypeTextActive: { color: c.primary, fontWeight: "600" },
+  categoryHint: { fontSize: typography.metadata, color: c.textSecondary, fontStyle: "italic" },
+  errorText: { fontSize: typography.metadata, color: c.error, marginTop: 2 },
   reviewCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[5],
     gap: spacing[3],
   },
   reviewRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing[3] },
-  reviewLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary, flexShrink: 0 },
-  reviewValue: { fontSize: typography.bodySm, color: colors.text, textAlign: "right", flex: 1 },
+  reviewLabel: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary, flexShrink: 0 },
+  reviewValue: { fontSize: typography.bodySm, color: c.text, textAlign: "right", flex: 1 },
   reviewNote: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
     marginTop: spacing[3],
   },

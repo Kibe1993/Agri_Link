@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, Modal, ScrollView, TextInput } from "react-native";
 import { useState, useCallback } from "react";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { X } from "lucide-react-native";
 import { apiPost } from "@/lib/api/api-client";
@@ -23,6 +24,8 @@ type Props = {
 };
 
 export function ReportModal({ listingId, visible, onClose }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -108,10 +111,10 @@ export function ReportModal({ listingId, visible, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     maxHeight: "85%",
@@ -122,38 +125,38 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: spacing[4],
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  title: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing[4] },
   scrollContent: { gap: spacing[3] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
   reasonList: { gap: spacing[2] },
   reasonChip: {
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
     minHeight: layout.touchTargetMin,
     justifyContent: "center",
   },
-  reasonChipActive: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
-  reasonText: { fontSize: typography.bodySm, color: colors.text },
-  reasonTextActive: { color: colors.primary, fontWeight: "600" },
+  reasonChipActive: { borderColor: c.primary, backgroundColor: c.secondaryLight },
+  reasonText: { fontSize: typography.bodySm, color: c.text },
+  reasonTextActive: { color: c.primary, fontWeight: "600" },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.ivory,
+    color: c.text,
+    backgroundColor: c.ivory,
     minHeight: 80,
     textAlignVertical: "top",
   },
-  footer: { padding: spacing[3], borderTopWidth: 1, borderTopColor: colors.border },
+  footer: { padding: spacing[3], borderTopWidth: 1, borderTopColor: c.border },
 });

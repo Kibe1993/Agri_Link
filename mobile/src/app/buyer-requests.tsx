@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Clock, Package, MapPin, ArrowLeft, RefreshCw } from "lucide-react-native";
 import { apiGet } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -41,6 +42,8 @@ function formatExpiry(expiresAt: string): string {
 }
 
 export default function BuyerRequestsScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isSignedIn } = useAuth();
@@ -122,7 +125,7 @@ export default function BuyerRequestsScreen() {
 
   const renderSectionHeader = useCallback(({ section: { title } }: { section: { title: string } }) => (
     <Text style={styles.sectionHeader}>{title}</Text>
-  ), []);
+  ), [styles]);
 
   const renderItem = useCallback(
     ({ item }: { item: { type: "mine"; request: MyBuyerRequest } | { type: "public"; request: PublicBuyerRequest } }) => {
@@ -202,7 +205,7 @@ export default function BuyerRequestsScreen() {
         </View>
       );
     },
-    [handleRenew, renewMutation.isPending],
+    [handleRenew, renewMutation.isPending, styles, colors],
   );
 
   const onRefresh = useCallback(() => {
@@ -244,22 +247,22 @@ export default function BuyerRequestsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   sectionHeader: {
     fontSize: typography.bodySm,
     fontWeight: "700",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginTop: spacing[3],
@@ -267,10 +270,10 @@ const styles = StyleSheet.create({
   },
   listContent: { padding: spacing[3] },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[3],
     gap: spacing[2],
     marginBottom: spacing[2],
@@ -279,25 +282,25 @@ const styles = StyleSheet.create({
   category: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.secondary,
+    color: c.secondary,
     textTransform: "uppercase",
   },
   statusBadgeInline: {
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.sm,
-    backgroundColor: colors.secondaryLight,
-    color: colors.textSecondary,
+    backgroundColor: c.secondaryLight,
+    color: c.textSecondary,
   },
   expiryRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  expiry: { fontSize: typography.metadata, color: colors.textSecondary },
-  cardTitle: { fontSize: typography.body, fontWeight: "700", color: colors.text },
-  cardDescription: { fontSize: typography.bodySm, color: colors.textSecondary },
+  expiry: { fontSize: typography.metadata, color: c.textSecondary },
+  cardTitle: { fontSize: typography.body, fontWeight: "700", color: c.text },
+  cardDescription: { fontSize: typography.bodySm, color: c.textSecondary },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaText: { fontSize: typography.metadata, color: colors.textSecondary },
-  budget: { fontSize: typography.metadata, color: colors.citron, fontWeight: "600" },
-  buyer: { fontSize: typography.metadata, color: colors.textSecondary },
+  metaText: { fontSize: typography.metadata, color: c.textSecondary },
+  budget: { fontSize: typography.metadata, color: c.citron, fontWeight: "600" },
+  buyer: { fontSize: typography.metadata, color: c.textSecondary },
   renewBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -306,12 +309,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.citron,
+    borderColor: c.citron,
     alignSelf: "flex-start",
   },
   renewText: {
     fontSize: typography.bodySm,
-    color: colors.citron,
+    color: c.citron,
     fontWeight: "600",
   },
 });

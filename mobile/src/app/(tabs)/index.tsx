@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, ImageBackground, Image } from "react-native";
 import { Link, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import heroImage from "@/../assets/hero.png";
 import logoImage from "@/../assets/agrilink-logo.png";
 import {
@@ -89,6 +90,8 @@ async function fetchFinance(): Promise<ListingSummary[]> {
 // ─── Component ───────────────────────────────────────────────
 
 export default function HomeScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
   const insets = useSafeAreaInsets();
@@ -436,8 +439,8 @@ export default function HomeScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ink },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ink },
   content: { paddingHorizontal: 22, gap: 14 },
 
   // Header — logo left, Home + location right
@@ -460,39 +463,39 @@ const styles = StyleSheet.create({
   homeLabel: {
     fontSize: 14,
     fontWeight: "600",
-    color: colors.bone,
+    color: c.bone,
     letterSpacing: -0.2,
   },
   creditsChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.citron16,
+    borderColor: c.citron16,
   },
   creditsText: {
     fontSize: 12,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
   },
   locationChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.bone11,
+    borderColor: c.bone11,
   },
   locationText: {
     fontSize: 10,
-    color: colors.bone72,
+    color: c.bone72,
     fontWeight: "500",
   },
 
@@ -502,16 +505,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     borderRadius: 16,
     paddingVertical: 13,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: colors.bone09,
+    borderColor: c.bone09,
   },
-  searchPlaceholder: { flex: 1, fontSize: 14, color: colors.bone48 },
+  searchPlaceholder: { flex: 1, fontSize: 14, color: c.bone48 },
   searchBadge: {
-    backgroundColor: colors.citron12,
+    backgroundColor: c.citron12,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,
@@ -519,7 +522,7 @@ const styles = StyleSheet.create({
   searchBadgeText: {
     fontSize: 10,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
     letterSpacing: 0.5,
   },
 
@@ -527,7 +530,7 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: 22,
     overflow: "hidden",
-    backgroundColor: colors.canopy,
+    backgroundColor: c.canopy,
   },
   heroImage: {
     width: "100%" as unknown as number,
@@ -544,20 +547,20 @@ const styles = StyleSheet.create({
   heroEyebrow: {
     fontSize: 9,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
     textTransform: "uppercase" as const,
     letterSpacing: 1.2,
   },
   heroTitle: {
     fontSize: 22,
     fontWeight: "700",
-    color: colors.bone,
+    color: c.bone,
     lineHeight: 26,
     letterSpacing: -0.4,
   },
   heroSubtitle: {
     fontSize: 13,
-    color: colors.bone72,
+    color: c.bone72,
     lineHeight: 18,
   },
   heroActions: { flexDirection: "row", gap: 8, marginTop: 8 },
@@ -565,21 +568,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 999,
   },
-  heroBtnPrimaryText: { fontSize: 13, fontWeight: "700", color: colors.ink },
+  heroBtnPrimaryText: { fontSize: 13, fontWeight: "700", color: c.ink },
   heroBtnSecondary: {
     backgroundColor: "transparent",
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.bone48,
+    borderColor: c.bone48,
   },
-  heroBtnSecondaryText: { fontSize: 13, fontWeight: "600", color: colors.bone },
+  heroBtnSecondaryText: { fontSize: 13, fontWeight: "600", color: c.bone },
 
   // Trust bar
   trustBar: {
@@ -595,7 +598,7 @@ const styles = StyleSheet.create({
   },
   trustText: {
     fontSize: 11,
-    color: colors.bone72,
+    color: c.bone72,
     fontWeight: "500",
   },
 
@@ -610,7 +613,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: "600",
-    color: colors.bone,
+    color: c.bone,
     letterSpacing: -0.3,
   },
   seeAllBtn: {
@@ -620,7 +623,7 @@ const styles = StyleSheet.create({
   },
   seeAllText: {
     fontSize: 12,
-    color: colors.bone48,
+    color: c.bone48,
     fontWeight: "500",
   },
 
@@ -633,18 +636,18 @@ const styles = StyleSheet.create({
   areaCard: {
     flex: 1,
     minWidth: "47%" as unknown as number,
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     borderRadius: 16,
     padding: 13,
     gap: 4,
     borderWidth: 1,
-    borderColor: colors.bone08,
+    borderColor: c.bone08,
   },
   areaIconWrap: {
     width: 34,
     height: 34,
     borderRadius: 11,
-    backgroundColor: colors.citron12,
+    backgroundColor: c.citron12,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
@@ -652,11 +655,11 @@ const styles = StyleSheet.create({
   areaName: {
     fontSize: 14,
     fontWeight: "600",
-    color: colors.bone,
+    color: c.bone,
   },
   areaDescription: {
     fontSize: 11,
-    color: colors.bone48,
+    color: c.bone48,
     lineHeight: 15,
   },
 
@@ -669,7 +672,7 @@ const styles = StyleSheet.create({
   feedLabel: {
     fontSize: 10,
     fontWeight: "600",
-    color: colors.citron,
+    color: c.citron,
     textTransform: "uppercase" as const,
     letterSpacing: 0.8,
   },
@@ -677,16 +680,16 @@ const styles = StyleSheet.create({
   // Category chips
   categoryChips: { gap: 8, paddingRight: 22 },
   categoryChip: {
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.bone09,
+    borderColor: c.bone09,
   },
   categoryChipText: {
     fontSize: 13,
-    color: colors.bone,
+    color: c.bone,
     fontWeight: "500",
   },
 
@@ -694,7 +697,7 @@ const styles = StyleSheet.create({
   recommendCardWrap: { gap: 4 },
   recommendExplanation: {
     fontSize: 11,
-    color: colors.bone48,
+    color: c.bone48,
     lineHeight: 16,
     paddingHorizontal: 4,
   },
@@ -705,28 +708,28 @@ const styles = StyleSheet.create({
   },
   dismissText: {
     fontSize: 11,
-    color: colors.bone48,
+    color: c.bone48,
     fontWeight: "500",
   },
 
   // Services & Finance cards
   cardList: { gap: 9 },
   highlightCard: {
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     borderRadius: 16,
     padding: 14,
     gap: 4,
     borderWidth: 1,
-    borderColor: colors.bone08,
+    borderColor: c.bone08,
   },
   highlightTitle: {
     fontSize: 15,
     fontWeight: "600",
-    color: colors.bone,
+    color: c.bone,
   },
   highlightDesc: {
     fontSize: 12,
-    color: colors.bone48,
+    color: c.bone48,
     lineHeight: 17,
   },
   highlightFooter: {
@@ -738,38 +741,38 @@ const styles = StyleSheet.create({
   highlightPrice: {
     fontSize: 14,
     fontWeight: "700",
-    color: colors.citron,
+    color: c.citron,
   },
   highlightRate: {
     fontSize: 12,
-    color: colors.bone48,
+    color: c.bone48,
     fontWeight: "500",
   },
   emptyText: {
     fontSize: 13,
-    color: colors.bone48,
+    color: c.bone48,
     paddingVertical: 8,
   },
 
   // CTA
   ctaSection: {
-    backgroundColor: colors.cardDark,
+    backgroundColor: c.cardDark,
     borderRadius: 22,
     padding: 20,
     gap: 8,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.bone08,
+    borderColor: c.bone08,
   },
   ctaTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: colors.bone,
+    color: c.bone,
     letterSpacing: -0.3,
   },
   ctaText: {
     fontSize: 13,
-    color: colors.bone72,
+    color: c.bone72,
     textAlign: "center" as const,
     lineHeight: 18,
   },
@@ -777,7 +780,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
     paddingVertical: 11,
     paddingHorizontal: 20,
     borderRadius: 999,
@@ -786,6 +789,6 @@ const styles = StyleSheet.create({
   ctaPrimaryText: {
     fontSize: 14,
     fontWeight: "700",
-    color: colors.ink,
+    color: c.ink,
   },
 });

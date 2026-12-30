@@ -4,7 +4,8 @@ import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { useCompleteListingContext } from "@/lib/query/hooks/use-onboarding";
 import {
@@ -32,6 +33,8 @@ const PARTICIPATION_MODES: { value: ParticipationMode; label: string; descriptio
 type FormValues = ListingContextOnboardingInput;
 
 export default function FirstListingOnboardingScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const listingContextMutation = useCompleteListingContext();
@@ -164,33 +167,33 @@ export default function FirstListingOnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
-  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
+  title: { fontSize: typography.pageHeading, fontWeight: "700", color: c.primary },
+  subtitle: { fontSize: typography.body, color: c.textSecondary, marginBottom: spacing[2] },
   section: { gap: spacing[1] },
   label: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.text,
+    color: c.text,
   },
   hint: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   optionList: { gap: spacing[2] },
   optionCard: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     padding: spacing[3],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     gap: spacing[1],
   },
   optionCardActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.secondaryLight,
+    borderColor: c.primary,
+    backgroundColor: c.secondaryLight,
   },
   optionHeader: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   checkbox: {
@@ -198,62 +201,62 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: radius.sm,
     borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
   checkboxActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+    borderColor: c.primary,
+    backgroundColor: c.primary,
   },
   optionLabel: {
     fontSize: typography.body,
     fontWeight: "600",
-    color: colors.text,
+    color: c.text,
   },
-  optionLabelActive: { color: colors.primary },
+  optionLabelActive: { color: c.primary },
   optionDescription: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   modeRow: { flexDirection: "row", gap: spacing[3] },
   modeCard: {
     flex: 1,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     padding: spacing[3],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     gap: spacing[1],
     minHeight: layout.touchTargetMin,
     justifyContent: "center",
   },
   modeCardActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.secondaryLight,
+    borderColor: c.primary,
+    backgroundColor: c.secondaryLight,
   },
   modeLabel: {
     fontSize: typography.body,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
     textAlign: "center",
   },
-  modeLabelActive: { color: colors.primary },
+  modeLabelActive: { color: c.primary },
   modeDescription: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
   },
   summary: {
     padding: spacing[2],
     borderRadius: radius.md,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
   summaryText: {
     fontSize: typography.metadata,
-    color: colors.primary,
+    color: c.primary,
     fontWeight: "600",
     textAlign: "center",
   },
-  errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+  errorText: { fontSize: typography.metadata, color: c.error, marginTop: 2 },
   submitRow: { marginTop: spacing[4] },
 });

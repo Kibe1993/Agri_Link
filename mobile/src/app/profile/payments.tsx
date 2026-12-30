@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, FlatList, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUser } from "@clerk/expo";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { RefreshCw } from "lucide-react-native";
 import { usePaymentHistory } from "@/lib/query/hooks/use-profile";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
@@ -16,14 +17,14 @@ const STATUS_LABELS: Record<PaymentStatus, string> = {
   reversed: "Reversed",
 };
 
-const STATUS_COLORS: Record<PaymentStatus, string> = {
-  initiated: colors.textSecondary,
-  pending: colors.copper,
-  successful: colors.success,
-  failed: colors.error,
-  cancelled: colors.textSecondary,
-  reversed: colors.textSecondary,
-};
+const createStatusColors = (c: ColorTokens): Record<PaymentStatus, string> => ({
+  initiated: c.textSecondary,
+  pending: c.copper,
+  successful: c.success,
+  failed: c.error,
+  cancelled: c.textSecondary,
+  reversed: c.textSecondary,
+});
 
 const FULFILMENT_LABELS: Record<FulfilmentStatus, string> = {
   pending: "Processing",
@@ -31,17 +32,21 @@ const FULFILMENT_LABELS: Record<FulfilmentStatus, string> = {
   failed: "Fulfilment failed",
 };
 
-const FULFILMENT_COLORS: Record<FulfilmentStatus, string> = {
-  pending: colors.copper,
-  fulfilled: colors.success,
-  failed: colors.error,
-};
+const createFulfilmentColors = (c: ColorTokens): Record<FulfilmentStatus, string> => ({
+  pending: c.copper,
+  fulfilled: c.success,
+  failed: c.error,
+});
 
 function isInFlight(status: PaymentStatus): boolean {
   return status === "initiated" || status === "pending";
 }
 
 export default function PaymentHistoryScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
+  const statusColors = createStatusColors(colors);
+  const fulfilmentColors = createFulfilmentColors(colors);
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
@@ -83,8 +88,8 @@ export default function PaymentHistoryScreen() {
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <Text style={styles.amount}>KES {item.amount.toLocaleString()}</Text>
-                <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[item.status] + "20" }]}>
-                  <Text style={[styles.statusText, { color: STATUS_COLORS[item.status] }]}>
+                <View style={[styles.statusBadge, { backgroundColor: statusColors[item.status] + "20" }]}>
+                  <Text style={[styles.statusText, { color: statusColors[item.status] }]}>
                     {STATUS_LABELS[item.status]}
                   </Text>
                 </View>
@@ -92,8 +97,8 @@ export default function PaymentHistoryScreen() {
               <Text style={styles.purpose}>{item.payment_purpose.replace(/_/g, " ")}</Text>
               <View style={styles.metaRow}>
                 <Text style={styles.date}>{new Date(item.created_at).toLocaleDateString("en-KE")}</Text>
-                <View style={[styles.fulfilmentBadge, { backgroundColor: FULFILMENT_COLORS[item.fulfilment_status] + "20" }]}>
-                  <Text style={[styles.fulfilmentText, { color: FULFILMENT_COLORS[item.fulfilment_status] }]}>
+                <View style={[styles.fulfilmentBadge, { backgroundColor: fulfilmentColors[item.fulfilment_status] + "20" }]}>
+                  <Text style={[styles.fulfilmentText, { color: fulfilmentColors[item.fulfilment_status] }]}>
                     {FULFILMENT_LABELS[item.fulfilment_status]}
                   </Text>
                 </View>
@@ -115,18 +120,18 @@ export default function PaymentHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.primary },
+  title: { fontSize: typography.cardHeading, fontWeight: "700", color: c.primary },
   refreshButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -135,28 +140,28 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[1],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: c.primary,
   },
-  refreshText: { fontSize: typography.metadata, fontWeight: "600", color: colors.primary },
+  refreshText: { fontSize: typography.metadata, fontWeight: "600", color: c.primary },
   list: { padding: spacing[4], gap: spacing[3] },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[3],
     gap: 2,
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  amount: { fontSize: typography.body, fontWeight: "700", color: colors.text },
+  amount: { fontSize: typography.body, fontWeight: "700", color: c.text },
   statusBadge: { paddingHorizontal: spacing[2], paddingVertical: 2, borderRadius: radius.pill },
   statusText: { fontSize: typography.metadata, fontWeight: "600" },
-  purpose: { fontSize: typography.bodySm, color: colors.textSecondary, textTransform: "capitalize" },
+  purpose: { fontSize: typography.bodySm, color: c.textSecondary, textTransform: "capitalize" },
   metaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 2 },
-  date: { fontSize: typography.metadata, color: colors.textSecondary },
+  date: { fontSize: typography.metadata, color: c.textSecondary },
   fulfilmentBadge: { paddingHorizontal: spacing[2], paddingVertical: 2, borderRadius: radius.pill },
   fulfilmentText: { fontSize: typography.metadata, fontWeight: "600" },
-  processingText: { fontSize: typography.metadata, color: colors.copper, fontStyle: "italic", marginTop: 2 },
-  receipt: { fontSize: typography.metadata, color: colors.textSecondary, marginTop: 2 },
-  failureReason: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+  processingText: { fontSize: typography.metadata, color: c.copper, fontStyle: "italic", marginTop: 2 },
+  receipt: { fontSize: typography.metadata, color: c.textSecondary, marginTop: 2 },
+  failureReason: { fontSize: typography.metadata, color: c.error, marginTop: 2 },
 });

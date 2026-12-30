@@ -1,7 +1,10 @@
 import { StyleSheet, View, Text, ActivityIndicator } from "react-native";
-import { colors, spacing, typography } from "@/styles/tokens";
+import { spacing, typography, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 export function EmptyState({ title, message }: { title: string; message?: string }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
@@ -11,6 +14,8 @@ export function EmptyState({ title, message }: { title: string; message?: string
 }
 
 export function ErrorState({ title, message, onRetry }: { title: string; message?: string; onRetry?: () => void }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
       <Text style={[styles.title, { color: colors.error }]}>{title}</Text>
@@ -25,6 +30,8 @@ export function ErrorState({ title, message, onRetry }: { title: string; message
 }
 
 export function LoadingState({ label }: { label?: string }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
       <ActivityIndicator size="large" color={colors.primary} />
@@ -33,7 +40,7 @@ export function LoadingState({ label }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
@@ -44,17 +51,17 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.cardHeading,
     fontWeight: "600",
-    color: colors.text,
+    color: c.text,
     textAlign: "center",
   },
   message: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
   },
   retry: {
     fontSize: typography.bodySm,
-    color: colors.copper,
+    color: c.copper,
     fontWeight: "600",
     marginTop: spacing[2],
   },

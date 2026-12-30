@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Dimensions, Modal, ActivityIndicator, Image, Alert } from "react-native";
 import { useState, useCallback, useRef, type ComponentRef } from "react";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ImageIcon, ChevronLeft, ChevronRight, X, Play, FileText, Download, ChevronDown } from "lucide-react-native";
 import { getGalleryImageUrl, getThumbnailUrl } from "@/lib/cloudinary/transforms";
 
@@ -55,6 +56,8 @@ const SCREEN_WIDTH = Dimensions.get("window").width;
 type ScrollViewInstance = ComponentRef<typeof ScrollView>;
 
 export function MediaGallery({ items, listingTitle }: MediaGalleryProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -319,6 +322,8 @@ export function MediaGallery({ items, listingTitle }: MediaGalleryProps) {
 
 /** IO-4: Video player using expo-video */
 function VideoPlayerModal({ url, onClose }: { url: string; onClose: () => void }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   if (!useVideoPlayer || !VideoView) {
     return (
       <View style={styles.videoModal}>
@@ -356,11 +361,11 @@ function VideoPlayerModal({ url, onClose }: { url: string; onClose: () => void }
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     width: SCREEN_WIDTH,
     height: SCREEN_WIDTH * 0.75,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
   scroll: { flex: 1 },
   slide: { width: SCREEN_WIDTH, height: SCREEN_WIDTH * 0.75 },
@@ -370,10 +375,10 @@ const styles = StyleSheet.create({
     height: 240,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     gap: spacing[2],
   },
-  emptyText: { fontSize: typography.bodySm, color: colors.textSecondary },
+  emptyText: { fontSize: typography.bodySm, color: c.textSecondary },
   navButton: {
     position: "absolute",
     top: "50%",
@@ -402,7 +407,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: "rgba(255,255,255,0.5)",
   },
-  indicatorActive: { backgroundColor: colors.surface, width: 18 },
+  indicatorActive: { backgroundColor: c.surface, width: 18 },
   counterBadge: {
     position: "absolute",
     top: spacing[2],
@@ -412,7 +417,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
   },
-  counterText: { fontSize: typography.metadata, color: colors.surface, fontWeight: "600" },
+  counterText: { fontSize: typography.metadata, color: c.surface, fontWeight: "600" },
   playOverlay: {
     position: "absolute",
     top: 0,
@@ -425,17 +430,17 @@ const styles = StyleSheet.create({
   mediaPlaceholder: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
   docPlaceholder: {
     alignItems: "center",
     justifyContent: "center",
     gap: spacing[2],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
   },
   docFilename: {
     fontSize: typography.bodySm,
-    color: colors.text,
+    color: c.text,
     fontWeight: "600",
     paddingHorizontal: spacing[4],
     textAlign: "center",
@@ -444,12 +449,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[1],
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
     borderRadius: radius.pill,
   },
-  docBadgeText: { fontSize: typography.metadata, color: colors.surface, fontWeight: "600" },
+  docBadgeText: { fontSize: typography.metadata, color: c.surface, fontWeight: "600" },
   // Lightbox styles
   lightbox: {
     flex: 1,
@@ -504,7 +509,7 @@ const styles = StyleSheet.create({
   docModalFilename: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.surface,
+    color: c.surface,
     textAlign: "center",
   },
   docModalHint: {
@@ -517,13 +522,13 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     paddingHorizontal: spacing[5],
     paddingVertical: spacing[3],
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     borderRadius: radius.pill,
     marginTop: spacing[2],
   },
   downloadButtonText: {
     fontSize: typography.body,
-    color: colors.surface,
+    color: c.surface,
     fontWeight: "700",
   },
 });

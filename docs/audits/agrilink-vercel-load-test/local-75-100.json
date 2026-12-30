@@ -1,0 +1,440 @@
+{
+    "metrics": {
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 3.9566807130730064,
+            "min": 0,
+            "med": 0,
+            "max": 189.9102,
+            "p(90)": 0
+        },
+        "http_req_duration": {
+            "med": 746.3735,
+            "max": 2653.9787,
+            "p(90)": 899.2235999999999,
+            "p(95)": 1010.7434999999999,
+            "avg": 785.4338814261467,
+            "min": 567.365,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "network_errors": {
+            "fails": 2844,
+            "passes": 0,
+            "thresholds": {
+                "rate<0.02": false
+            },
+            "value": 0
+        },
+        "data_received": {
+            "count": 86510324,
+            "rate": 554798.0323750714
+        },
+        "business_errors": {
+            "passes": 0,
+            "fails": 2844,
+            "thresholds": {
+                "rate<0.10": false
+            },
+            "value": 0
+        },
+        "vus": {
+            "value": 2,
+            "min": 0,
+            "max": 100
+        },
+        "iteration_duration": {
+            "p(95)": 4715.7638,
+            "avg": 3372.6361769569967,
+            "min": 1685.576,
+            "med": 3382.2786,
+            "max": 6313.1044,
+            "p(90)": 4559.9322
+        },
+        "checks": {
+            "passes": 6687,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_sending": {
+            "avg": 0.06437015280135827,
+            "min": 0,
+            "med": 0,
+            "max": 1.7712,
+            "p(90)": 0.29531999999999997,
+            "p(95)": 0.3735799999999997
+        },
+        "http_req_waiting": {
+            "max": 2569.3909,
+            "p(90)": 845.6795999999999,
+            "p(95)": 932.74254,
+            "avg": 726.2811155178265,
+            "min": 457.6864,
+            "med": 726.6242
+        },
+        "http_req_receiving": {
+            "med": 0.5914,
+            "max": 988.8152,
+            "p(90)": 295.09015999999997,
+            "p(95)": 364.54749999999996,
+            "avg": 59.08839575551781,
+            "min": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 2945,
+            "thresholds": {
+                "rate<0.05": false
+            },
+            "value": 0
+        },
+        "homepage_latency": {
+            "min": 714.8692,
+            "med": 832.0412,
+            "max": 1500.605,
+            "p(90)": 1041.87388,
+            "p(95)": 1209.6265299999998,
+            "avg": 867.0097896551731
+        },
+        "http_req_blocked": {
+            "max": 348.1739,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 7.192531103565363,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_connecting": {
+            "avg": 3.1912736162988127,
+            "min": 0,
+            "med": 0,
+            "max": 174.3434,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_errors": {
+            "passes": 0,
+            "fails": 2844,
+            "thresholds": {
+                "rate<0.05": false
+            },
+            "value": 0
+        },
+        "iterations": {
+            "count": 2721,
+            "rate": 17.45000337870159
+        },
+        "search_latency": {
+            "max": 2151.0713,
+            "p(90)": 814.92832,
+            "p(95)": 977.44028,
+            "avg": 760.0886789979393,
+            "min": 673.9907,
+            "med": 733.7632
+        },
+        "listing_detail_latency": {
+            "avg": 748.9590037593986,
+            "min": 676.6202,
+            "med": 726.10615,
+            "max": 1555.0231,
+            "p(90)": 778.90291,
+            "p(95)": 886.2388499999994
+        },
+        "status_200": {
+            "count": 2844,
+            "rate": 18.238812792733306
+        },
+        "data_sent": {
+            "rate": 3403.1097915881583,
+            "count": 530651
+        },
+        "categories_latency": {
+            "med": 734.39625,
+            "max": 1337.0274,
+            "p(90)": 809.7244000000001,
+            "p(95)": 876.55885,
+            "avg": 752.9459220930233,
+            "min": 683.1795
+        },
+        "counties_latency": {
+            "med": 595.8359,
+            "max": 769.951,
+            "p(90)": 623.6939199999999,
+            "p(95)": 639.7965099999999,
+            "avg": 600.8350388059699,
+            "min": 567.365
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 785.4338814261467,
+            "min": 567.365,
+            "med": 746.3735,
+            "max": 2653.9787,
+            "p(90)": 899.2235999999999,
+            "p(95)": 1010.7434999999999
+        },
+        "group_duration": {
+            "min": 568.4397,
+            "med": 752.3478,
+            "max": 2153.1333,
+            "p(90)": 1001.8899,
+            "p(95)": 1393.3813,
+            "avg": 818.5541571848585
+        },
+        "vus_max": {
+            "value": 100,
+            "min": 100,
+            "max": 100
+        },
+        "http_reqs": {
+            "count": 2945,
+            "rate": 18.886534344092684
+        },
+        "contact_latency": {
+            "max": 1499.6494,
+            "p(90)": 948.8798400000001,
+            "p(95)": 1110.33408,
+            "avg": 879.3448992248062,
+            "min": 797.786,
+            "med": 849.4744
+        }
+    },
+    "setup_data": {
+        "baseUrl": "https://agri-link-taupe.vercel.app"
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "view_listing_detail": {
+                "name": "view_listing_detail",
+                "path": "::view_listing_detail",
+                "id": "59877455348cc79ff590cd2747fab8d9",
+                "groups": {},
+                "checks": {
+                        "listing detail 200": {
+                            "name": "listing detail 200",
+                            "path": "::view_listing_detail::listing detail 200",
+                            "id": "2a758b813f704a6a7f0acd1e9751614f",
+                            "passes": 532,
+                            "fails": 0
+                        },
+                        "listing has title": {
+                            "path": "::view_listing_detail::listing has title",
+                            "id": "e2f37feabe077ad00ed09d2177af226e",
+                            "passes": 532,
+                            "fails": 0,
+                            "name": "listing has title"
+                        },
+                        "listing has id": {
+                            "id": "41eb2eed4b907ff0c368ef2a44153a26",
+                            "passes": 532,
+                            "fails": 0,
+                            "name": "listing has id",
+                            "path": "::view_listing_detail::listing has id"
+                        }
+                    }
+            },
+            "browse_homepage": {
+                "name": "browse_homepage",
+                "path": "::browse_homepage",
+                "id": "396251dbd5999196e0bd6a5726a909f3",
+                "groups": {},
+                "checks": {
+                        "homepage 200": {
+                            "id": "03baa378dc3e448d4b4ca859fda4220a",
+                            "passes": 435,
+                            "fails": 0,
+                            "name": "homepage 200",
+                            "path": "::browse_homepage::homepage 200"
+                        }
+                    }
+            },
+            "record_view": {
+                "name": "record_view",
+                "path": "::record_view",
+                "id": "bdc6b67b2044a188c5526a157ab4118c",
+                "groups": {},
+                "checks": {
+                        "view recorded": {
+                            "path": "::record_view::view recorded",
+                            "id": "36fe9decca4eb1ffaa271594029c1ed1",
+                            "passes": 138,
+                            "fails": 0,
+                            "name": "view recorded"
+                        }
+                    }
+            },
+            "search_listings": {
+                "name": "search_listings",
+                "path": "::search_listings",
+                "id": "1798204cbeaae478f3ccfad733b76a2a",
+                "groups": {},
+                "checks": {
+                        "search 200": {
+                            "name": "search 200",
+                            "path": "::search_listings::search 200",
+                            "id": "78a5882a5dbfff4306fc40c3c978d4f6",
+                            "passes": 646,
+                            "fails": 0
+                        },
+                        "search has ok=true": {
+                            "id": "b9eecc07955756fa40b511fd96098a8c",
+                            "passes": 646,
+                            "fails": 0,
+                            "name": "search has ok=true",
+                            "path": "::search_listings::search has ok=true"
+                        },
+                        "search has results array": {
+                            "name": "search has results array",
+                            "path": "::search_listings::search has results array",
+                            "id": "9ad29dcc5b3973b82a8a6a02657e68ce",
+                            "passes": 646,
+                            "fails": 0
+                        },
+                        "search has pagination": {
+                            "name": "search has pagination",
+                            "path": "::search_listings::search has pagination",
+                            "id": "2e49103151d003ac787f83cac1fc3294",
+                            "passes": 646,
+                            "fails": 0
+                        }
+                    }
+            },
+            "filter_price": {
+                "name": "filter_price",
+                "path": "::filter_price",
+                "id": "78ccd94014dbaea2d5559a612c822f12",
+                "groups": {},
+                "checks": {
+                        "price filter 200": {
+                            "passes": 291,
+                            "fails": 0,
+                            "name": "price filter 200",
+                            "path": "::filter_price::price filter 200",
+                            "id": "be2646f1dda42a3e1bb87097a6d3ab66"
+                        },
+                        "price filter has results": {
+                            "path": "::filter_price::price filter has results",
+                            "id": "3f287b2d5669a8c3ba752d6509a7aee1",
+                            "passes": 291,
+                            "fails": 0,
+                            "name": "price filter has results"
+                        }
+                    }
+            },
+            "view_counties": {
+                "path": "::view_counties",
+                "id": "7557495d16a8af98e445ee6584557bcd",
+                "groups": {},
+                "checks": {
+                        "counties 200": {
+                            "name": "counties 200",
+                            "path": "::view_counties::counties 200",
+                            "id": "8fce3654d0337c642e8abd799cc2051a",
+                            "passes": 67,
+                            "fails": 0
+                        },
+                        "counties is array": {
+                            "name": "counties is array",
+                            "path": "::view_counties::counties is array",
+                            "id": "2b29e73f2c580ead4794d6d053d0f4ed",
+                            "passes": 67,
+                            "fails": 0
+                        }
+                    },
+                "name": "view_counties"
+            },
+            "filter_category": {
+                "name": "filter_category",
+                "path": "::filter_category",
+                "id": "1ee70ae2320562dbd6d8f5946daf18ff",
+                "groups": {},
+                "checks": {
+                        "category filter 200": {
+                            "path": "::filter_category::category filter 200",
+                            "id": "fc420e738caea68381701795b5cd387e",
+                            "passes": 274,
+                            "fails": 0,
+                            "name": "category filter 200"
+                        },
+                        "category filter has results": {
+                            "id": "3ea847517bc3f351d0945e723d0f0a38",
+                            "passes": 274,
+                            "fails": 0,
+                            "name": "category filter has results",
+                            "path": "::filter_category::category filter has results"
+                        }
+                    }
+            },
+            "paginated_search": {
+                "name": "paginated_search",
+                "path": "::paginated_search",
+                "id": "67bfe33978ac0ddfb882d75189d3a9d7",
+                "groups": {},
+                "checks": {
+                        "page1 200": {
+                            "name": "page1 200",
+                            "path": "::paginated_search::page1 200",
+                            "id": "a5b41e16e4c46e2869a43c4b67ca79d6",
+                            "passes": 123,
+                            "fails": 0
+                        },
+                        "page2 200": {
+                            "name": "page2 200",
+                            "path": "::paginated_search::page2 200",
+                            "id": "e7caa2b4a267d42837a542fa917131f8",
+                            "passes": 123,
+                            "fails": 0
+                        },
+                        "no duplicate across pages": {
+                            "path": "::paginated_search::no duplicate across pages",
+                            "id": "49fd95a84913cfe1ffc1fcbcc2e6538e",
+                            "passes": 123,
+                            "fails": 0,
+                            "name": "no duplicate across pages"
+                        }
+                    }
+            },
+            "contact_seller": {
+                "name": "contact_seller",
+                "path": "::contact_seller",
+                "id": "ed3532c66957c0053423bbecb41c8105",
+                "groups": {},
+                "checks": {
+                        "contact 200/403/429": {
+                            "id": "9b98c90ab7fd120d9a43ea951f614938",
+                            "passes": 129,
+                            "fails": 0,
+                            "name": "contact 200/403/429",
+                            "path": "::contact_seller::contact 200/403/429"
+                        }
+                    }
+            },
+            "view_categories": {
+                "checks": {
+                    "categories 200": {
+                        "fails": 0,
+                        "name": "categories 200",
+                        "path": "::view_categories::categories 200",
+                        "id": "4cb9f38d8b7e39a2535d5414bfc4402c",
+                        "passes": 86
+                    },
+                    "categories is array": {
+                        "name": "categories is array",
+                        "path": "::view_categories::categories is array",
+                        "id": "82f06c7ac2a5dd348c28c0e306d7d9ee",
+                        "passes": 86,
+                        "fails": 0
+                    }
+                },
+                "name": "view_categories",
+                "path": "::view_categories",
+                "id": "abe633b668ec552eae5a2776eb827fef",
+                "groups": {}
+            }
+        },
+        "checks": {}
+    }
+}

@@ -1,0 +1,377 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+Init   [   0% ] Loading test script...
+Init   [   0% ] Building the archive...
+Init   [   0% ] Validating script options
+Init   [   0% ] Uploading archive
+time="2026-12-30T19:14:54+03:00" level=warning msg="This test uses k6 v0. Switch to v2 to use the latest features and improvements: https://grafana.com/docs/k6/latest/get-started/migrating-to-v2/" source=grafana-k6-cloud
+     execution: cloud
+        script: docs/audits/agrilink-vercel-load-test/load-test-vercel.js
+        output: https://patienttricycle1037.grafana.net/a/k6-app/runs/9278601
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 3m0s max duration (incl. graceful stop):
+              * default: Up to 100 looping VUs for 2m30s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+Run    [   0% ] Initializing the cloud test
+
+Run    [   0% ] Waiting...
+
+Run    [   0% ] Waiting...
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] 0m00.0s/3m0s
+
+Run    [   0% ] 0m01.0s/3m0s
+
+Run    [   0% ] 0m02.0s/3m0s
+
+Run    [   0% ] 0m03.0s/3m0s
+
+Run    [   0% ] 0m04.0s/3m0s
+
+Run    [   0% ] 0m05.0s/3m0s
+
+Run    [   0% ] 0m06.0s/3m0s
+time="2026-12-30T19:15:04+03:00" level=info msg="Base URL: https://agri-link-taupe.vercel.app" detected_level=info instance_id=0 lz="amazon:us:columbus" service_name=unknown_service source=console test_run_id=9278601
+time="2026-12-30T19:15:04+03:00" level=info msg="Stages: [{\"target\":75,\"duration\":\"1m\"},{\"target\":100,\"duration\":\"1m\"},{\"target\":0,\"duration\":\"30s\"}]" detected_level=info instance_id=0 lz="amazon:us:columbus" service_name=unknown_service source=console test_run_id=9278601
+time="2026-12-30T19:15:06+03:00" level=info msg="Health check passed (categories endpoint)." detected_level=info instance_id=0 lz="amazon:us:columbus" service_name=unknown_service source=console test_run_id=9278601
+
+Run    [   0% ] 0m07.0s/3m0s
+
+Run    [   0% ] 0m08.0s/3m0s
+
+Run    [   0% ] 0m09.0s/3m0s
+
+Run    [   0% ] 0m10.0s/3m0s
+
+Run    [   0% ] 0m11.0s/3m0s
+
+Run    [   0% ] 0m12.0s/3m0s
+
+Run    [   0% ] 0m13.0s/3m0s
+
+Run    [   7% ] 0m14.0s/3m0s
+
+Run    [   7% ] 0m15.0s/3m0s
+
+Run    [   7% ] 0m16.0s/3m0s
+
+Run    [   7% ] 0m17.0s/3m0s
+
+Run    [   7% ] 0m18.0s/3m0s
+
+Run    [   7% ] 0m19.0s/3m0s
+
+Run    [   7% ] 0m20.0s/3m0s
+
+Run    [   7% ] 0m21.0s/3m0s
+
+Run    [   7% ] 0m22.0s/3m0s
+
+Run    [   7% ] 0m23.0s/3m0s
+
+Run    [  13% ] 0m24.0s/3m0s
+
+Run    [  13% ] 0m25.0s/3m0s
+
+Run    [  13% ] 0m26.0s/3m0s
+
+Run    [  13% ] 0m27.0s/3m0s
+
+Run    [  13% ] 0m28.0s/3m0s
+
+Run    [  13% ] 0m29.0s/3m0s
+
+Run    [  13% ] 0m30.0s/3m0s
+
+Run    [  13% ] 0m31.0s/3m0s
+
+Run    [  13% ] 0m32.0s/3m0s
+
+Run    [  13% ] 0m33.0s/3m0s
+
+Run    [  13% ] 0m34.0s/3m0s
+
+Run    [  13% ] 0m35.0s/3m0s
+
+Run    [  20% ] 0m36.0s/3m0s
+
+Run    [  20% ] 0m37.0s/3m0s
+
+Run    [  20% ] 0m38.0s/3m0s
+
+Run    [  20% ] 0m39.0s/3m0s
+
+Run    [  20% ] 0m40.0s/3m0s
+
+Run    [  20% ] 0m41.0s/3m0s
+
+Run    [  20% ] 0m42.0s/3m0s
+
+Run    [  20% ] 0m43.0s/3m0s
+
+Run    [  20% ] 0m44.0s/3m0s
+
+Run    [  20% ] 0m45.0s/3m0s
+
+Run    [  20% ] 0m46.0s/3m0s
+
+Run    [  20% ] 0m47.0s/3m0s
+
+Run    [  27% ] 0m48.0s/3m0s
+
+Run    [  27% ] 0m49.0s/3m0s
+
+Run    [  27% ] 0m50.0s/3m0s
+
+Run    [  27% ] 0m51.0s/3m0s
+
+Run    [  27% ] 0m52.0s/3m0s
+
+Run    [  27% ] 0m53.0s/3m0s
+
+Run    [  27% ] 0m54.0s/3m0s
+
+Run    [  27% ] 0m55.0s/3m0s
+
+Run    [  27% ] 0m56.0s/3m0s
+
+Run    [  27% ] 0m57.0s/3m0s
+
+Run    [  27% ] 0m58.0s/3m0s
+
+Run    [  27% ] 0m59.0s/3m0s
+
+Run    [  33% ] 1m00.0s/3m0s
+
+Run    [  33% ] 1m01.0s/3m0s
+
+Run    [  33% ] 1m02.0s/3m0s
+
+Run    [  33% ] 1m03.0s/3m0s
+
+Run    [  33% ] 1m04.0s/3m0s
+
+Run    [  33% ] 1m05.0s/3m0s
+
+Run    [  33% ] 1m06.0s/3m0s
+
+Run    [  33% ] 1m07.0s/3m0s
+
+Run    [  33% ] 1m08.0s/3m0s
+
+Run    [  33% ] 1m09.0s/3m0s
+
+Run    [  33% ] 1m10.0s/3m0s
+
+Run    [  33% ] 1m11.0s/3m0s
+
+Run    [  40% ] 1m12.0s/3m0s
+
+Run    [  40% ] 1m13.0s/3m0s
+
+Run    [  40% ] 1m14.0s/3m0s
+
+Run    [  40% ] 1m15.0s/3m0s
+
+Run    [  40% ] 1m16.0s/3m0s
+
+Run    [  40% ] 1m17.0s/3m0s
+
+Run    [  40% ] 1m18.0s/3m0s
+
+Run    [  40% ] 1m19.0s/3m0s
+
+Run    [  40% ] 1m20.0s/3m0s
+
+Run    [  40% ] 1m21.0s/3m0s
+
+Run    [  40% ] 1m22.0s/3m0s
+
+Run    [  40% ] 1m23.0s/3m0s
+
+Run    [  47% ] 1m24.0s/3m0s
+
+Run    [  47% ] 1m25.0s/3m0s
+
+Run    [  47% ] 1m26.0s/3m0s
+
+Run    [  47% ] 1m27.0s/3m0s
+
+Run    [  47% ] 1m28.0s/3m0s
+
+Run    [  47% ] 1m29.0s/3m0s
+
+Run    [  47% ] 1m30.0s/3m0s
+
+Run    [  47% ] 1m31.0s/3m0s
+
+Run    [  47% ] 1m32.0s/3m0s
+
+Run    [  47% ] 1m33.0s/3m0s
+
+Run    [  47% ] 1m34.0s/3m0s
+
+Run    [  47% ] 1m35.0s/3m0s
+
+Run    [  53% ] 1m36.0s/3m0s
+
+Run    [  53% ] 1m37.0s/3m0s
+
+Run    [  53% ] 1m38.0s/3m0s
+
+Run    [  53% ] 1m39.0s/3m0s
+
+Run    [  53% ] 1m40.0s/3m0s
+
+Run    [  53% ] 1m41.0s/3m0s
+
+Run    [  53% ] 1m42.0s/3m0s
+
+Run    [  53% ] 1m43.0s/3m0s
+
+Run    [  53% ] 1m44.0s/3m0s
+
+Run    [  53% ] 1m45.0s/3m0s
+
+Run    [  53% ] 1m46.0s/3m0s
+
+Run    [  53% ] 1m47.0s/3m0s
+
+Run    [  60% ] 1m48.0s/3m0s
+
+Run    [  60% ] 1m49.0s/3m0s
+
+Run    [  60% ] 1m50.0s/3m0s
+
+Run    [  60% ] 1m51.0s/3m0s
+
+Run    [  60% ] 1m52.0s/3m0s
+
+Run    [  60% ] 1m53.0s/3m0s
+
+Run    [  60% ] 1m54.0s/3m0s
+
+Run    [  60% ] 1m55.0s/3m0s
+
+Run    [  60% ] 1m56.0s/3m0s
+
+Run    [  60% ] 1m57.0s/3m0s
+
+Run    [  60% ] 1m58.0s/3m0s
+
+Run    [  60% ] 1m59.0s/3m0s
+
+Run    [  67% ] 2m00.0s/3m0s
+
+Run    [  67% ] 2m01.0s/3m0s
+
+Run    [  67% ] 2m02.0s/3m0s
+
+Run    [  67% ] 2m03.0s/3m0s
+
+Run    [  67% ] 2m04.0s/3m0s
+
+Run    [  67% ] 2m05.0s/3m0s
+
+Run    [  67% ] 2m06.0s/3m0s
+
+Run    [  67% ] 2m07.0s/3m0s
+
+Run    [  67% ] 2m08.0s/3m0s
+
+Run    [  67% ] 2m09.0s/3m0s
+
+Run    [  67% ] 2m10.0s/3m0s
+
+Run    [  67% ] 2m11.0s/3m0s
+
+Run    [  73% ] 2m12.0s/3m0s
+
+Run    [  73% ] 2m13.0s/3m0s
+
+Run    [  73% ] 2m14.0s/3m0s
+
+Run    [  73% ] 2m15.0s/3m0s
+
+Run    [  73% ] 2m16.0s/3m0s
+
+Run    [  73% ] 2m17.0s/3m0s
+
+Run    [  73% ] 2m18.0s/3m0s
+
+Run    [  73% ] 2m19.0s/3m0s
+
+Run    [  73% ] 2m20.0s/3m0s
+
+Run    [  73% ] 2m21.0s/3m0s
+
+Run    [  73% ] 2m22.0s/3m0s
+
+Run    [  73% ] 2m23.0s/3m0s
+
+Run    [  80% ] 2m24.0s/3m0s
+
+Run    [  80% ] 2m25.0s/3m0s
+
+Run    [  80% ] 2m26.0s/3m0s
+
+Run    [  80% ] 2m27.0s/3m0s
+
+Run    [  80% ] 2m28.0s/3m0s
+
+Run    [  80% ] 2m29.0s/3m0s
+
+Run    [  80% ] 2m30.0s/3m0s
+
+Run    [  80% ] 2m31.0s/3m0s
+
+Run    [  80% ] 2m32.0s/3m0s
+
+Run    [  80% ] 2m33.0s/3m0s
+
+Run    [  87% ] 2m34.0s/3m0s
+
+Run    [  87% ] 2m35.0s/3m0s
+
+Run    [  93% ] 2m36.0s/3m0s
+
+Run    [  93% ] 2m37.0s/3m0s
+
+Run    [  93% ] 2m38.0s/3m0s
+
+Run    [  93% ] 2m39.0s/3m0s
+
+Run    [  93% ] 2m40.0s/3m0s
+
+Run    [  93% ] 2m41.0s/3m0s
+
+Run    [  93% ] 2m42.0s/3m0s
+     test status: Finished
+
+Run    [ 100% ] Finished
+time="2026-12-30T19:17:49+03:00" level=error msg="Thresholds have been crossed"

@@ -1,5 +1,6 @@
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import { colors, radius, spacing, shadows } from "@/styles/tokens";
+import { radius, spacing, shadows, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import type { ReactNode } from "react";
 
 interface CardProps {
@@ -17,6 +18,8 @@ const elevationMap = {
 } as const;
 
 export function Card({ children, style, padded = true, elevation = "sm" }: CardProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   return (
     <View
       style={[
@@ -31,12 +34,12 @@ export function Card({ children, style, padded = true, elevation = "sm" }: CardP
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   base: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   padded: {
     padding: spacing[4],

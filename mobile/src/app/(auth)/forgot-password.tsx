@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Mail } from "lucide-react-native";
 import { Button } from "@/components/primitives/button";
 
@@ -16,6 +17,8 @@ import { Button } from "@/components/primitives/button";
  * built-in reset flow.
  */
 export default function ForgotPasswordScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const router = useRouter();
 
   useEffect(() => {
@@ -50,8 +53,8 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: {
     flex: 1,
     justifyContent: "center",
@@ -63,24 +66,24 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
     fontSize: 24,
     fontWeight: "700",
-    color: colors.primary,
+    color: c.primary,
   },
   body: {
     fontSize: typography.body,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
     lineHeight: typography.body * typography.lineHeightRelaxed,
   },
   redirectNote: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontStyle: "italic",
   },
 });

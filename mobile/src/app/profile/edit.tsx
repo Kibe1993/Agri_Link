@@ -26,13 +26,16 @@ import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { pickFromGallery } from "@/lib/device/media-picker";
 import { uploadProfileImage } from "@/services/profile.service";
 import { Camera } from "lucide-react-native";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { profileEditSchema, type ProfileEditInput } from "@/schemas/profile-edit.schema";
 import type { County } from "@/types/auth.types";
 
 type FormValues = ProfileEditInput;
 
 export default function ProfileEditScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useUser();
@@ -327,8 +330,8 @@ export default function ProfileEditScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[5] },
   header: { alignItems: "center", gap: spacing[2], paddingBottom: spacing[3] },
   avatarContainer: {
@@ -346,43 +349,43 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: c.surface,
   },
   changePhotoText: {
     fontSize: typography.bodySm,
-    color: colors.primary,
+    color: c.primary,
     fontWeight: "600",
   },
   avatarFallback: {
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 36, fontWeight: "700", color: colors.surface },
-  name: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  roleLabel: { fontSize: typography.bodySm, color: colors.textSecondary },
-  adminLabel: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "600" },
+  avatarText: { fontSize: 36, fontWeight: "700", color: c.surface },
+  name: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
+  roleLabel: { fontSize: typography.bodySm, color: c.textSecondary },
+  adminLabel: { fontSize: typography.bodySm, color: c.primary, fontWeight: "600" },
   form: { gap: spacing[4] },
   field: { gap: spacing[2] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
     minHeight: 48,
   },
   textArea: { minHeight: 100, textAlignVertical: "top" },
-  errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+  errorText: { fontSize: typography.metadata, color: c.error, marginTop: 2 },
 });

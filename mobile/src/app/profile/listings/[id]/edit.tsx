@@ -13,7 +13,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft } from "lucide-react-native";
 import { useListing, useUpdateListing } from "@/lib/query/hooks/use-listing";
 import { SelectPicker } from "@/components/create/select-picker";
@@ -40,6 +41,8 @@ const CONDITION_OPTIONS = [
 ];
 
 export default function EditListingScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -337,50 +340,50 @@ export default function EditListingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   headerTitle: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
   },
   scroll: { flex: 1 },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
   notice: {
-    backgroundColor: colors.warningBg,
+    backgroundColor: c.warningBg,
     borderRadius: radius.md,
     padding: spacing[3],
   },
   noticeText: {
     fontSize: typography.bodySm,
-    color: colors.warningText,
+    color: c.warningText,
     lineHeight: typography.bodySm * typography.lineHeightRelaxed,
   },
   field: { gap: spacing[2] },
   row: { flexDirection: "row", gap: spacing[3] },
   flex1: { flex: 1 },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.textSecondary },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
     minHeight: 48,
   },
   textArea: { minHeight: 120, textAlignVertical: "top" },
-  inputDisabled: { opacity: 0.5, backgroundColor: colors.neutralBg },
-  errorText: { fontSize: typography.metadata, color: colors.error, marginTop: 2 },
+  inputDisabled: { opacity: 0.5, backgroundColor: c.neutralBg },
+  errorText: { fontSize: typography.metadata, color: c.error, marginTop: 2 },
 });

@@ -1,5 +1,6 @@
 import { Pressable, Text, type TextStyle, type ViewStyle } from "react-native";
-import { colors, radius, spacing, typography, layout } from "@/styles/tokens";
+import { radius, spacing, typography, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
@@ -14,49 +15,49 @@ interface ButtonProps {
   style?: ViewStyle;
 }
 
-const variantStyles: Record<ButtonVariant, {
+const createVariantStyles = (c: ColorTokens): Record<ButtonVariant, {
   bg: string;
   text: string;
   border: string;
   borderWidth: number;
   shadow: boolean;
-}> = {
+}> => ({
   primary: {
-    bg: colors.primary,
-    text: colors.surface,
-    border: colors.primary,
+    bg: c.primary,
+    text: c.surface,
+    border: c.primary,
     borderWidth: 0,
     shadow: true,
   },
   secondary: {
-    bg: colors.secondary,
-    text: colors.surface,
-    border: colors.secondary,
+    bg: c.secondary,
+    text: c.surface,
+    border: c.secondary,
     borderWidth: 0,
     shadow: true,
   },
   outline: {
-    bg: colors.surface,
-    text: colors.primary,
-    border: colors.border,
+    bg: c.surface,
+    text: c.primary,
+    border: c.border,
     borderWidth: 1,
     shadow: false,
   },
   ghost: {
     bg: "transparent",
-    text: colors.primary,
+    text: c.primary,
     border: "transparent",
     borderWidth: 0,
     shadow: false,
   },
   danger: {
-    bg: colors.error,
-    text: colors.surface,
-    border: colors.error,
+    bg: c.error,
+    text: c.surface,
+    border: c.error,
     borderWidth: 0,
     shadow: true,
   },
-};
+});
 
 const sizeStyles: Record<ButtonSize, { paddingV: number; paddingH: number; fontSize: number }> = {
   sm: { paddingV: spacing[2], paddingH: spacing[4], fontSize: typography.bodySm },
@@ -65,6 +66,8 @@ const sizeStyles: Record<ButtonSize, { paddingV: number; paddingH: number; fontS
 };
 
 export function Button({ variant = "primary", size = "md", label, fullWidth, style, disabled, onPress }: ButtonProps) {
+  const colors = useColors();
+  const variantStyles = createVariantStyles(colors);
   const v = variantStyles[variant];
   const s = sizeStyles[size];
 

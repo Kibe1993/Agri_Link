@@ -1,5 +1,6 @@
 import { StyleSheet, View, Text } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { CreditCard, TrendingUp, TrendingDown } from "lucide-react-native";
 import type { CreditSummary, ListingCredit } from "@/types/credit.types";
 
@@ -8,6 +9,9 @@ type Props = {
 };
 
 export function CreditSummaryCard({ summary }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   return (
     <View style={styles.container}>
       <View style={styles.balanceRow}>
@@ -42,6 +46,9 @@ export function CreditSummaryCard({ summary }: Props) {
 }
 
 function CreditHistoryItem({ credit }: { credit: ListingCredit }) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   const date = new Date(credit.created_at).toLocaleDateString("en-KE", {
     year: "numeric",
     month: "short",
@@ -60,27 +67,27 @@ function CreditHistoryItem({ credit }: { credit: ListingCredit }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[4],
     gap: spacing[3],
   },
   balanceRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  balanceLabel: { fontSize: typography.bodySm, color: colors.textSecondary, flex: 1 },
-  balanceValue: { fontSize: 32, fontWeight: "700", color: colors.primary },
+  balanceLabel: { fontSize: typography.bodySm, color: c.textSecondary, flex: 1 },
+  balanceValue: { fontSize: 32, fontWeight: "700", color: c.primary },
   statsRow: { flexDirection: "row", gap: spacing[4] },
   statItem: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
-  statLabel: { fontSize: typography.metadata, color: colors.textSecondary },
-  statValue: { fontSize: typography.bodySm, fontWeight: "700", color: colors.text },
+  statLabel: { fontSize: typography.metadata, color: c.textSecondary },
+  statValue: { fontSize: typography.bodySm, fontWeight: "700", color: c.text },
   historySection: { gap: spacing[2], marginTop: spacing[2] },
   historyTitle: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -90,11 +97,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   historyItemLeft: { gap: 2 },
-  historyAmount: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
-  historyDate: { fontSize: typography.metadata, color: colors.textSecondary },
+  historyAmount: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
+  historyDate: { fontSize: typography.metadata, color: c.textSecondary },
   historyItemRight: {},
-  historyRemaining: { fontSize: typography.metadata, color: colors.textSecondary },
+  historyRemaining: { fontSize: typography.metadata, color: c.textSecondary },
 });

@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -16,9 +17,13 @@ interface ErrorBoundaryState {
  * missing native module) and shows a recoverable fallback instead of a
  * blank screen. In development the error message is shown; in production
  * a generic message is displayed with a "Reload" button.
+ *
+ * Implemented as a class component (required for error boundaries) that
+ * receives theme colors via a prop, wrapped by a function component that
+ * reads the active theme via `useColors()`.
  */
-export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
+class ErrorBoundaryClass extends Component<ErrorBoundaryProps & { colors: ColorTokens }, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps & { colors: ColorTokens }) {
     super(props);
     this.state = { hasError: false, error: null };
   }
@@ -33,6 +38,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render(): ReactNode {
     if (this.state.hasError) {
+      const styles = createStyles(this.props.colors);
       const isDev = __DEV__;
       return (
         <View style={styles.container}>
@@ -52,28 +58,33 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 }
 
-const styles = StyleSheet.create({
+export function ErrorBoundary({ children }: ErrorBoundaryProps) {
+  const colors = useColors();
+  return <ErrorBoundaryClass colors={colors}>{children}</ErrorBoundaryClass>;
+}
+
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing[6],
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
     gap: spacing[3],
   },
   title: {
     fontSize: typography.pageHeading,
     fontWeight: "700",
-    color: colors.text,
+    color: c.text,
   },
   message: {
     fontSize: typography.body,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
     lineHeight: typography.body * typography.lineHeightNormal,
   },
   button: {
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     paddingHorizontal: spacing[5],
     paddingVertical: spacing[3],
     borderRadius: radius.pill,
@@ -81,6 +92,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: typography.body,
     fontWeight: "600",
-    color: colors.surface,
+    color: c.surface,
   },
 });

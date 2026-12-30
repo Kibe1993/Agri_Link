@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, Pressable, ScrollView, Alert, TextInput } from 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Button } from "@/components/primitives/button";
 import { PublishSummary } from "@/components/create/publish-summary";
 import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
@@ -13,6 +14,8 @@ import type { PublishResult } from "@/types/listing.types";
 type PublishState = "idle" | "publishing" | "pending" | "active" | "failed";
 
 export default function PublishScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const params = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -178,41 +181,41 @@ export default function PublishScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[4] },
-  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
-  loadingText: { fontSize: typography.body, color: colors.textSecondary, textAlign: "center", padding: spacing[4] },
-  errorText: { fontSize: typography.body, color: colors.error, textAlign: "center", padding: spacing[4] },
+  title: { fontSize: typography.pageHeading, fontWeight: "700", color: c.primary },
+  subtitle: { fontSize: typography.body, color: c.textSecondary, marginBottom: spacing[2] },
+  loadingText: { fontSize: typography.body, color: c.textSecondary, textAlign: "center", padding: spacing[4] },
+  errorText: { fontSize: typography.body, color: c.error, textAlign: "center", padding: spacing[4] },
   optionsSection: { gap: spacing[2] },
-  sectionLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
+  sectionLabel: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[3],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
   },
-  optionRowActive: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
+  optionRowActive: { borderColor: c.primary, backgroundColor: c.secondaryLight },
   checkbox: {
     width: 20,
     height: 20,
     borderRadius: radius.sm,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
-  checkboxActive: { borderColor: colors.primary, backgroundColor: colors.primary },
+  checkboxActive: { borderColor: c.primary, backgroundColor: c.primary },
   optionInfo: { flex: 1, gap: 2 },
-  optionLabel: { fontSize: typography.body, fontWeight: "600", color: colors.text },
-  optionDescription: { fontSize: typography.metadata, color: colors.textSecondary },
-  phoneSection: { gap: spacing[2], marginTop: spacing[3], padding: spacing[3], borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
-  phoneLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
-  phoneHint: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: typography.metadata * 1.4 },
-  phoneInput: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3], fontSize: typography.body, color: colors.text, backgroundColor: colors.surface },
+  optionLabel: { fontSize: typography.body, fontWeight: "600", color: c.text },
+  optionDescription: { fontSize: typography.metadata, color: c.textSecondary },
+  phoneSection: { gap: spacing[2], marginTop: spacing[3], padding: spacing[3], borderWidth: 1, borderColor: c.border, borderRadius: radius.md, backgroundColor: c.surface },
+  phoneLabel: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
+  phoneHint: { fontSize: typography.metadata, color: c.textSecondary, lineHeight: typography.metadata * 1.4 },
+  phoneInput: { borderWidth: 1, borderColor: c.border, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3], fontSize: typography.body, color: c.text, backgroundColor: c.surface },
   actionRow: { marginTop: spacing[4] },
 });

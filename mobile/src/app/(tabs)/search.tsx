@@ -2,7 +2,8 @@ import { StyleSheet, View, Text, Pressable, FlatList, TextInput, Alert } from "r
 import { Link, useRouter } from "expo-router";
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Search, SlidersHorizontal, X, Sparkles, BookmarkPlus } from "lucide-react-native";
 import { useAuth } from "@clerk/expo";
 import { useSearch } from "@/lib/query/hooks/use-search";
@@ -30,6 +31,8 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 ];
 
 export default function SearchScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const insets = useSafeAreaInsets();
@@ -334,33 +337,33 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   searchHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   searchInputRow: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   searchInput: {
     flex: 1,
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     paddingVertical: 0,
   },
   filterButton: {
@@ -370,8 +373,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
   sortRow: {
     flexDirection: "row",
@@ -384,24 +387,24 @@ const styles = StyleSheet.create({
   sortLabel: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   sortChip: {
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[1],
     borderRadius: radius.pill,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
   sortChipActive: {
-    backgroundColor: colors.citron,
+    backgroundColor: c.citron,
   },
   sortChipText: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontWeight: "500",
   },
   sortChipTextActive: {
-    color: colors.surface,
+    color: c.surface,
     fontWeight: "600",
   },
   activeFiltersRow: {
@@ -410,16 +413,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[1],
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
   activeFiltersText: {
     fontSize: typography.metadata,
-    color: colors.secondary,
+    color: c.secondary,
     fontWeight: "600",
   },
   clearFiltersLink: {
     fontSize: typography.metadata,
-    color: colors.copper,
+    color: c.copper,
     fontWeight: "600",
   },
   resultsList: {
@@ -427,8 +430,8 @@ const styles = StyleSheet.create({
     gap: spacing[3],
   },
   nlButtonActive: {
-    borderColor: colors.copper,
-    backgroundColor: colors.secondaryLight,
+    borderColor: c.copper,
+    backgroundColor: c.secondaryLight,
   },
   nlSection: {
     padding: spacing[4],
@@ -436,24 +439,24 @@ const styles = StyleSheet.create({
   },
   nlLabel: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontWeight: "500",
   },
   nlInputRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     borderWidth: 1,
-    borderColor: colors.copper,
+    borderColor: c.copper,
   },
   nlInput: {
     flex: 1,
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     paddingVertical: 0,
   },
   saveSearchBtn: {
@@ -464,11 +467,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[1],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.copper,
+    borderColor: c.copper,
   },
   saveSearchText: {
     fontSize: typography.metadata,
-    color: colors.copper,
+    color: c.copper,
     fontWeight: "600",
   },
 });

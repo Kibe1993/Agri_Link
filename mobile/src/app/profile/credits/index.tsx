@@ -2,13 +2,16 @@ import { StyleSheet, View, Text, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { useUser } from "@clerk/expo";
-import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
+import { spacing, typography, radius, shadows, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Plus } from "lucide-react-native";
 import { useCredits, useCreditBalance } from "@/lib/query/hooks/use-profile";
 import { CreditSummaryCard } from "@/components/profile/credit-summary";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 
 export default function CreditsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
@@ -55,38 +58,38 @@ export default function CreditsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], gap: spacing[4] },
   balanceCard: {
     alignItems: "center",
     gap: spacing[2],
     padding: spacing[6],
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     borderRadius: radius.lg,
     ...shadows.md,
   },
-  balanceLabel: { fontSize: typography.bodySm, color: colors.surface, opacity: 0.9 },
-  balanceValue: { fontSize: 48, fontWeight: "700", color: colors.surface },
+  balanceLabel: { fontSize: typography.bodySm, color: c.surface, opacity: 0.9 },
+  balanceValue: { fontSize: 48, fontWeight: "700", color: c.surface },
   purchaseButton: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[2],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
     borderRadius: radius.md,
     marginTop: spacing[2],
   },
-  purchaseText: { fontSize: typography.body, color: colors.primary, fontWeight: "600" },
+  purchaseText: { fontSize: typography.body, color: c.primary, fontWeight: "600" },
   infoCard: {
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     ...shadows.sm,
   },
-  infoTitle: { fontSize: typography.body, fontWeight: "600", color: colors.text, marginBottom: spacing[2] },
-  infoText: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
+  infoTitle: { fontSize: typography.body, fontWeight: "600", color: c.text, marginBottom: spacing[2] },
+  infoText: { fontSize: typography.bodySm, color: c.textSecondary, lineHeight: typography.bodySm * typography.lineHeightRelaxed },
 });

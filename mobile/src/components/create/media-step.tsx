@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from "react";
 import { StyleSheet, View, Text, Pressable, Image, ScrollView, Alert } from "react-native";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Camera, Image as ImageIcon, X, Video, FileText } from "lucide-react-native";
 import { pickFromGallery, takePhoto, pickVideoFromGallery, pickDocument, type PickedMedia } from "@/lib/device/media-picker";
 import { uploadMedia } from "@/services/media.service";
@@ -21,6 +22,8 @@ type Props = {
 type LocalUploadItem = UploadItem & { uri: string; mediaType: string; mimeType: string; sizeBytes: number };
 
 export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const [uploadItems, setUploadItems] = useState<LocalUploadItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   // Track accumulated URIs in a ref to avoid stale-closure overwrites when
@@ -271,10 +274,10 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
 }
 
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[3] },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  subtitle: { fontSize: typography.bodySm, color: colors.textSecondary },
+  title: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
+  subtitle: { fontSize: typography.bodySm, color: c.textSecondary },
   actionRow: { flexDirection: "row", gap: spacing[3] },
   actionButton: {
     flex: 1,
@@ -283,12 +286,12 @@ const styles = StyleSheet.create({
     gap: spacing[1],
     padding: spacing[3],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     minHeight: layout.touchTargetMin,
   },
-  actionLabel: { fontSize: typography.bodySm, fontWeight: "600", color: colors.primary },
+  actionLabel: { fontSize: typography.bodySm, fontWeight: "600", color: c.primary },
   previewScroll: { flexGrow: 0 },
   previewRow: { flexDirection: "row", gap: spacing[2] },
   previewWrapper: { position: "relative" },
@@ -299,8 +302,8 @@ const styles = StyleSheet.create({
     left: 4,
     fontSize: typography.metadata,
     fontWeight: "700",
-    color: colors.surface,
-    backgroundColor: colors.primary,
+    color: c.surface,
+    backgroundColor: c.primary,
     paddingHorizontal: spacing[1],
     paddingVertical: 2,
     borderRadius: radius.sm,
@@ -313,7 +316,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: radius.pill,
-    backgroundColor: colors.error,
+    backgroundColor: c.error,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -331,7 +334,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: typography.bodySm,
     fontWeight: "700",
-    color: colors.surface,
+    color: c.surface,
   },
   emptyState: {
     alignItems: "center",
@@ -339,9 +342,9 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     padding: spacing[6],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     borderStyle: "dashed",
   },
-  emptyText: { fontSize: typography.bodySm, color: colors.textSecondary },
+  emptyText: { fontSize: typography.bodySm, color: c.textSecondary },
 });

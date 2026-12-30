@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
 import { useState, useCallback } from "react";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Reply, AlertCircle } from "lucide-react-native";
 import { useComments, usePostComment } from "@/lib/query/hooks/use-interactions";
 import { CommentInput } from "@/components/listing/comment-input";
@@ -14,6 +15,8 @@ type Props = {
 };
 
 export function CommentThread({ category, offeringId }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const { data: commentsData, isLoading } = useComments(category, offeringId);
   const postCommentMutation = usePostComment(category, offeringId);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
@@ -81,6 +84,8 @@ type CommentItemProps = {
 };
 
 function CommentItem({ comment, onReply, onPostReply, isReplying, isPendingReply }: CommentItemProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   if (comment.status === "removed") {
     return (
       <View style={styles.removedComment}>
@@ -140,42 +145,42 @@ function CommentItem({ comment, onReply, onPostReply, isReplying, isPendingReply
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[3] },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  title: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   comment: {
     gap: spacing[1],
     padding: spacing[3],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   commentHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  author: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
-  timestamp: { fontSize: typography.metadata, color: colors.textSecondary },
-  body: { fontSize: typography.body, color: colors.text, lineHeight: typography.body * typography.lineHeightRelaxed },
+  author: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
+  timestamp: { fontSize: typography.metadata, color: c.textSecondary },
+  body: { fontSize: typography.body, color: c.text, lineHeight: typography.body * typography.lineHeightRelaxed },
   commentActions: { flexDirection: "row", gap: spacing[3], alignItems: "center", marginTop: spacing[1] },
-  reactionCount: { fontSize: typography.metadata, color: colors.textSecondary },
+  reactionCount: { fontSize: typography.metadata, color: c.textSecondary },
   replyButton: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
-  replyText: { fontSize: typography.metadata, color: colors.textSecondary, fontWeight: "600" },
-  replyCountText: { fontSize: typography.metadata, color: colors.textSecondary, fontStyle: "italic" },
+  replyText: { fontSize: typography.metadata, color: c.textSecondary, fontWeight: "600" },
+  replyCountText: { fontSize: typography.metadata, color: c.textSecondary, fontStyle: "italic" },
   replyInput: { marginTop: spacing[2] },
   separator: { height: spacing[2] },
   removedComment: {
     padding: spacing[3],
-    backgroundColor: colors.neutralBg,
+    backgroundColor: c.neutralBg,
     borderRadius: radius.md,
     alignItems: "center",
   },
-  removedText: { fontSize: typography.metadata, color: colors.textSecondary, fontStyle: "italic" },
+  removedText: { fontSize: typography.metadata, color: c.textSecondary, fontStyle: "italic" },
   hiddenNotice: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[1],
     padding: spacing[2],
-    backgroundColor: colors.warningBg,
+    backgroundColor: c.warningBg,
     borderRadius: radius.sm,
   },
-  hiddenText: { fontSize: typography.metadata, color: colors.warningText },
+  hiddenText: { fontSize: typography.metadata, color: c.warningText },
 });

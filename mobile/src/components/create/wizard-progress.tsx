@@ -1,5 +1,6 @@
 import { StyleSheet, View, Text } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 const STEP_LABELS = ["Category", "Details", "Media", "Review"];
 
@@ -8,6 +9,9 @@ type Props = {
 };
 
 export function WizardProgress({ currentStep }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   return (
     <View style={styles.container}>
       {STEP_LABELS.map((label, index) => {
@@ -40,15 +44,15 @@ export function WizardProgress({ currentStep }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "space-between",
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[1],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   step: { alignItems: "center", gap: spacing[1], flex: 1 },
   indicator: {
@@ -56,16 +60,16 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: radius.pill,
     borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  indicatorActive: { borderColor: colors.primary, backgroundColor: colors.primary },
-  indicatorComplete: { borderColor: colors.success, backgroundColor: colors.success },
-  indicatorText: { fontSize: typography.metadata, fontWeight: "700", color: colors.textSecondary },
-  indicatorTextActive: { color: colors.surface },
-  indicatorTextComplete: { color: colors.surface },
-  label: { fontSize: typography.metadata, color: colors.textSecondary },
-  labelActive: { color: colors.primary, fontWeight: "600" },
+  indicatorActive: { borderColor: c.primary, backgroundColor: c.primary },
+  indicatorComplete: { borderColor: c.success, backgroundColor: c.success },
+  indicatorText: { fontSize: typography.metadata, fontWeight: "700", color: c.textSecondary },
+  indicatorTextActive: { color: c.surface },
+  indicatorTextComplete: { color: c.surface },
+  label: { fontSize: typography.metadata, color: c.textSecondary },
+  labelActive: { color: c.primary, fontWeight: "600" },
 });

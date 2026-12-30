@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable } from "react-native";
 import { useState, useCallback } from "react";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ThumbsUp, ThumbsDown, MessageCircle } from "lucide-react-native";
 import { useOfferingReaction } from "@/lib/query/hooks/use-interactions";
 import type { OfferingCategory, ReactionType, ReactionState } from "@/types/interaction.types";
@@ -15,6 +16,8 @@ type Props = {
 };
 
 export function ReactionBar({ category, offeringId, likeCount, dislikeCount, ownReaction, commentCount }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const reactionMutation = useOfferingReaction(category, offeringId);
   const [serverState, setServerState] = useState<ReactionState | null>(null);
   const [optimisticReaction, setOptimisticReaction] = useState<ReactionType | null>(null);
@@ -97,7 +100,7 @@ export function ReactionBar({ category, offeringId, likeCount, dislikeCount, own
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flexDirection: "row",
     gap: spacing[2],
@@ -113,9 +116,9 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   buttonActive: {
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
   },
-  count: { fontSize: typography.metadata, fontWeight: "600", color: colors.textSecondary },
-  countActive: { color: colors.citron },
-  countError: { color: colors.error },
+  count: { fontSize: typography.metadata, fontWeight: "600", color: c.textSecondary },
+  countActive: { color: c.citron },
+  countError: { color: c.error },
 });

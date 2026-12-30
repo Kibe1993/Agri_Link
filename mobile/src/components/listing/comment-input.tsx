@@ -1,6 +1,7 @@
 import { StyleSheet, View, TextInput, Pressable } from "react-native";
 import { useState, useCallback } from "react";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Send } from "lucide-react-native";
 
 type Props = {
@@ -11,6 +12,8 @@ type Props = {
 };
 
 export function CommentInput({ onSubmit, isPending, placeholder = "Write a comment...", autoFocus }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const [body, setBody] = useState("");
 
   const handleSubmit = useCallback(() => {
@@ -44,7 +47,7 @@ export function CommentInput({ onSubmit, isPending, placeholder = "Write a comme
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flexDirection: "row",
     gap: spacing[2],
@@ -53,13 +56,13 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: c.text,
+    backgroundColor: c.surface,
     minHeight: 44,
     maxHeight: 120,
   },
@@ -67,7 +70,7 @@ const styles = StyleSheet.create({
     width: layout.touchTargetMin,
     height: layout.touchTargetMin,
     borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
   },

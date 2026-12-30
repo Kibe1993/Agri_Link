@@ -1,6 +1,7 @@
 import { View, Text, type TextStyle, type StyleProp } from "react-native";
 import { MessageCircle } from "lucide-react-native";
-import { colors, typography, radius, spacing } from "@/styles/tokens";
+import { typography, radius, spacing, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 type ListingPriceProps = {
   price: number | null;
@@ -15,6 +16,8 @@ type ListingPriceProps = {
  * Otherwise shows "KES {price}" with optional unit suffix.
  */
 export function ListingPrice({ price, priceType, priceUnit, style }: ListingPriceProps) {
+  const colors = useColors();
+  const quoteBadgeStyles = createQuoteBadgeStyles(colors);
   if (priceType === "quote" || price === null || price === 0) {
     return (
       <View style={quoteBadgeStyles.badge}>
@@ -28,22 +31,22 @@ export function ListingPrice({ price, priceType, priceUnit, style }: ListingPric
   return <Text style={[{ fontSize: typography.body, fontWeight: "600", color: colors.text }, style]}>KES {formatted}{suffix}</Text>;
 }
 
-const quoteBadgeStyles = {
+const createQuoteBadgeStyles = (c: ColorTokens) => ({
   badge: {
     flexDirection: "row" as const,
     alignItems: "center" as const,
     gap: spacing[1],
-    backgroundColor: `${colors.primary}14`,
+    backgroundColor: `${c.primary}14`,
     paddingVertical: spacing[1],
     paddingHorizontal: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: `${colors.primary}33`,
+    borderColor: `${c.primary}33`,
     alignSelf: "flex-start" as const,
   },
   text: {
     fontSize: typography.bodySm,
     fontWeight: "600" as const,
-    color: colors.primary,
+    color: c.primary,
   },
-};
+});

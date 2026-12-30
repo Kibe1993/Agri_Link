@@ -3,13 +3,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { useCallback } from "react";
 import { useUser } from "@clerk/expo";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { Heart, Package } from "lucide-react-native";
 import { useSavedListings } from "@/lib/query/hooks/use-profile";
 import { useRemoveFavorite } from "@/lib/query/hooks/use-interactions";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
 
 export default function SavedListingsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
@@ -92,23 +95,23 @@ export default function SavedListingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.primary },
+  title: { fontSize: typography.cardHeading, fontWeight: "700", color: c.primary },
   list: { padding: spacing[4], gap: spacing[3] },
   card: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     overflow: "hidden",
   },
   cardBody: { flex: 1, flexDirection: "row", padding: spacing[3], gap: spacing[3], alignItems: "center" },
@@ -116,7 +119,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.sm,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: c.secondaryLight,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -127,8 +130,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   cardInfo: { flex: 1, gap: 2 },
-  cardTitle: { fontSize: typography.body, fontWeight: "600", color: colors.text },
-  cardSubtitle: { fontSize: typography.metadata, color: colors.textSecondary },
+  cardTitle: { fontSize: typography.body, fontWeight: "600", color: c.text },
+  cardSubtitle: { fontSize: typography.metadata, color: c.textSecondary },
   removeButton: {
     padding: spacing[3],
   },

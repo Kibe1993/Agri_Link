@@ -2,7 +2,8 @@ import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthView } from "@clerk/expo/native-components";
 import { usePostAuthRedirect } from "@/lib/clerk/use-post-auth-redirect";
-import { colors } from "@/styles/tokens";
+import { type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 /**
  * Clerk native sign-up screen.
@@ -12,6 +13,8 @@ import { colors } from "@/styles/tokens";
  * (no redirect param — account creation lands on the home tab).
  */
 export default function SignUpScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   usePostAuthRedirect();
 
   return (
@@ -21,6 +24,6 @@ export default function SignUpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
 });

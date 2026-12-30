@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft, BadgeCheck, Clock, XCircle } from "lucide-react-native";
 import { useMyProfile } from "@/lib/query/hooks/use-profile";
 import { apiGet } from "@/lib/api/api-client";
@@ -36,6 +37,8 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function VerificationScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useUser();
@@ -88,7 +91,7 @@ export default function VerificationScreen() {
         ) : null}
       </View>
     );
-  }, []);
+  }, [colors, styles]);
 
   return (
     <View style={styles.container}>
@@ -127,34 +130,34 @@ export default function VerificationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   listContent: { padding: spacing[3], gap: spacing[2] },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing[3],
     gap: spacing[2],
   },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  submissionType: { flex: 1, fontSize: typography.body, fontWeight: "600", color: colors.text },
+  submissionType: { flex: 1, fontSize: typography.body, fontWeight: "600", color: c.text },
   statusBadge: {
     fontSize: typography.metadata,
     fontWeight: "700",
     textTransform: "uppercase",
   },
-  dateText: { fontSize: typography.metadata, color: colors.textSecondary },
-  notes: { fontSize: typography.bodySm, color: colors.text },
+  dateText: { fontSize: typography.metadata, color: c.textSecondary },
+  notes: { fontSize: typography.bodySm, color: c.text },
 });

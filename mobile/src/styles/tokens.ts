@@ -105,6 +105,9 @@ export const darkColors = {
   citron16: "rgba(198, 214, 0, 0.16)",
 } as const;
 
+/** Type union of all color token keys — use for themed style factories. */
+export type ColorTokens = typeof darkColors;
+
 /**
  * Active color palette — dark by default (blueprint-inspired).
  * Components import `colors` from this module and automatically get the dark theme.

@@ -2,19 +2,21 @@ import { StyleSheet, View, Text, Pressable, ScrollView, Alert, Switch } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
-import { useTheme } from "@/styles/theme-context";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors, useTheme } from "@/styles/theme-context";
 import { ChevronRight, Trash2, Phone, MessageCircle, Sun, Moon } from "lucide-react-native";
 import { useProfile } from "@/lib/query/hooks/use-profile";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { NotificationPreferences } from "@/components/notification-preferences";
 
 export default function SettingsScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
   const { data: profile, isLoading, isError, error } = useProfile(username);
-  const { mode, toggleTheme, colors: themeColors } = useTheme();
+  const { mode, toggleTheme } = useTheme();
 
   if (isLoading) {
     return <View style={styles.container}><LoadingState label="Loading settings..." /></View>;
@@ -35,14 +37,14 @@ export default function SettingsScreen() {
         <Text style={styles.sectionTitle}>Appearance</Text>
         <View style={styles.row}>
           <View style={styles.rowLeft}>
-            {mode === "dark" ? <Moon size={20} color={themeColors.citron} /> : <Sun size={20} color={themeColors.citron} />}
+            {mode === "dark" ? <Moon size={20} color={colors.citron} /> : <Sun size={20} color={colors.citron} />}
             <Text style={styles.rowLabel}>Dark mode</Text>
           </View>
           <Switch
             value={mode === "dark"}
             onValueChange={toggleTheme}
-            trackColor={{ false: themeColors.border, true: themeColors.citron16 }}
-            thumbColor={mode === "dark" ? themeColors.citron : themeColors.surface}
+            trackColor={{ false: colors.border, true: colors.citron16 }}
+            thumbColor={mode === "dark" ? colors.citron : colors.surface}
           />
         </View>
       </View>
@@ -81,20 +83,20 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   content: { padding: spacing[4], gap: spacing[4] },
   section: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     overflow: "hidden",
   },
   sectionTitle: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     padding: spacing[3],
@@ -108,8 +110,8 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTargetMin,
   },
   rowLeft: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
-  rowLabel: { fontSize: typography.body, color: colors.text, fontWeight: "500" },
-  rowValue: { fontSize: typography.bodySm, color: colors.textSecondary },
+  rowLabel: { fontSize: typography.body, color: c.text, fontWeight: "500" },
+  rowValue: { fontSize: typography.bodySm, color: c.textSecondary },
   dangerRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -2,12 +2,15 @@ import { StyleSheet, View, Text, ScrollView, Pressable, Image } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { ArrowLeft, MapPin } from "lucide-react-native";
 import { getPublicProfile } from "@/services/profile.service";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
 
 export default function SellerProfileScreen() {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { profileId } = useLocalSearchParams<{ profileId: string }>();
   const router = useRouter();
@@ -84,18 +87,18 @@ export default function SellerProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+const createStyles = (c: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.ivory },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[4],
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
-  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  headerTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   content: { padding: spacing[4], gap: spacing[3] },
   avatarRow: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
   avatar: { width: 64, height: 64, borderRadius: 32 },
@@ -103,26 +106,26 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 28, fontWeight: "700", color: colors.surface },
+  avatarText: { fontSize: 28, fontWeight: "700", color: c.surface },
   nameInfo: { gap: 2 },
-  name: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  accountType: { fontSize: typography.bodySm, color: colors.textSecondary },
+  name: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
+  accountType: { fontSize: typography.bodySm, color: c.textSecondary },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  metaText: { fontSize: typography.body, color: colors.text },
+  metaText: { fontSize: typography.body, color: c.text },
   section: { marginTop: spacing[4], gap: spacing[2] },
   sectionTitle: {
     fontSize: typography.bodySm,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
   },
   description: {
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     lineHeight: typography.body * typography.lineHeightRelaxed,
   },
 });

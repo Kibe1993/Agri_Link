@@ -1,9 +1,9 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { darkColors, lightColors } from "./tokens";
+import { darkColors, lightColors, type ColorTokens } from "./tokens";
 
 type ThemeMode = "dark" | "light";
-type ColorTokens = typeof darkColors;
+export type { ColorTokens };
 
 type ThemeContextValue = {
   mode: ThemeMode;
@@ -53,4 +53,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   return useContext(ThemeContext);
+}
+/** Convenience hook — returns just the active color tokens. */
+export function useColors(): ColorTokens {
+  return useContext(ThemeContext).colors;
 }

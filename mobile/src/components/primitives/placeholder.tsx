@@ -1,5 +1,6 @@
 import { StyleSheet, View, Text } from "react-native";
-import { colors, typography, spacing } from "@/styles/tokens";
+import { typography, spacing, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 interface PlaceholderProps {
   title: string;
@@ -7,6 +8,8 @@ interface PlaceholderProps {
 }
 
 export function Placeholder({ title, subtitle }: PlaceholderProps) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
@@ -15,10 +18,10 @@ export function Placeholder({ title, subtitle }: PlaceholderProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.ivory,
+    backgroundColor: c.ivory,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing[6],
@@ -27,11 +30,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.primary,
+    color: c.primary,
   },
   subtitle: {
     fontSize: typography.bodySm,
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: "center",
   },
 });

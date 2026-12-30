@@ -1,0 +1,610 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+Init   [   0% ] Loading test script...
+Init   [   0% ] Building the archive...
+Init   [   0% ] Validating script options
+Init   [   0% ] Uploading archive
+time="2026-12-30T19:08:40+03:00" level=warning msg="This test uses k6 v0. Switch to v2 to use the latest features and improvements: https://grafana.com/docs/k6/latest/get-started/migrating-to-v2/" source=grafana-k6-cloud
+     execution: cloud
+        script: docs/audits/agrilink-vercel-load-test/load-test-vercel.js
+        output: https://patienttricycle1037.grafana.net/a/k6-app/runs/9278586
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 5m0s max duration (incl. graceful stop):
+              * default: Up to 50 looping VUs for 4m30s over 5 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+Run    [   0% ] Initializing the cloud test
+
+Run    [   0% ] Waiting...
+
+Run    [   0% ] Waiting...
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] Initializing
+
+Run    [   0% ] 0m00.0s/5m0s
+
+Run    [   0% ] 0m01.0s/5m0s
+
+Run    [   0% ] 0m02.0s/5m0s
+
+Run    [   0% ] 0m03.0s/5m0s
+
+Run    [   0% ] 0m04.0s/5m0s
+
+Run    [   0% ] 0m05.0s/5m0s
+
+Run    [   0% ] 0m06.0s/5m0s
+time="2026-12-30T19:08:50+03:00" level=info msg="Base URL: https://agri-link-taupe.vercel.app" detected_level=info instance_id=0 lz="amazon:us:columbus" service_name=unknown_service source=console test_run_id=9278586
+time="2026-12-30T19:08:50+03:00" level=info msg="Stages: [{\"target\":5,\"duration\":\"1m\"},{\"target\":10,\"duration\":\"1m\"},{\"target\":25,\"duration\":\"1m\"},{\"target\":50,\"duration\":\"1m\"},{\"target\":0,\"duration\":\"30s\"}]" detected_level=info instance_id=0 lz="amazon:us:columbus" service_name=unknown_service source=console test_run_id=9278586
+time="2026-12-30T19:08:51+03:00" level=info msg="Health check passed (categories endpoint)." detected_level=info instance_id=0 lz="amazon:us:columbus" service_name=unknown_service source=console test_run_id=9278586
+
+Run    [   0% ] 0m07.0s/5m0s
+
+Run    [   0% ] 0m08.0s/5m0s
+
+Run    [   0% ] 0m09.0s/5m0s
+
+Run    [   0% ] 0m10.0s/5m0s
+
+Run    [   0% ] 0m11.0s/5m0s
+
+Run    [   0% ] 0m12.0s/5m0s
+
+Run    [   0% ] 0m13.0s/5m0s
+
+Run    [   4% ] 0m14.0s/5m0s
+
+Run    [   4% ] 0m15.0s/5m0s
+
+Run    [   4% ] 0m16.0s/5m0s
+
+Run    [   4% ] 0m17.0s/5m0s
+
+Run    [   8% ] 0m18.0s/5m0s
+
+Run    [   8% ] 0m19.0s/5m0s
+
+Run    [   8% ] 0m20.0s/5m0s
+
+Run    [   8% ] 0m21.0s/5m0s
+
+Run    [   8% ] 0m22.0s/5m0s
+
+Run    [   8% ] 0m23.0s/5m0s
+
+Run    [  12% ] 0m24.0s/5m0s
+
+Run    [  12% ] 0m25.0s/5m0s
+
+Run    [  12% ] 0m26.0s/5m0s
+
+Run    [  12% ] 0m27.0s/5m0s
+
+Run    [  12% ] 0m28.0s/5m0s
+
+Run    [  12% ] 0m29.0s/5m0s
+
+Run    [  12% ] 0m30.0s/5m0s
+
+Run    [  12% ] 0m31.0s/5m0s
+
+Run    [  12% ] 0m32.0s/5m0s
+
+Run    [  12% ] 0m33.0s/5m0s
+
+Run    [  12% ] 0m34.0s/5m0s
+
+Run    [  12% ] 0m35.0s/5m0s
+
+Run    [  16% ] 0m36.0s/5m0s
+
+Run    [  16% ] 0m37.0s/5m0s
+
+Run    [  16% ] 0m38.0s/5m0s
+
+Run    [  16% ] 0m39.0s/5m0s
+
+Run    [  16% ] 0m40.0s/5m0s
+
+Run    [  16% ] 0m41.0s/5m0s
+
+Run    [  16% ] 0m42.0s/5m0s
+
+Run    [  16% ] 0m43.0s/5m0s
+
+Run    [  16% ] 0m44.0s/5m0s
+
+Run    [  16% ] 0m45.0s/5m0s
+
+Run    [  16% ] 0m46.0s/5m0s
+
+Run    [  16% ] 0m47.0s/5m0s
+
+Run    [  16% ] 0m48.0s/5m0s
+
+Run    [  20% ] 0m49.0s/5m0s
+
+Run    [  20% ] 0m50.0s/5m0s
+
+Run    [  20% ] 0m51.0s/5m0s
+
+Run    [  20% ] 0m52.0s/5m0s
+
+Run    [  20% ] 0m53.0s/5m0s
+
+Run    [  20% ] 0m54.0s/5m0s
+
+Run    [  20% ] 0m55.0s/5m0s
+
+Run    [  20% ] 0m56.0s/5m0s
+
+Run    [  20% ] 0m57.0s/5m0s
+
+Run    [  20% ] 0m58.0s/5m0s
+
+Run    [  20% ] 0m59.0s/5m0s
+
+Run    [  24% ] 1m00.0s/5m0s
+
+Run    [  24% ] 1m01.0s/5m0s
+
+Run    [  24% ] 1m02.0s/5m0s
+
+Run    [  24% ] 1m03.0s/5m0s
+
+Run    [  24% ] 1m04.0s/5m0s
+
+Run    [  24% ] 1m05.0s/5m0s
+
+Run    [  24% ] 1m06.0s/5m0s
+
+Run    [  24% ] 1m07.0s/5m0s
+
+Run    [  24% ] 1m08.0s/5m0s
+
+Run    [  24% ] 1m09.0s/5m0s
+
+Run    [  24% ] 1m10.0s/5m0s
+
+Run    [  24% ] 1m11.0s/5m0s
+
+Run    [  28% ] 1m12.0s/5m0s
+
+Run    [  28% ] 1m13.0s/5m0s
+
+Run    [  28% ] 1m14.0s/5m0s
+
+Run    [  28% ] 1m15.0s/5m0s
+
+Run    [  28% ] 1m16.0s/5m0s
+
+Run    [  28% ] 1m17.0s/5m0s
+
+Run    [  28% ] 1m18.0s/5m0s
+
+Run    [  28% ] 1m19.0s/5m0s
+
+Run    [  28% ] 1m20.0s/5m0s
+
+Run    [  28% ] 1m21.0s/5m0s
+
+Run    [  28% ] 1m22.0s/5m0s
+
+Run    [  28% ] 1m23.0s/5m0s
+
+Run    [  32% ] 1m24.0s/5m0s
+
+Run    [  32% ] 1m25.0s/5m0s
+
+Run    [  32% ] 1m26.0s/5m0s
+
+Run    [  32% ] 1m27.0s/5m0s
+
+Run    [  32% ] 1m28.0s/5m0s
+
+Run    [  32% ] 1m29.0s/5m0s
+
+Run    [  32% ] 1m30.0s/5m0s
+
+Run    [  32% ] 1m31.0s/5m0s
+
+Run    [  32% ] 1m32.0s/5m0s
+
+Run    [  32% ] 1m33.0s/5m0s
+
+Run    [  32% ] 1m34.0s/5m0s
+
+Run    [  32% ] 1m35.0s/5m0s
+
+Run    [  36% ] 1m36.0s/5m0s
+
+Run    [  36% ] 1m37.0s/5m0s
+
+Run    [  36% ] 1m38.0s/5m0s
+
+Run    [  36% ] 1m39.0s/5m0s
+
+Run    [  36% ] 1m40.0s/5m0s
+
+Run    [  36% ] 1m41.0s/5m0s
+
+Run    [  36% ] 1m42.0s/5m0s
+
+Run    [  36% ] 1m43.0s/5m0s
+
+Run    [  36% ] 1m44.0s/5m0s
+
+Run    [  36% ] 1m45.0s/5m0s
+
+Run    [  36% ] 1m46.0s/5m0s
+
+Run    [  36% ] 1m47.0s/5m0s
+
+Run    [  40% ] 1m48.0s/5m0s
+
+Run    [  40% ] 1m49.0s/5m0s
+
+Run    [  40% ] 1m50.0s/5m0s
+
+Run    [  40% ] 1m51.0s/5m0s
+
+Run    [  40% ] 1m52.0s/5m0s
+
+Run    [  40% ] 1m53.0s/5m0s
+
+Run    [  40% ] 1m54.0s/5m0s
+
+Run    [  40% ] 1m55.0s/5m0s
+
+Run    [  40% ] 1m56.0s/5m0s
+
+Run    [  40% ] 1m57.0s/5m0s
+
+Run    [  40% ] 1m58.0s/5m0s
+
+Run    [  40% ] 1m59.0s/5m0s
+
+Run    [  44% ] 2m00.0s/5m0s
+
+Run    [  44% ] 2m01.0s/5m0s
+
+Run    [  44% ] 2m02.0s/5m0s
+
+Run    [  44% ] 2m03.0s/5m0s
+
+Run    [  44% ] 2m04.0s/5m0s
+
+Run    [  44% ] 2m05.0s/5m0s
+
+Run    [  44% ] 2m06.0s/5m0s
+
+Run    [  44% ] 2m07.0s/5m0s
+
+Run    [  44% ] 2m08.0s/5m0s
+
+Run    [  44% ] 2m09.0s/5m0s
+
+Run    [  44% ] 2m10.0s/5m0s
+
+Run    [  44% ] 2m11.0s/5m0s
+
+Run    [  48% ] 2m12.0s/5m0s
+
+Run    [  48% ] 2m13.0s/5m0s
+
+Run    [  48% ] 2m14.0s/5m0s
+
+Run    [  48% ] 2m15.0s/5m0s
+
+Run    [  48% ] 2m16.0s/5m0s
+
+Run    [  48% ] 2m17.0s/5m0s
+
+Run    [  48% ] 2m18.0s/5m0s
+
+Run    [  48% ] 2m19.0s/5m0s
+
+Run    [  48% ] 2m20.0s/5m0s
+
+Run    [  48% ] 2m21.0s/5m0s
+
+Run    [  48% ] 2m22.0s/5m0s
+
+Run    [  48% ] 2m23.0s/5m0s
+
+Run    [  48% ] 2m24.0s/5m0s
+
+Run    [  48% ] 2m25.0s/5m0s
+
+Run    [  52% ] 2m26.0s/5m0s
+
+Run    [  52% ] 2m27.0s/5m0s
+
+Run    [  52% ] 2m28.0s/5m0s
+
+Run    [  52% ] 2m29.0s/5m0s
+
+Run    [  52% ] 2m30.0s/5m0s
+
+Run    [  52% ] 2m31.0s/5m0s
+
+Run    [  52% ] 2m32.0s/5m0s
+
+Run    [  52% ] 2m33.0s/5m0s
+
+Run    [  52% ] 2m34.0s/5m0s
+
+Run    [  52% ] 2m35.0s/5m0s
+
+Run    [  52% ] 2m36.0s/5m0s
+
+Run    [  52% ] 2m37.0s/5m0s
+
+Run    [  56% ] 2m38.0s/5m0s
+
+Run    [  56% ] 2m39.0s/5m0s
+
+Run    [  56% ] 2m40.0s/5m0s
+
+Run    [  56% ] 2m41.0s/5m0s
+
+Run    [  56% ] 2m42.0s/5m0s
+
+Run    [  56% ] 2m43.0s/5m0s
+
+Run    [  56% ] 2m44.0s/5m0s
+
+Run    [  56% ] 2m45.0s/5m0s
+
+Run    [  56% ] 2m46.0s/5m0s
+
+Run    [  56% ] 2m47.0s/5m0s
+
+Run    [  60% ] 2m48.0s/5m0s
+
+Run    [  60% ] 2m49.0s/5m0s
+
+Run    [  60% ] 2m50.0s/5m0s
+
+Run    [  60% ] 2m51.0s/5m0s
+
+Run    [  60% ] 2m52.0s/5m0s
+
+Run    [  60% ] 2m53.0s/5m0s
+
+Run    [  60% ] 2m54.0s/5m0s
+
+Run    [  60% ] 2m55.0s/5m0s
+
+Run    [  60% ] 2m56.0s/5m0s
+
+Run    [  60% ] 2m57.0s/5m0s
+
+Run    [  60% ] 2m58.0s/5m0s
+
+Run    [  60% ] 2m59.0s/5m0s
+
+Run    [  64% ] 3m00.0s/5m0s
+
+Run    [  64% ] 3m01.0s/5m0s
+
+Run    [  64% ] 3m02.0s/5m0s
+
+Run    [  64% ] 3m03.0s/5m0s
+
+Run    [  64% ] 3m04.0s/5m0s
+
+Run    [  64% ] 3m05.0s/5m0s
+
+Run    [  64% ] 3m06.0s/5m0s
+
+Run    [  64% ] 3m07.0s/5m0s
+
+Run    [  64% ] 3m08.0s/5m0s
+
+Run    [  64% ] 3m09.0s/5m0s
+
+Run    [  64% ] 3m10.0s/5m0s
+
+Run    [  64% ] 3m11.0s/5m0s
+
+Run    [  68% ] 3m12.0s/5m0s
+
+Run    [  68% ] 3m13.0s/5m0s
+
+Run    [  68% ] 3m14.0s/5m0s
+
+Run    [  68% ] 3m15.0s/5m0s
+
+Run    [  68% ] 3m16.0s/5m0s
+
+Run    [  68% ] 3m17.0s/5m0s
+
+Run    [  68% ] 3m18.0s/5m0s
+
+Run    [  68% ] 3m19.0s/5m0s
+
+Run    [  68% ] 3m20.0s/5m0s
+
+Run    [  68% ] 3m21.0s/5m0s
+
+Run    [  68% ] 3m22.0s/5m0s
+
+Run    [  68% ] 3m23.0s/5m0s
+
+Run    [  72% ] 3m24.0s/5m0s
+
+Run    [  72% ] 3m25.0s/5m0s
+
+Run    [  72% ] 3m26.0s/5m0s
+
+Run    [  72% ] 3m27.0s/5m0s
+
+Run    [  72% ] 3m28.0s/5m0s
+
+Run    [  72% ] 3m29.0s/5m0s
+
+Run    [  72% ] 3m30.0s/5m0s
+
+Run    [  72% ] 3m31.0s/5m0s
+
+Run    [  72% ] 3m32.0s/5m0s
+
+Run    [  72% ] 3m33.0s/5m0s
+
+Run    [  72% ] 3m34.0s/5m0s
+
+Run    [  72% ] 3m35.0s/5m0s
+
+Run    [  76% ] 3m36.0s/5m0s
+
+Run    [  76% ] 3m37.0s/5m0s
+
+Run    [  76% ] 3m38.0s/5m0s
+
+Run    [  76% ] 3m39.0s/5m0s
+
+Run    [  76% ] 3m40.0s/5m0s
+
+Run    [  76% ] 3m41.0s/5m0s
+
+Run    [  76% ] 3m42.0s/5m0s
+
+Run    [  76% ] 3m43.0s/5m0s
+
+Run    [  76% ] 3m44.0s/5m0s
+
+Run    [  76% ] 3m45.0s/5m0s
+
+Run    [  76% ] 3m46.0s/5m0s
+
+Run    [  76% ] 3m47.0s/5m0s
+
+Run    [  80% ] 3m48.0s/5m0s
+
+Run    [  80% ] 3m49.0s/5m0s
+
+Run    [  80% ] 3m50.0s/5m0s
+
+Run    [  80% ] 3m51.0s/5m0s
+
+Run    [  80% ] 3m52.0s/5m0s
+
+Run    [  80% ] 3m53.0s/5m0s
+
+Run    [  80% ] 3m54.0s/5m0s
+
+Run    [  80% ] 3m55.0s/5m0s
+
+Run    [  80% ] 3m56.0s/5m0s
+
+Run    [  80% ] 3m57.0s/5m0s
+
+Run    [  80% ] 3m58.0s/5m0s
+
+Run    [  80% ] 3m59.0s/5m0s
+
+Run    [  84% ] 4m00.0s/5m0s
+
+Run    [  84% ] 4m01.0s/5m0s
+
+Run    [  84% ] 4m02.0s/5m0s
+
+Run    [  84% ] 4m03.0s/5m0s
+
+Run    [  84% ] 4m04.0s/5m0s
+
+Run    [  84% ] 4m05.0s/5m0s
+
+Run    [  84% ] 4m06.0s/5m0s
+
+Run    [  84% ] 4m07.0s/5m0s
+
+Run    [  84% ] 4m08.0s/5m0s
+
+Run    [  84% ] 4m09.0s/5m0s
+
+Run    [  84% ] 4m10.0s/5m0s
+
+Run    [  84% ] 4m11.0s/5m0s
+
+Run    [  84% ] 4m12.0s/5m0s
+
+Run    [  84% ] 4m13.0s/5m0s
+
+Run    [  88% ] 4m14.0s/5m0s
+
+Run    [  88% ] 4m15.0s/5m0s
+
+Run    [  88% ] 4m16.0s/5m0s
+
+Run    [  88% ] 4m17.0s/5m0s
+
+Run    [  88% ] 4m18.0s/5m0s
+
+Run    [  88% ] 4m19.0s/5m0s
+
+Run    [  88% ] 4m20.0s/5m0s
+
+Run    [  88% ] 4m21.0s/5m0s
+
+Run    [  88% ] 4m22.0s/5m0s
+
+Run    [  88% ] 4m23.0s/5m0s
+
+Run    [  92% ] 4m24.0s/5m0s
+
+Run    [  92% ] 4m25.0s/5m0s
+
+Run    [  92% ] 4m26.0s/5m0s
+
+Run    [  92% ] 4m27.0s/5m0s
+
+Run    [  92% ] 4m28.0s/5m0s
+
+Run    [  92% ] 4m29.0s/5m0s
+
+Run    [  92% ] 4m30.0s/5m0s
+
+Run    [  92% ] 4m31.0s/5m0s
+
+Run    [  92% ] 4m32.0s/5m0s
+
+Run    [  92% ] 4m33.0s/5m0s
+
+Run    [  96% ] 4m34.0s/5m0s
+
+Run    [  96% ] 4m35.0s/5m0s
+
+Run    [ 100% ] 4m36.0s/5m0s
+
+Run    [ 100% ] 4m37.0s/5m0s
+
+Run    [ 100% ] 4m38.0s/5m0s
+
+Run    [ 100% ] 4m39.0s/5m0s
+     test status: Finished
+
+Run    [ 100% ] Finished

@@ -11,7 +11,8 @@ import {
   Platform,
 } from "react-native";
 import { ChevronDown, Check, X } from "lucide-react-native";
-import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
+import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 
 type Props = {
   label: string;
@@ -21,6 +22,8 @@ type Props = {
 };
 
 export function UnitPicker({ label, value, presets, onChange }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -126,26 +129,26 @@ export function UnitPicker({ label, value, presets, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[2] },
-  label: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
+  label: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
   field: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     minHeight: layout.touchTargetMin,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
   },
   fieldText: {
     fontSize: typography.body,
-    color: colors.text,
+    color: c.text,
     flex: 1,
   },
-  placeholder: { color: colors.textSecondary },
+  placeholder: { color: c.textSecondary },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
@@ -153,7 +156,7 @@ const styles = StyleSheet.create({
   },
   sheetWrapper: { flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: spacing[4],
@@ -165,12 +168,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  sheetTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
+  sheetTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: c.text },
   closeButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.neutralBg,
+    backgroundColor: c.neutralBg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -178,17 +181,17 @@ const styles = StyleSheet.create({
   customInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     fontSize: typography.body,
-    color: colors.text,
-    backgroundColor: colors.ivory,
+    color: c.text,
+    backgroundColor: c.ivory,
     minHeight: layout.touchTargetMin,
   },
   doneButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     borderRadius: radius.md,
     paddingHorizontal: spacing[4],
     alignItems: "center",
@@ -196,11 +199,11 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTargetMin,
   },
   doneButtonDisabled: { opacity: 0.4 },
-  doneText: { fontSize: typography.bodySm, fontWeight: "600", color: colors.surface },
+  doneText: { fontSize: typography.bodySm, fontWeight: "600", color: c.surface },
   presetLabel: {
     fontSize: typography.metadata,
     fontWeight: "600",
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -212,8 +215,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[2],
   },
-  presetRowActive: { backgroundColor: colors.secondaryLight, borderRadius: radius.md },
-  presetText: { fontSize: typography.body, color: colors.text, textTransform: "capitalize" },
-  presetTextActive: { color: colors.primary, fontWeight: "600" },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  presetRowActive: { backgroundColor: c.secondaryLight, borderRadius: radius.md },
+  presetText: { fontSize: typography.body, color: c.text, textTransform: "capitalize" },
+  presetTextActive: { color: c.primary, fontWeight: "600" },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
 });

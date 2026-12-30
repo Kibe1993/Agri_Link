@@ -1,5 +1,6 @@
 import { StyleSheet, View, Text, Pressable } from "react-native";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
+import { useColors } from "@/styles/theme-context";
 import { CheckCircle2, AlertCircle, Loader2, X } from "lucide-react-native";
 
 export type UploadItemStatus = "pending" | "uploading" | "done" | "error";
@@ -19,6 +20,9 @@ type Props = {
 };
 
 export function UploadProgress({ items, onRetry, onRemove }: Props) {
+  const colors = useColors();
+  const styles = createStyles(colors);
+
   if (items.length === 0) return null;
 
   return (
@@ -76,7 +80,7 @@ export function UploadProgress({ items, onRetry, onRemove }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: ColorTokens) => StyleSheet.create({
   container: { gap: spacing[2] },
   item: {
     flexDirection: "row",
@@ -84,9 +88,9 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     padding: spacing[2],
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     flexWrap: "wrap",
   },
   itemLeft: { flexDirection: "row", alignItems: "center", gap: spacing[2], flex: 1, minWidth: 0 },
@@ -95,17 +99,17 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
-  filename: { fontSize: typography.bodySm, color: colors.text, flex: 1 },
+  filename: { fontSize: typography.bodySm, color: c.text, flex: 1 },
   progressTrack: {
     flex: 1,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.border,
+    backgroundColor: c.border,
     overflow: "hidden",
   },
-  progressFill: { height: "100%", backgroundColor: colors.primary, borderRadius: 2 },
+  progressFill: { height: "100%", backgroundColor: c.primary, borderRadius: 2 },
   itemActions: { flexDirection: "row", gap: spacing[1], alignItems: "center" },
   actionButton: {
     paddingHorizontal: spacing[2],
@@ -115,10 +119,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  retryText: { fontSize: typography.metadata, fontWeight: "600", color: colors.primary },
+  retryText: { fontSize: typography.metadata, fontWeight: "600", color: c.primary },
   errorText: {
     fontSize: typography.metadata,
-    color: colors.error,
+    color: c.error,
     width: "100%",
     marginTop: 2,
   },
