@@ -249,6 +249,9 @@ export async function getSavedListings(session: Session): Promise<ListingSummary
       description: (listing.description as string | null) ?? null,
       seller_name: null,
       seller_avatar_url: null,
+      comment_count: 0,
+      favorite_count: 0,
+      dislike_count: 0,
     });
   }
   return results;

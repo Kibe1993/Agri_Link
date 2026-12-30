@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { Star, MapPin } from "lucide-react";
 import Image from "next/image";
 import type { ListingSummary } from "@/types/search.types";
@@ -5,6 +8,7 @@ import type { VerificationStatus } from "@/types/auth.types";
 import { CardShell } from "@/components/cards/card-shell";
 import { CardActions } from "@/components/cards/card-actions";
 import { TruncatedText } from "@/components/cards/truncated-text";
+import { ImageLightbox } from "@/components/lightbox/image-lightbox";
 import { ListingPrice } from "@/components/listing-price";
 import { getCategoryImage } from "@/lib/category-images";
 import { formatRelativeTime } from "@/lib/format-time";
@@ -19,6 +23,8 @@ type ProductsCardProps = {
 };
 
 export function ProductsCard({ listing, initialIsFavorited }: ProductsCardProps) {
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
   const featuredBadge = listing.is_featured ? (
     <span className={styles.featuredBadge}>
       <Star className={styles.starIcon} aria-hidden="true" />
@@ -35,6 +41,13 @@ export function ProductsCard({ listing, initialIsFavorited }: ProductsCardProps)
     listing.primary_image_url
       ? { src: listing.primary_image_url, alt: listing.title }
       : null;
+
+  const lightboxImages =
+    listing.images && listing.images.length > 0
+      ? listing.images.map((src) => ({ src, alt: listing.title }))
+      : singleImage
+        ? [singleImage]
+        : [];
 
   const sellerInitial = listing.seller_name?.charAt(0).toUpperCase() ?? "?";
   const relativeTime = formatRelativeTime(listing.created_at);
@@ -86,24 +99,36 @@ export function ProductsCard({ listing, initialIsFavorited }: ProductsCardProps)
         listingId={listing.id}
         listingSlug={listing.slug}
         initialIsFavorited={initialIsFavorited}
+        initialCommentCount={listing.comment_count}
+        initialFavoriteCount={listing.favorite_count}
+        initialDislikeCount={listing.dislike_count}
       />
     </>
   );
 
   return (
-    <CardShell
-      href={detailHref}
-      image={singleImage}
-      images={carouselImages ?? undefined}
-      fallbackImageSrc={getCategoryImage(listing.category_slug) ?? undefined}
-      badge={featuredBadge}
-      header={header}
-      footer={footer}
-    >
-      <h3 className={styles.title}>{listing.title}</h3>
-      {listing.description && (
-        <TruncatedText text={listing.description} href={detailHref} />
-      )}
-    </CardShell>
+    <>
+      <CardShell
+        href={detailHref}
+        image={singleImage}
+        images={carouselImages ?? undefined}
+        fallbackImageSrc={getCategoryImage(listing.category_slug) ?? undefined}
+        badge={featuredBadge}
+        header={header}
+        footer={footer}
+        onImageClick={lightboxImages.length > 0 ? (i) => setLightboxIndex(i) : undefined}
+      >
+        <h3 className={styles.title}>{listing.title}</h3>
+        {listing.description && (
+          <TruncatedText text={listing.description} href={detailHref} />
+        )}
+      </CardShell>
+      <ImageLightbox
+        images={lightboxImages}
+        initialIndex={lightboxIndex ?? 0}
+        open={lightboxIndex !== null}
+        onClose={() => setLightboxIndex(null)}
+      />
+    </>
   );
 }

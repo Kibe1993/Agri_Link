@@ -23,6 +23,9 @@ export type DiscoveryFeedItem = {
   description?: string | null;
   seller_name?: string | null;
   seller_avatar_url?: string | null;
+  comment_count?: number;
+  favorite_count?: number;
+  dislike_count?: number;
 };
 
 export type DiscoveryFeedResult = {

@@ -20,6 +20,9 @@ export type ListingSummary = {
   is_featured: boolean;
   primary_image_url: string | null;
   images?: string[];
+  comment_count: number;
+  favorite_count: number;
+  dislike_count: number;
   condition: string;
   created_at: string;
   relevance_score?: number;

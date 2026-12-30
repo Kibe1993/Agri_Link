@@ -17,7 +17,9 @@ import { colors, spacing, radius, typography, shadows } from "@/styles/tokens";
 import { Star, MapPin, Heart, Share2, MessageCircle, ThumbsDown } from "lucide-react-native";
 import { getThumbnailUrl, getGalleryImageUrl } from "@/lib/cloudinary/transforms";
 import { ListingPrice } from "@/components/primitives/listing-price";
+import { TruncatedText } from "@/components/primitives/truncated-text";
 import { useFavorites, useToggleFavorite } from "@/lib/query/hooks/use-interactions";
+import { setOfferingReaction } from "@/services/interaction.service";
 import { formatRelativeTime } from "@/lib/format-time";
 import type { DiscoveryFeedItem } from "@/types/discovery-feed.types";
 import type { ListingSummary } from "@/types/search.types";
@@ -52,6 +54,11 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
   const [isDisliked, setIsDisliked] = useState(false);
+  const [dislikeCount, setDislikeCount] = useState<number>(
+    isFeedItem(item) ? (item.dislike_count ?? 0) : (item.dislike_count ?? 0),
+  );
+  const favoriteCount = isFeedItem(item) ? (item.favorite_count ?? 0) : (item.favorite_count ?? 0);
+  const commentCount = isFeedItem(item) ? (item.comment_count ?? 0) : (item.comment_count ?? 0);
 
   const id = isFeedItem(item) ? item.listing_id : item.id;
   const title = item.title;
@@ -86,8 +93,7 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
 
   const sellerInitial = sellerName?.charAt(0).toUpperCase() ?? "?";
   const relativeTime = formatRelativeTime(createdAt);
-  // Show "See more" only if description is long enough to likely exceed 2 lines
-  const showSeeMore = description !== null && description.length > 100;
+
 
   const handleSave = useCallback(() => {
     if (!isSignedIn) {
@@ -115,9 +121,25 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
     }
   }, [title, id]);
 
-  const handleDislike = useCallback(() => {
-    setIsDisliked((prev) => !prev);
-  }, []);
+  const handleDislike = useCallback(async () => {
+    if (!isSignedIn) {
+      router.push("/(auth)/sign-in");
+      return;
+    }
+    const nextReaction = isDisliked ? null : "dislike";
+    // Optimistic toggle
+    setIsDisliked(nextReaction === "dislike");
+    setDislikeCount((c) => Math.max(0, c + (nextReaction === "dislike" ? 1 : -1)));
+    const result = await setOfferingReaction("listings", id, { reaction: nextReaction });
+    if (result.ok && result.data) {
+      setIsDisliked(result.data.ownReaction === "dislike");
+      setDislikeCount(result.data.dislikeCount ?? 0);
+    } else {
+      // Roll back on error
+      setIsDisliked(isDisliked);
+      setDislikeCount((c) => Math.max(0, c + (isDisliked ? 1 : -1)));
+    }
+  }, [isSignedIn, router, isDisliked, id]);
 
   const handleImagePress = useCallback((index: number) => {
     setPreviewIndex(index);
@@ -181,10 +203,14 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
         <Pressable style={styles.content} onPress={navigateToDetail}>
           <Text style={styles.title} numberOfLines={2}>{title}</Text>
           {description ? (
-            <View style={styles.descriptionWrap}>
-              <Text style={styles.description} numberOfLines={2}>{description}</Text>
-              {showSeeMore ? <Text style={styles.seeMore}>See more</Text> : null}
-            </View>
+            <TruncatedText
+              text={description}
+              lineLimit={2}
+              onSeeMore={navigateToDetail}
+              style={styles.description}
+              seeMoreStyle={styles.seeMore}
+              wrapStyle={styles.descriptionWrap}
+            />
           ) : null}
         </Pressable>
 
@@ -288,18 +314,28 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
               disabled={toggleFavorite.isPending}
               hitSlop={8}
             >
-              <Heart
-                size={16}
-                color={isFavorited ? colors.error : colors.textSecondary}
-                fill={isFavorited ? colors.error : "none"}
-              />
+              <View style={styles.iconWithCount}>
+                <Heart
+                  size={16}
+                  color={isFavorited ? colors.error : colors.textSecondary}
+                  fill={isFavorited ? colors.error : "none"}
+                />
+                {favoriteCount > 0 ? (
+                  <Text style={styles.countBadge}>{favoriteCount > 999 ? "999+" : favoriteCount}</Text>
+                ) : null}
+              </View>
             </Pressable>
             <Pressable
               style={styles.iconBtn}
               onPress={handleComment}
               hitSlop={8}
             >
-              <MessageCircle size={16} color={colors.textSecondary} />
+              <View style={styles.iconWithCount}>
+                <MessageCircle size={16} color={colors.textSecondary} />
+                {commentCount > 0 ? (
+                  <Text style={styles.countBadge}>{commentCount > 999 ? "999+" : commentCount}</Text>
+                ) : null}
+              </View>
             </Pressable>
             <Pressable
               style={styles.iconBtn}
@@ -313,11 +349,16 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
               onPress={handleDislike}
               hitSlop={8}
             >
-              <ThumbsDown
-                size={16}
-                color={colors.textSecondary}
-                fill={isDisliked ? colors.textSecondary : "none"}
-              />
+              <View style={styles.iconWithCount}>
+                <ThumbsDown
+                  size={16}
+                  color={colors.textSecondary}
+                  fill={isDisliked ? colors.textSecondary : "none"}
+                />
+                {dislikeCount > 0 ? (
+                  <Text style={styles.countBadge}>{dislikeCount > 999 ? "999+" : dislikeCount}</Text>
+                ) : null}
+              </View>
             </Pressable>
           </View>
         </View>
@@ -564,6 +605,17 @@ const styles = StyleSheet.create({
     height: 32,
     alignItems: "center",
     justifyContent: "center",
+  },
+  iconWithCount: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  countBadge: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: colors.textSecondary,
+    lineHeight: 14,
   },
   // Preview modal styles
   previewOverlay: {

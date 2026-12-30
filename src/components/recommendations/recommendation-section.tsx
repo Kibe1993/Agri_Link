@@ -37,6 +37,9 @@ function candidateToListingSummary(item: RecommendationItem): ListingSummary {
     description: null,
     seller_name: null,
     seller_avatar_url: null,
+    comment_count: 0,
+    favorite_count: 0,
+    dislike_count: 0,
     relevance_score: item.relevanceScore,
   };
 }

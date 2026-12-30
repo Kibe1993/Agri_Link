@@ -15,6 +15,7 @@ type CardShellProps = {
   footer?: ReactNode;
   children: ReactNode;
   aspectRatio?: string;
+  onImageClick?: (index: number) => void;
 };
 
 export function CardShell({
@@ -27,6 +28,7 @@ export function CardShell({
   footer,
   children,
   aspectRatio,
+  onImageClick,
 }: CardShellProps) {
   const imageStyle = aspectRatio
     ? ({ "--card-aspect-ratio": aspectRatio } as CSSProperties)
@@ -35,40 +37,83 @@ export function CardShell({
   const carouselImages = images && images.length > 1 ? images : null;
   const singleImage = carouselImages ? null : image;
 
+  const handleImageClick = useCallback((e: React.MouseEvent) => {
+    if (!onImageClick) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onImageClick(0);
+  }, [onImageClick]);
+
   return (
     <div className={styles.wrapper}>
       <Link href={href} className={styles.cardLink}>
         {header && <div className={styles.header}>{header}</div>}
         <div className={styles.content}>{children}</div>
       </Link>
-      <Link href={href} className={styles.imageLink}>
-        <div className={styles.imageWrapper} style={imageStyle}>
-          {carouselImages ? (
-            <CardCarousel images={carouselImages} />
-          ) : singleImage ? (
-            <Image
-              src={singleImage.src}
-              alt={singleImage.alt}
-              fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className={styles.image}
-              loading="lazy"
-            />
-          ) : fallbackImageSrc ? (
-            <Image
-              src={fallbackImageSrc}
-              alt=""
-              fill
-              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className={styles.image}
-              loading="lazy"
-            />
-          ) : (
-            <div className={styles.placeholder} />
-          )}
-          {badge && <div className={styles.badgeOverlay}>{badge}</div>}
-        </div>
-      </Link>
+      {onImageClick ? (
+        <button
+          type="button"
+          className={styles.imageLink}
+          onClick={handleImageClick}
+          aria-label="Open image viewer"
+        >
+          <div className={styles.imageWrapper} style={imageStyle}>
+            {carouselImages ? (
+              <CardCarousel images={carouselImages} />
+            ) : singleImage ? (
+              <Image
+                src={singleImage.src}
+                alt={singleImage.alt}
+                fill
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className={styles.image}
+                loading="lazy"
+              />
+            ) : fallbackImageSrc ? (
+              <Image
+                src={fallbackImageSrc}
+                alt=""
+                fill
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className={styles.image}
+                loading="lazy"
+              />
+            ) : (
+              <div className={styles.placeholder} />
+            )}
+            {badge && <div className={styles.badgeOverlay}>{badge}</div>}
+          </div>
+        </button>
+      ) : (
+        <Link href={href} className={styles.imageLink}>
+          <div className={styles.imageWrapper} style={imageStyle}>
+            {carouselImages ? (
+              <CardCarousel images={carouselImages} />
+            ) : singleImage ? (
+              <Image
+                src={singleImage.src}
+                alt={singleImage.alt}
+                fill
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className={styles.image}
+                loading="lazy"
+              />
+            ) : fallbackImageSrc ? (
+              <Image
+                src={fallbackImageSrc}
+                alt=""
+                fill
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className={styles.image}
+                loading="lazy"
+              />
+            ) : (
+              <div className={styles.placeholder} />
+            )}
+            {badge && <div className={styles.badgeOverlay}>{badge}</div>}
+          </div>
+        </Link>
+      )}
       {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );

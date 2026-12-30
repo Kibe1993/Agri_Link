@@ -1,0 +1,9 @@
+.count {
+  font-size: var(--text-tiny, 11px);
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--color-text-secondary);
+  line-height: 1;
+  user-select: none;
+  min-width: 1ch;
+  text-align: center;
+}

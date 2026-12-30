@@ -57,6 +57,9 @@ type SearchListingsRpcResult = {
     seller_avatar_url: string | null;
     primary_image_url: string | null;
     images: string[] | null;
+    comment_count: number | null;
+    favorite_count: number | null;
+    dislike_count: number | null;
     relevance_score: number;
   }>;
   total: number;
@@ -219,6 +222,9 @@ function mapToListingSummaries(data: unknown[]): ListingSummary[] {
       description: r.description ?? null,
       seller_name: r.seller?.full_name ?? null,
       seller_avatar_url: r.seller?.profile_image_url ?? null,
+      comment_count: 0,
+      favorite_count: 0,
+      dislike_count: 0,
     };
   });
 }
@@ -267,6 +273,9 @@ async function processSearchResult(
     is_featured: row.is_featured,
     primary_image_url: row.primary_image_url,
     images: row.images ?? [],
+    comment_count: row.comment_count ?? 0,
+    favorite_count: row.favorite_count ?? 0,
+    dislike_count: row.dislike_count ?? 0,
     condition: row.condition,
     created_at: row.created_at,
     relevance_score: row.relevance_score,
