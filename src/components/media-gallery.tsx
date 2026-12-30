@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { FileText, ImageOff, Play, AlertTriangle, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { EntityType, MediaAsset } from "@/types/media.types";
@@ -15,11 +15,9 @@ type VideoPlayerProps = {
 function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   const handlePlay = useCallback(() => {
     setPlaying(true);
-    videoRef.current?.play().catch(() => setFailed(true));
   }, []);
 
   if (failed) {
@@ -27,26 +25,32 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
       <div className={styles.heroVideoError} role="alert">
         <AlertTriangle aria-hidden="true" />
         <span>This video could not be loaded. Please re-upload the video.</span>
+        <button
+          type="button"
+          className={styles.videoRetryBtn}
+          onClick={() => { setFailed(false); setPlaying(false); }}
+        >
+          Back to thumbnail
+        </button>
       </div>
     );
   }
 
-  return (
-    <div className={styles.heroVideoWrap}>
-      <video
-        ref={videoRef}
-        controls={playing}
-        preload="metadata"
-        poster={poster}
-        playsInline
-        className={styles.heroVideo}
-        onError={() => setFailed(true)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      >
-        <source src={src} type={mimeType} />
-      </video>
-      {!playing && (
+  if (!playing) {
+    return (
+      <div className={styles.heroVideoWrap}>
+        {poster ? (
+          <Image
+            src={poster}
+            alt="Video thumbnail"
+            fill
+            sizes="(max-width: 768px) 100vw, 800px"
+            className={styles.heroImage}
+            style={{ objectFit: "cover" }}
+          />
+        ) : (
+          <div className={styles.videoNoPoster} />
+        )}
         <button
           type="button"
           className={styles.videoPlayBtn}
@@ -55,8 +59,21 @@ function VideoPlayer({ src, mimeType, poster }: VideoPlayerProps) {
         >
           <Play aria-hidden="true" />
         </button>
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  return (
+    <video
+      controls
+      autoPlay
+      playsInline
+      poster={poster}
+      className={styles.heroVideo}
+      onError={() => setFailed(true)}
+    >
+      <source src={src} type={mimeType} />
+    </video>
   );
 }
 
