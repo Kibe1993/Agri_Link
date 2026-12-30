@@ -1,88 +1,151 @@
-import { StyleSheet, View, Text, Pressable, ScrollView } from "react-native";
-import { Link, useRouter } from "expo-router";
-import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
-import { Sprout, Package, Wrench, Building2, ArrowRight } from "lucide-react-native";
+import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, spacing, typography, radius, shadows, layout } from "@/styles/tokens";
+import {
+  Wheat,
+  Beef,
+  Package,
+  Tractor,
+  Wrench,
+  Building2,
+  MessageCircle,
+  MoreHorizontal,
+} from "lucide-react-native";
 import { useOnboardingGate } from "@/lib/clerk/onboarding-gate";
 import { LoadingState } from "@/components/primitives/states";
 import type { ListingType } from "@/types/category.types";
 
-const CATEGORIES: {
-  type: ListingType;
+type PostingActivity =
+  | "sell_produce"
+  | "sell_livestock"
+  | "advertise_inputs"
+  | "advertise_equipment"
+  | "offer_service"
+  | "publish_institutional_offering"
+  | "start_discussion"
+  | "other";
+
+type ActivityCard = {
+  activity: PostingActivity;
   label: string;
   description: string;
-  icon: typeof Sprout;
-  color: string;
-}[] = [
+  icon: typeof Wheat;
+  category: ListingType;
+};
+
+const ACTIVITY_CARDS: ActivityCard[] = [
   {
-    type: "produce",
-    label: "Produce",
-    description: "Fresh farm produce — fruits, vegetables, grains, legumes",
-    icon: Sprout,
-    color: colors.success,
+    activity: "sell_produce",
+    label: "Sell produce",
+    description: "Sell crops, harvested produce, or agricultural products",
+    icon: Wheat,
+    category: "produce",
   },
   {
-    type: "products",
-    label: "Products",
-    description: "Processed farm products — flour, honey, dairy, packaged goods",
+    activity: "sell_livestock",
+    label: "Sell livestock",
+    description: "Sell cattle, goats, sheep, poultry, and other livestock",
+    icon: Beef,
+    category: "produce",
+  },
+  {
+    activity: "advertise_inputs",
+    label: "Advertise inputs",
+    description: "Fertilisers, seeds, animal feeds, pesticides",
     icon: Package,
-    color: colors.secondary,
+    category: "products",
   },
   {
-    type: "services",
-    label: "Services",
-    description: "Agricultural services — equipment hire, vet, extension, transport",
+    activity: "advertise_equipment",
+    label: "Advertise equipment",
+    description: "Tractors, machinery, sprayers, and other equipment",
+    icon: Tractor,
+    category: "products",
+  },
+  {
+    activity: "offer_service",
+    label: "Offer service",
+    description: "Veterinary, tractor hire, spraying, transport, and other services",
     icon: Wrench,
-    color: colors.copper,
+    category: "services",
   },
   {
-    type: "finance",
-    label: "Institutions",
-    description: "Financial & institutional offerings — credit, insurance, inputs",
+    activity: "publish_institutional_offering",
+    label: "Publish institutional offering",
+    description: "Loans, SACCO programmes, or institutional offerings",
     icon: Building2,
-    color: colors.primaryDeep,
+    category: "finance",
+  },
+  {
+    activity: "start_discussion",
+    label: "Start a discussion",
+    description: "Ask questions, share experiences, or discuss topics",
+    icon: MessageCircle,
+    category: "produce",
+  },
+  {
+    activity: "other",
+    label: "Other",
+    description: "Other agricultural posting activity",
+    icon: MoreHorizontal,
+    category: "produce",
   },
 ];
 
 export default function CreateScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
   const gate = useOnboardingGate();
 
   if (!gate.ready) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <LoadingState label="Checking onboarding..." />
       </View>
     );
   }
 
-  const handleSelect = (type: ListingType) => {
-    router.push({ pathname: "/create/[step]", params: { step: "0", category: type } });
+  const handleSelect = (card: ActivityCard) => {
+    if (card.activity === "start_discussion") {
+      Alert.alert(
+        "Coming soon",
+        "Discussions are not yet available on mobile. Please use the web app to start a discussion.",
+        [{ text: "OK" }],
+      );
+      return;
+    }
+    router.push({
+      pathname: "/create/[step]",
+      params: { step: "0", category: card.category, activity: card.activity },
+    });
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Create a Listing</Text>
-      <Text style={styles.subtitle}>Choose a category to get started</Text>
+    <ScrollView
+      style={[styles.container, { paddingTop: insets.top }]}
+      contentContainerStyle={[styles.content, { paddingBottom: dockPadding }]}
+    >
+      <Text style={styles.title}>What would you like to do?</Text>
+      <Text style={styles.subtitle}>Select an activity to get started</Text>
 
-      <View style={styles.categoryList}>
-        {CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
+      <View style={styles.grid}>
+        {ACTIVITY_CARDS.map((card) => {
+          const Icon = card.icon;
           return (
             <Pressable
-              key={cat.type}
-              style={styles.categoryCard}
-              onPress={() => handleSelect(cat.type)}
+              key={card.activity}
+              style={styles.card}
+              onPress={() => handleSelect(card)}
             >
-              <View style={[styles.categoryIcon, { backgroundColor: cat.color }]}>
-                <Icon size={24} color={colors.surface} />
+              <View style={styles.cardIconWrap}>
+                <Icon size={26} color={colors.citron} />
               </View>
-              <View style={styles.categoryInfo}>
-                <Text style={styles.categoryLabel}>{cat.label}</Text>
-                <Text style={styles.categoryDescription} numberOfLines={2}>
-                  {cat.description}
-                </Text>
-              </View>
-              <ArrowRight size={20} color={colors.textSecondary} />
+              <Text style={styles.cardLabel}>{card.label}</Text>
+              <Text style={styles.cardDescription} numberOfLines={3}>
+                {card.description}
+              </Text>
             </Pressable>
           );
         })}
@@ -94,28 +157,49 @@ export default function CreateScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ivory },
   content: { padding: spacing[4], gap: spacing[3] },
-  title: { fontSize: typography.pageHeading, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: typography.body, color: colors.textSecondary, marginBottom: spacing[2] },
-  categoryList: { gap: spacing[3] },
-  categoryCard: {
+  title: {
+    fontSize: typography.pageHeading,
+    fontWeight: "700",
+    color: colors.citron,
+    fontFamily: typography.fontFamily.serif,
+  },
+  subtitle: {
+    fontSize: typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing[2],
+  },
+  grid: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
     gap: spacing[3],
+  },
+  card: {
+    width: "48%",
+    flexGrow: 1,
     padding: spacing[4],
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    gap: spacing[2],
     ...shadows.sm,
   },
-  categoryIcon: {
-    width: 52,
-    height: 52,
+  cardIconWrap: {
+    width: 48,
+    height: 48,
     borderRadius: radius.md,
+    backgroundColor: colors.citron12,
     alignItems: "center",
     justifyContent: "center",
   },
-  categoryInfo: { flex: 1, gap: 2 },
-  categoryLabel: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  categoryDescription: { fontSize: typography.bodySm, color: colors.textSecondary, lineHeight: typography.bodySm * typography.lineHeightNormal },
+  cardLabel: {
+    fontSize: typography.body,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  cardDescription: {
+    fontSize: typography.metadata,
+    color: colors.textSecondary,
+    lineHeight: typography.metadata * typography.lineHeightNormal,
+  },
 });

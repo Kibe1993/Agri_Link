@@ -60,46 +60,25 @@ const TRUST_ITEMS = [
 
 // ─── Service/Finance fetch helpers ───────────────────────────
 
-type ServiceHighlight = {
-  id: string;
-  title: string;
-  slug: string;
-  description: string | null;
-  pricing_model: string | null;
-  price: number | null;
-};
-
-type FinanceHighlight = {
-  id: string;
-  title: string;
-  slug: string;
-  description: string | null;
-  offering_type: string | null;
-  loan_amount_min: number | null;
-  loan_amount_max: number | null;
-  interest_rate_min: number | null;
-  interest_rate_max: number | null;
-};
-
-async function fetchServices(): Promise<ServiceHighlight[]> {
+async function fetchServices(): Promise<ListingSummary[]> {
   try {
-    const res = await getApiClient().get(endpoints.serviceOfferings, {
-      params: { limit: 4, status: "active" },
+    const res = await getApiClient().get(endpoints.search, {
+      params: { listingType: "services", pageSize: 4, sort: "recent" },
     });
-    const body = res.data as { services?: ServiceHighlight[] } | ServiceHighlight[];
-    return Array.isArray(body) ? body : (body?.services ?? []);
+    const body = res.data as { results?: ListingSummary[] };
+    return body?.results ?? [];
   } catch {
     return [];
   }
 }
 
-async function fetchFinance(): Promise<FinanceHighlight[]> {
+async function fetchFinance(): Promise<ListingSummary[]> {
   try {
-    const res = await getApiClient().get(endpoints.institutionalOfferings, {
-      params: { limit: 4, status: "active" },
+    const res = await getApiClient().get(endpoints.search, {
+      params: { listingType: "finance", pageSize: 4, sort: "recent" },
     });
-    const body = res.data as { offerings?: FinanceHighlight[] } | FinanceHighlight[];
-    return Array.isArray(body) ? body : (body?.offerings ?? []);
+    const body = res.data as { results?: ListingSummary[] };
+    return body?.results ?? [];
   } catch {
     return [];
   }
@@ -394,22 +373,7 @@ export default function HomeScreen() {
       {services.length > 0 ? (
         <View style={styles.cardList}>
           {services.map((s) => (
-            <Link key={s.id} href={`/services/${s.slug}`} asChild>
-              <Pressable style={styles.highlightCard}>
-                <Text style={styles.highlightTitle}>{s.title}</Text>
-                {s.description ? (
-                  <Text style={styles.highlightDesc} numberOfLines={2}>{s.description}</Text>
-                ) : null}
-                <View style={styles.highlightFooter}>
-                  {s.price != null ? (
-                    <Text style={styles.highlightPrice}>KES {s.price.toLocaleString()}</Text>
-                  ) : s.pricing_model ? (
-                    <Text style={styles.highlightPrice}>{s.pricing_model}</Text>
-                  ) : null}
-                  <ChevronRight size={14} color={colors.citron} strokeWidth={2} />
-                </View>
-              </Pressable>
-            </Link>
+            <ListingCard key={s.id} item={s} />
           ))}
         </View>
       ) : (
@@ -429,27 +393,7 @@ export default function HomeScreen() {
       {financeOfferings.length > 0 ? (
         <View style={styles.cardList}>
           {financeOfferings.map((f) => (
-            <Link key={f.id} href={`/institutions/${f.slug}`} asChild>
-              <Pressable style={styles.highlightCard}>
-                <Text style={styles.highlightTitle}>{f.title}</Text>
-                {f.description ? (
-                  <Text style={styles.highlightDesc} numberOfLines={2}>{f.description}</Text>
-                ) : null}
-                <View style={styles.highlightFooter}>
-                  {f.loan_amount_min != null && f.loan_amount_max != null ? (
-                    <Text style={styles.highlightPrice}>
-                      KES {f.loan_amount_min.toLocaleString()} – {f.loan_amount_max.toLocaleString()}
-                    </Text>
-                  ) : null}
-                  {f.interest_rate_min != null ? (
-                    <Text style={styles.highlightRate}>
-                      {f.interest_rate_min}%{f.interest_rate_max != null ? ` – ${f.interest_rate_max}%` : ""}
-                    </Text>
-                  ) : null}
-                  <ChevronRight size={14} color={colors.citron} strokeWidth={2} />
-                </View>
-              </Pressable>
-            </Link>
+            <ListingCard key={f.id} item={f} />
           ))}
         </View>
       ) : (

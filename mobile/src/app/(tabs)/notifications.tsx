@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
 import { useCallback, useEffect } from "react";
 import { useRouter } from "expo-router";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Bell, CheckCheck, Circle, LogIn } from "lucide-react-native";
 import {
   useNotifications,
@@ -43,6 +44,8 @@ function formatTimestamp(iso: string): string {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
   const session = useSessionRestore();
 
   const { data: notificationsData, isLoading, isError, error, refetch, isFetching } = useNotifications();
@@ -108,7 +111,7 @@ export default function NotificationsScreen() {
   // SE-4: Auth gate — notifications require an authenticated session.
   if (session.state === "loading") {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Notifications</Text>
         </View>
@@ -119,7 +122,7 @@ export default function NotificationsScreen() {
 
   if (session.state === "unauthenticated") {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Notifications</Text>
         </View>
@@ -144,7 +147,7 @@ export default function NotificationsScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Notifications</Text>
         </View>
@@ -155,7 +158,7 @@ export default function NotificationsScreen() {
 
   if (isError) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Notifications</Text>
         </View>
@@ -169,7 +172,7 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Notifications</Text>
         {unreadCount > 0 ? (
@@ -187,7 +190,7 @@ export default function NotificationsScreen() {
           data={notifications}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: dockPadding }]}
           refreshControl={
             <RefreshControl
               refreshing={isFetching}

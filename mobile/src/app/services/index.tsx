@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -19,6 +20,7 @@ type ServiceOffering = {
 };
 
 export default function ServicesScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [services, setServices] = useState<ServiceOffering[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -87,7 +89,7 @@ export default function ServicesScreen() {
           data={services}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacing[4] }]}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -138,6 +140,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: spacing[1],
   },
-  price: { fontSize: typography.body, fontWeight: "700", color: colors.primary },
+  price: { fontSize: typography.body, fontWeight: "700", color: colors.citron },
   provider: { fontSize: typography.metadata, color: colors.textSecondary },
 });

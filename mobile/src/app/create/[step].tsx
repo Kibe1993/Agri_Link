@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, TextInput, Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
@@ -60,6 +61,7 @@ const CATEGORY_TYPE_LABELS: Record<ListingType, {
 
 export default function CreateWizardScreen() {
   const params = useLocalSearchParams<{ step?: string; category?: string }>();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const initialStep = params.step ? parseInt(params.step, 10) : 0;
   const categoryType = (params.category ?? "produce") as ListingType;
@@ -345,7 +347,7 @@ export default function CreateWizardScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <WizardProgress currentStep={step} />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
@@ -401,7 +403,7 @@ export default function CreateWizardScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={styles.navBar}>
+      <View style={[styles.navBar, { paddingBottom: insets.bottom + spacing[4] }]}>
         {step > 0 ? (
           <Button label="Back" onPress={goBack} variant="outline" />
         ) : (

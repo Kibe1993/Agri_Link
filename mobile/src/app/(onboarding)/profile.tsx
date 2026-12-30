@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, TextInput, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useState, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
@@ -16,6 +17,7 @@ import {
 type FormValues = ProgressiveOnboardingInput;
 
 export default function ProfileOnboardingScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data: counties } = useCounties();
   const [selectedCounty, setSelectedCounty] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export default function ProfileOnboardingScreen() {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { paddingTop: insets.top }]} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
       <Text style={styles.title}>Complete Your Profile</Text>
       <Text style={styles.subtitle}>Tell us about yourself to get started</Text>
 

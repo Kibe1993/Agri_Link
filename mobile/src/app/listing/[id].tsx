@@ -815,10 +815,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: typography.cardHeading,
+    fontSize: typography.sectionHeading,
     fontWeight: "800",
     color: colors.text,
-    lineHeight: typography.cardHeading * 1.22,
+    lineHeight: typography.sectionHeading * 1.22,
     letterSpacing: -0.45,
   },
   featuredBadge: {
@@ -861,7 +861,7 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 27,
     fontWeight: "800",
-    color: colors.primary,
+    color: colors.citron,
     letterSpacing: -0.7,
     marginTop: spacing[1],
     marginBottom: spacing[1],
@@ -902,7 +902,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: typography.bodySm,
     fontWeight: "800",
-    color: colors.primary,
+    color: colors.citron,
     textTransform: "none",
     letterSpacing: 0.15,
   },
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing[3],
     padding: spacing[3],
-    backgroundColor: colors.ivory,
+    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -928,7 +928,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.citron,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
@@ -937,7 +937,7 @@ const styles = StyleSheet.create({
   sellerInitial: {
     fontSize: 21,
     fontWeight: "800",
-    color: colors.surface,
+    color: colors.ink,
   },
   sellerInfo: {
     flex: 1,
@@ -955,7 +955,7 @@ const styles = StyleSheet.create({
   },
   sellerPhone: {
     fontSize: typography.metadata,
-    color: colors.primary,
+    color: colors.citron,
     fontWeight: "700",
     marginTop: 2,
   },
@@ -1001,7 +1001,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.ivory,
+    backgroundColor: colors.surface,
   },
   miniPillText: {
     fontSize: typography.metadata,
@@ -1050,7 +1050,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.ivory,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -1073,14 +1073,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[3],
     borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.citron,
     minHeight: 46,
   },
-  whatsappBtn: { backgroundColor: "#218C50" },
+  whatsappBtn: { backgroundColor: colors.success },
   contactBtnText: {
     fontSize: typography.bodySm,
     fontWeight: "700",
-    color: colors.surface,
+    color: colors.ink,
   },
 
   // Publish action
@@ -1092,12 +1092,12 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[4],
-    backgroundColor: colors.primary,
+    backgroundColor: colors.citron,
     borderRadius: radius.pill,
   },
   publishButtonText: {
     fontSize: typography.body,
-    color: colors.surface,
+    color: colors.ink,
     fontWeight: "800",
   },
   phonePromptWrap: { padding: spacing[2] },

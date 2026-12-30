@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -22,6 +23,7 @@ type InstitutionalOffering = {
 };
 
 export default function FinanceScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [offerings, setOfferings] = useState<InstitutionalOffering[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -98,7 +100,7 @@ export default function FinanceScreen() {
           data={offerings}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacing[4] }]}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -144,7 +146,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: typography.body, fontWeight: "700", color: colors.text },
   cardDescription: { fontSize: typography.bodySm, color: colors.textSecondary },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
-  metaText: { fontSize: typography.metadata, color: colors.primary, fontWeight: "600" },
+  metaText: { fontSize: typography.metadata, color: colors.citron, fontWeight: "600" },
   applyRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  applyText: { fontSize: typography.metadata, color: colors.primary },
+  applyText: { fontSize: typography.metadata, color: colors.citron },
 });

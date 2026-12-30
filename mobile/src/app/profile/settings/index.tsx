@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
@@ -8,6 +9,7 @@ import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { NotificationPreferences } from "@/components/notification-preferences";
 
 export default function SettingsScreen() {
+  const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
   const { data: profile, isLoading, isError, error } = useProfile(username);
@@ -24,7 +26,7 @@ export default function SettingsScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
       {username && <NotificationPreferences username={username} />}
 
       <View style={styles.section}>

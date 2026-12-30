@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
 import { useLocalSearchParams, Link } from "expo-router";
 import { useState, useCallback, useMemo } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
 import { ArrowLeft, SlidersHorizontal } from "lucide-react-native";
 import { useSearch } from "@/lib/query/hooks/use-search";
@@ -11,6 +12,7 @@ import type { ListingSummary } from "@/types/search.types";
 
 export default function CategoryScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const insets = useSafeAreaInsets();
   const [page, setPage] = useState(1);
   const [allResults, setAllResults] = useState<ListingSummary[]>([]);
 
@@ -101,7 +103,7 @@ export default function CategoryScreen() {
           data={displayResults}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <ListingCard item={item} />}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing[4] }]}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
           ListFooterComponent={
@@ -140,7 +142,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.primary,
+    color: colors.citron,
     textTransform: "capitalize",
   },
   description: {

@@ -1,7 +1,8 @@
 import { StyleSheet, View, Text, Pressable, FlatList, TextInput, Alert } from "react-native";
 import { Link, useRouter } from "expo-router";
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
-import { colors, spacing, typography, radius } from "@/styles/tokens";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Search, SlidersHorizontal, X, Sparkles, BookmarkPlus } from "lucide-react-native";
 import { useAuth } from "@clerk/expo";
 import { useSearch } from "@/lib/query/hooks/use-search";
@@ -31,6 +32,8 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 export default function SearchScreen() {
   const router = useRouter();
   const { isSignedIn } = useAuth();
+  const insets = useSafeAreaInsets();
+  const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
   const appliedFilters = useSearchFilters();
   const [query, setQuery] = useState(appliedFilters.q ?? "");
   const [debouncedQuery, setDebouncedQuery] = useState(appliedFilters.q ?? "");
@@ -194,7 +197,7 @@ export default function SearchScreen() {
   }, [isSignedIn, query, appliedFilters, createSavedSearchMutation]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.searchHeader}>
         <View style={styles.searchInputRow}>
           <Search size={20} color={colors.textSecondary} />
@@ -256,7 +259,7 @@ export default function SearchScreen() {
               data={nlResults}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => <ListingCard item={item} />}
-              contentContainerStyle={styles.resultsList}
+              contentContainerStyle={[styles.resultsList, { paddingBottom: dockPadding }]}
             />
           ) : nlQuery ? (
             <EmptyState title="No results" message="Try rephrasing your search" />
@@ -312,7 +315,7 @@ export default function SearchScreen() {
               data={displayResults}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => <ListingCard item={item} />}
-              contentContainerStyle={styles.resultsList}
+              contentContainerStyle={[styles.resultsList, { paddingBottom: dockPadding }]}
               onEndReached={handleLoadMore}
               onEndReachedThreshold={0.5}
               ListFooterComponent={
@@ -390,7 +393,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondaryLight,
   },
   sortChipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.citron,
   },
   sortChipText: {
     fontSize: typography.metadata,

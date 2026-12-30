@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, FlatList, Alert, Image } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { useCallback } from "react";
 import { useUser } from "@clerk/expo";
@@ -9,6 +10,7 @@ import { useRemoveFavorite } from "@/lib/query/hooks/use-interactions";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
 
 export default function SavedListingsScreen() {
+  const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
   const { data: saved, isLoading, isError, error, refetch } = useSavedListings(username);
@@ -53,7 +55,7 @@ export default function SavedListingsScreen() {
         <FlatList
           data={items}
           keyExtractor={(item) => item.listing_id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing[4] }]}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <Link href={`/listing/${item.listing_id}`} asChild>

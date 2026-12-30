@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
@@ -35,6 +36,7 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function VerificationScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useUser();
   const userId = user?.id ?? null;
@@ -110,7 +112,7 @@ export default function VerificationScreen() {
           data={submissions}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacing[4] }]}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}

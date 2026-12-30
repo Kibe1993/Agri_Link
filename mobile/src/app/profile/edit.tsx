@@ -10,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { useForm, Controller } from "react-hook-form";
@@ -32,6 +33,7 @@ import type { County } from "@/types/auth.types";
 type FormValues = ProfileEditInput;
 
 export default function ProfileEditScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useUser();
   const session = useSessionRestore();
@@ -133,7 +135,7 @@ export default function ProfileEditScreen() {
   const countyOptions = (counties as County[]).map((c) => ({ value: c.id, label: c.name }));
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
       <View style={styles.header}>
         <View style={styles.avatarContainer}>
           {profile.profile_image_url ? (

@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, ScrollView, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -19,6 +20,7 @@ type SupplierProfile = {
 };
 
 export default function SupplierDetailScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [supplier, setSupplier] = useState<SupplierProfile | null>(null);
@@ -54,7 +56,7 @@ export default function SupplierDetailScreen() {
       ) : !supplier ? (
         <EmptyState title="Supplier not found" message="This supplier may have been removed." />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
           <Text style={styles.name}>{supplier.full_name ?? "Unknown Supplier"}</Text>
           {supplier.locality ? (
             <View style={styles.metaRow}>

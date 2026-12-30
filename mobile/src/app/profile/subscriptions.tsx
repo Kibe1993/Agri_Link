@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl, Alert, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { useUser } from "@clerk/expo";
@@ -30,6 +31,7 @@ function formatDate(iso: string): string {
 }
 
 export default function SubscriptionsScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useUser();
   const userId = user?.id ?? null;
@@ -118,7 +120,7 @@ export default function SubscriptionsScreen() {
         </Pressable>
         <Text style={styles.headerTitle}>Subscriptions</Text>
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + spacing[4] }]}>
         <Text style={styles.sectionTitle}>Active Subscriptions</Text>
         {isLoading ? (
           <LoadingState label="Loading subscriptions..." />

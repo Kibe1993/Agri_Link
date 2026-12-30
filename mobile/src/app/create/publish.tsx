@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Alert, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
 import { Button } from "@/components/primitives/button";
 import { PublishSummary } from "@/components/create/publish-summary";
@@ -13,6 +14,7 @@ type PublishState = "idle" | "publishing" | "pending" | "active" | "failed";
 
 export default function PublishScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const listingId = params.id ?? null;
 
@@ -101,7 +103,7 @@ export default function PublishScreen() {
   const customerMessage = publishResult?.status === "pending" ? publishResult.customerMessage : null;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[8] }]}>
       <Text style={styles.title}>Publish Listing</Text>
       <Text style={styles.subtitle}>Review and publish your listing</Text>
 

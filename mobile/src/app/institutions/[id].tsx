@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, ScrollView, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -22,6 +23,7 @@ type InstitutionalOffering = {
 };
 
 export default function InstitutionDetailScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [offering, setOffering] = useState<InstitutionalOffering | null>(null);
@@ -58,7 +60,7 @@ export default function InstitutionDetailScreen() {
       ) : !offering ? (
         <EmptyState title="Not found" message="This offering may have been removed." />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
           <View style={styles.cardHeader}>
             <Building2 size={20} color={colors.primary} />
             <Text style={styles.offeringType}>{offering.offering_type.replace(/_/g, " ")}</Text>

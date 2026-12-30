@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, ScrollView, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -18,6 +19,7 @@ type ServiceOffering = {
 };
 
 export default function ServiceDetailScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [service, setService] = useState<ServiceOffering | null>(null);
@@ -54,7 +56,7 @@ export default function ServiceDetailScreen() {
       ) : !service ? (
         <EmptyState title="Service not found" message="This service may have been removed." />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
           <View style={styles.cardHeader}>
             <Briefcase size={20} color={colors.primary} />
             <Text style={styles.category}>{service.category?.name ?? "General"}</Text>
@@ -105,7 +107,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   title: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text },
-  price: { fontSize: 24, fontWeight: "700", color: colors.primary },
+  price: { fontSize: 24, fontWeight: "700", color: colors.citron },
   section: { marginTop: spacing[4], gap: spacing[2] },
   sectionTitle: {
     fontSize: typography.bodySm,

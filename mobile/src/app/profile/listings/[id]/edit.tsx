@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
@@ -39,6 +40,7 @@ const CONDITION_OPTIONS = [
 ];
 
 export default function EditListingScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const listingId = id ?? "";
@@ -161,7 +163,7 @@ export default function EditListingScreen() {
         <Text style={styles.headerTitle}>Edit Listing</Text>
       </View>
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
         {!canEditAny ? (
           <View style={styles.notice}>
             <Text style={styles.noticeText}>

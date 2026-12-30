@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
 import { useState, useCallback, useMemo } from "react";
-import { colors, spacing, typography } from "@/styles/tokens";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, spacing, typography, layout } from "@/styles/tokens";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
@@ -15,6 +16,8 @@ const SORT_OPTIONS = [
 ] as const;
 
 export default function MarketplaceScreen() {
+  const insets = useSafeAreaInsets();
+  const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
   const [page, setPage] = useState(1);
   const [allResults, setAllResults] = useState<ListingSummary[]>([]);
   const [sort, setSort] = useState<SortOption>("recent");
@@ -63,7 +66,7 @@ export default function MarketplaceScreen() {
   }, [page, results, allResults]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={styles.title}>Marketplace</Text>
         <Text style={styles.subtitle}>All listings</Text>
@@ -98,7 +101,7 @@ export default function MarketplaceScreen() {
           data={displayResults}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <ListingCard item={item} />}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: dockPadding }]}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
           ListFooterComponent={
@@ -126,7 +129,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.cardHeading,
     fontWeight: "700",
-    color: colors.primary,
+    color: colors.citron,
   },
   subtitle: {
     fontSize: 14,
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutralBg,
   },
   sortChipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.citron,
   },
   sortText: {
     fontSize: 13,

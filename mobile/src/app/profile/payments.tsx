@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, FlatList, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUser } from "@clerk/expo";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
 import { RefreshCw } from "lucide-react-native";
@@ -41,6 +42,7 @@ function isInFlight(status: PaymentStatus): boolean {
 }
 
 export default function PaymentHistoryScreen() {
+  const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
   const { data: payments, isLoading, isError, error, refetch, isFetching } = usePaymentHistory(username);
@@ -76,7 +78,7 @@ export default function PaymentHistoryScreen() {
         <FlatList
           data={items}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing[4] }]}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.cardTop}>

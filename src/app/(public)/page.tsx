@@ -23,11 +23,7 @@ import { getFavoritedListingIds } from "@/services/favorite.service";
 
 import { getSupabasePublicSafe } from "@/lib/supabase/public";
 import { ListingCard } from "@/components/listing-card";
-import { ServiceCard, type ServiceCardData } from "@/components/service-card";
-import {
-  InstitutionalOfferingCard,
-  type InstitutionalOfferingCardData,
-} from "@/components/institutional-offering-card";
+
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RecommendationSection } from "@/components/recommendations/recommendation-section";
@@ -82,60 +78,30 @@ export default async function HomePage() {
         })
       : Promise.resolve(emptyQueryResult),
     supabase !== null
-      ? supabase
-          .from("service_offering")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "active")
+      ? supabase.rpc("search_listings", {
+          p_listing_type: "services",
+          p_page_size: 1,
+        })
       : Promise.resolve(emptyQueryResult),
     supabase !== null
-      ? supabase
-          .from("institutional_offering")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "active")
+      ? supabase.rpc("search_listings", {
+          p_listing_type: "finance",
+          p_page_size: 1,
+        })
       : Promise.resolve(emptyQueryResult),
     supabase !== null
-      ? supabase
-          .from("service_offering")
-          .select(
-            `
-            id,
-            title,
-            slug,
-            description,
-            pricing_model,
-            price,
-            category:category_id ( id, name, slug ),
-            provider:provider_profile_id ( id, full_name, profile_image_url ),
-            service_offering_image!left ( image_url, is_primary, display_order )
-          `,
-          )
-          .eq("status", "active")
-          .order("created_at", { ascending: false })
-          .limit(4)
+      ? supabase.rpc("search_listings", {
+          p_listing_type: "services",
+          p_page_size: 4,
+          p_sort: "recent",
+        })
       : Promise.resolve(emptyQueryResult),
     supabase !== null
-      ? supabase
-          .from("institutional_offering")
-          .select(
-            `
-            id,
-            title,
-            slug,
-            description,
-            offering_type,
-            organisation_id,
-            application_method,
-            external_application_url,
-            loan_amount_min,
-            loan_amount_max,
-            interest_rate_min,
-            interest_rate_max
-          `,
-          )
-          .eq("status", "active")
-          .eq("moderation_status", "approved")
-          .order("created_at", { ascending: false })
-          .limit(4)
+      ? supabase.rpc("search_listings", {
+          p_listing_type: "finance",
+          p_page_size: 4,
+          p_sort: "recent",
+        })
       : Promise.resolve(emptyQueryResult),
   ]);
 
@@ -184,20 +150,24 @@ export default async function HomePage() {
       : 0;
   const serviceCount =
     serviceCountResult.status === "fulfilled"
-      ? (serviceCountResult.value.count ?? 0)
+      ? ((serviceCountResult.value.data as { total?: number } | null)?.total ??
+        0)
       : 0;
   const financeCount =
     financeCountResult.status === "fulfilled"
-      ? (financeCountResult.value.count ?? 0)
+      ? ((financeCountResult.value.data as { total?: number } | null)?.total ??
+        0)
       : 0;
 
   const services =
     servicesResult.status === "fulfilled"
-      ? ((servicesResult.value.data ?? []) as ServiceCardData[])
+      ? (((servicesResult.value.data as { results?: ListingSummary[] } | null)
+          ?.results) ?? [])
       : [];
   const financeOfferings =
     financeResult.status === "fulfilled"
-      ? ((financeResult.value.data ?? []) as InstitutionalOfferingCardData[])
+      ? (((financeResult.value.data as { results?: ListingSummary[] } | null)
+          ?.results) ?? [])
       : [];
 
   const areas: MarketArea[] = [
@@ -439,7 +409,7 @@ export default async function HomePage() {
         {services.length > 0 ? (
           <div className={styles.cardGrid}>
             {services.map((service) => (
-              <ServiceCard key={service.id} service={service} />
+              <ListingCard key={service.id} listing={service} />
             ))}
           </div>
         ) : (
@@ -461,10 +431,7 @@ export default async function HomePage() {
         {financeOfferings.length > 0 ? (
           <div className={styles.cardGrid}>
             {financeOfferings.map((offering) => (
-              <InstitutionalOfferingCard
-                key={offering.id}
-                offering={offering}
-              />
+              <ListingCard key={offering.id} listing={offering} />
             ))}
           </div>
         ) : (

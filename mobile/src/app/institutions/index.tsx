@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -22,6 +23,7 @@ type InstitutionalOffering = {
 };
 
 export default function InstitutionsScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [offerings, setOfferings] = useState<InstitutionalOffering[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,7 +81,7 @@ export default function InstitutionsScreen() {
           data={offerings}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacing[4] }]}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}

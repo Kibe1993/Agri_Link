@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
@@ -31,6 +32,7 @@ const PARTICIPATION_MODES: { value: ParticipationMode; label: string; descriptio
 type FormValues = ListingContextOnboardingInput;
 
 export default function FirstListingOnboardingScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const listingContextMutation = useCompleteListingContext();
 
@@ -66,7 +68,7 @@ export default function FirstListingOnboardingScreen() {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { paddingTop: insets.top }]} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
       <Text style={styles.title}>Listing Context</Text>
       <Text style={styles.subtitle}>
         Tell us about your marketplace activity to classify your account

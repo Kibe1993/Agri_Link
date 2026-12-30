@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { useUser } from "@clerk/expo";
 import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
@@ -8,6 +9,7 @@ import { CreditSummaryCard } from "@/components/profile/credit-summary";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 
 export default function CreditsScreen() {
+  const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
   const { data: creditSummary, isLoading, isError, error } = useCredits(username);
@@ -27,7 +29,7 @@ export default function CreditsScreen() {
   const balance = balanceData?.balance ?? creditSummary?.totalRemaining ?? 0;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>Available credits</Text>
         <Text style={styles.balanceValue}>{balance}</Text>

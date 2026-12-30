@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, Pressable, RefreshControl, Alert, SectionList } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
@@ -40,6 +41,7 @@ function formatExpiry(expiresAt: string): string {
 }
 
 export default function BuyerRequestsScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isSignedIn } = useAuth();
 
@@ -226,7 +228,7 @@ export default function BuyerRequestsScreen() {
           keyExtractor={(item) => item.request.id}
           renderSectionHeader={renderSectionHeader}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacing[4] }]}
           stickySectionHeadersEnabled={false}
           refreshControl={
             <RefreshControl
@@ -294,7 +296,7 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaText: { fontSize: typography.metadata, color: colors.textSecondary },
-  budget: { fontSize: typography.metadata, color: colors.primary, fontWeight: "600" },
+  budget: { fontSize: typography.metadata, color: colors.citron, fontWeight: "600" },
   buyer: { fontSize: typography.metadata, color: colors.textSecondary },
   renewBtn: {
     flexDirection: "row",
@@ -304,12 +306,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.citron,
     alignSelf: "flex-start",
   },
   renewText: {
     fontSize: typography.bodySm,
-    color: colors.primary,
+    color: colors.citron,
     fontWeight: "600",
   },
 });

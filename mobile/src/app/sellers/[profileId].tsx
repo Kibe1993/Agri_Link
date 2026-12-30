@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text, ScrollView, Pressable, Image } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, typography, radius } from "@/styles/tokens";
@@ -7,6 +8,7 @@ import { getPublicProfile } from "@/services/profile.service";
 import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
 
 export default function SellerProfileScreen() {
+  const insets = useSafeAreaInsets();
   const { profileId } = useLocalSearchParams<{ profileId: string }>();
   const router = useRouter();
   const [profile, setProfile] = useState<{
@@ -48,7 +50,7 @@ export default function SellerProfileScreen() {
       ) : !profile ? (
         <EmptyState title="Seller not found" message="This seller may have been removed." />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
           <View style={styles.avatarRow}>
             {profile.profile_image_url ? (
               <Image source={{ uri: profile.profile_image_url }} style={styles.avatar} />

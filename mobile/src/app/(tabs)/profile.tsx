@@ -1,6 +1,7 @@
 import { StyleSheet, View, Text, Pressable, ScrollView, Alert, Linking, Image } from "react-native";
 import { Link, useRouter } from "expo-router";
 import { useCallback, type ComponentProps } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth, useUser } from "@clerk/expo";
 import {
   colors,
@@ -36,6 +37,8 @@ import type { County } from "@/types/auth.types";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
   const { signOut } = useAuth();
   const { user } = useUser();
   const session = useSessionRestore();
@@ -73,7 +76,7 @@ export default function ProfileScreen() {
 
   if (session.state === "loading" || isLoading) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <LoadingState label="Loading profile..." />
       </View>
     );
@@ -81,7 +84,7 @@ export default function ProfileScreen() {
 
   if (session.state === "unauthenticated") {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <EmptyState
           title="Not signed in"
           message="Sign in to manage your account"
@@ -98,7 +101,7 @@ export default function ProfileScreen() {
 
   if (isError || !profile) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <ErrorState
           title="Failed to load profile"
           message={error?.message}
@@ -134,7 +137,7 @@ export default function ProfileScreen() {
   const hasContact = hasPhone || hasEmail;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { paddingTop: insets.top }]} contentContainerStyle={[styles.content, { paddingBottom: dockPadding }]}>
       {/* Header card with avatar, name, location, bio */}
       <View style={styles.headerCard}>
         <View style={styles.headerRow}>

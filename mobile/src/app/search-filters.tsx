@@ -7,6 +7,7 @@ import {
   TextInput,
   Platform,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useState, useMemo, useCallback } from "react";
 import { colors, spacing, typography, radius, layout } from "@/styles/tokens";
@@ -47,6 +48,7 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 ];
 
 export default function SearchFiltersScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const existing = useSearchFilters();
   const { data: categories } = useCategories();
@@ -133,7 +135,7 @@ export default function SearchFiltersScreen() {
   }, []);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[4] }]}>
       <View style={styles.header}>
         <Text style={styles.title}>Filters</Text>
         <Pressable onPress={handleClear} hitSlop={12}>
