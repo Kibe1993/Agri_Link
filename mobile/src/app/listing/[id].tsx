@@ -118,6 +118,7 @@ export default function ListingDetailScreen() {
   const { trackListingView } = useBehaviouralTracking();
   const reactionState = useOfferingReactionState("listings", id ?? "");
   const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
+  const [showComments, setShowComments] = useState(false);
 
   const recommendationsQuery = useRecommendations(
     {
@@ -475,7 +476,7 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
-          {/* ── Seller card ── */}
+          {/* ── Seller section (reorganized) ── */}
           {listing.seller ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Seller</Text>
@@ -500,14 +501,7 @@ export default function ListingDetailScreen() {
                 <BadgeCheck size={20} color={colors.secondary} />
               </View>
 
-              {/* ── Safety tip ── */}
-              <View style={styles.safetyTip}>
-                <Text style={styles.safetyText}>
-                  Meet in a safe public place. Verify the product before paying.
-                </Text>
-              </View>
-
-              {/* ── Contact seller buttons (in-content for non-owners) ── */}
+              {/* ── Contact seller buttons ── */}
               {!isOwnerView &&
               listing.status === "active" &&
               hasContactChannel ? (
@@ -518,7 +512,7 @@ export default function ListingDetailScreen() {
                       onPress={() => handleContact("telephone")}
                       disabled={contactMutation.isPending}
                     >
-                      <Phone size={16} color={colors.surface} />
+                      <Phone size={16} color={colors.ink} />
                       <Text style={styles.contactBtnText}>Call</Text>
                     </Pressable>
                   ) : null}
@@ -528,12 +522,19 @@ export default function ListingDetailScreen() {
                       onPress={() => handleContact("whatsapp")}
                       disabled={contactMutation.isPending}
                     >
-                      <MessageCircle size={16} color={colors.surface} />
+                      <MessageCircle size={16} color={colors.ink} />
                       <Text style={styles.contactBtnText}>WhatsApp</Text>
                     </Pressable>
                   ) : null}
                 </View>
               ) : null}
+
+              {/* ── Safety tip ── */}
+              <View style={styles.safetyTip}>
+                <Text style={styles.safetyText}>
+                  Meet in a safe public place. Verify the product before paying.
+                </Text>
+              </View>
             </View>
           ) : null}
 
@@ -614,10 +615,9 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
-          {/* ── Reactions ── */}
+          {/* ── Interaction bar (like / dislike / comment / share) ── */}
           {listing.status === "active" ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Reactions</Text>
+            <View style={styles.interactionBar}>
               <ReactionBar
                 category="listings"
                 offeringId={listing.id}
@@ -625,11 +625,32 @@ export default function ListingDetailScreen() {
                 dislikeCount={reactionState.data?.dislikeCount ?? 0}
                 ownReaction={reactionState.data?.ownReaction ?? null}
               />
+              <Pressable
+                style={[styles.interactionBtn, showComments && styles.interactionBtnActive]}
+                onPress={() => setShowComments((v) => !v)}
+              >
+                <MessageCircle
+                  size={18}
+                  color={showComments ? colors.citron : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.interactionLabel,
+                    showComments && styles.interactionLabelActive,
+                  ]}
+                >
+                  Comment
+                </Text>
+              </Pressable>
+              <Pressable style={styles.interactionBtn} onPress={handleShare}>
+                <Share2 size={18} color={colors.textSecondary} />
+                <Text style={styles.interactionLabel}>Share</Text>
+              </Pressable>
             </View>
           ) : null}
 
-          {/* ── Comments ── */}
-          {listing.status === "active" ? (
+          {/* ── Comments (collapsible — only open on comment icon click) ── */}
+          {showComments && listing.status === "active" ? (
             <View style={styles.section}>
               <CommentThread category="listings" offeringId={listing.id} />
             </View>
@@ -750,31 +771,6 @@ export default function ListingDetailScreen() {
               ) : null}
             </View>
 
-            {/* Primary action: Contact seller */}
-            {!isOwnerView && hasContactChannel ? (
-              <View style={styles.footerPrimary}>
-                {telephoneEnabled ? (
-                  <Pressable
-                    style={styles.contactBtn}
-                    onPress={() => handleContact("telephone")}
-                    disabled={contactMutation.isPending}
-                  >
-                    <Phone size={16} color={colors.surface} />
-                    <Text style={styles.contactBtnText}>Call</Text>
-                  </Pressable>
-                ) : null}
-                {whatsappEnabled ? (
-                  <Pressable
-                    style={[styles.contactBtn, styles.whatsappBtn]}
-                    onPress={() => handleContact("whatsapp")}
-                    disabled={contactMutation.isPending}
-                  >
-                    <MessageCircle size={16} color={colors.surface} />
-                    <Text style={styles.contactBtnText}>WhatsApp</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
           </View>
         )}
       </View>
@@ -911,6 +907,39 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: typography.body * 1.65,
     letterSpacing: 0.05,
+  },
+
+  // Interaction bar (like / dislike / comment / share)
+  interactionBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    marginTop: spacing[2],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: spacing[3],
+  },
+  interactionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radius.pill,
+    minHeight: 40,
+  },
+  interactionBtnActive: {
+    backgroundColor: colors.citron12,
+  },
+  interactionLabel: {
+    fontSize: typography.metadata,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  },
+  interactionLabelActive: {
+    color: colors.citron,
   },
 
   // Seller profile card

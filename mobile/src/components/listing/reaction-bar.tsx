@@ -70,7 +70,7 @@ export function ReactionBar({ category, offeringId, likeCount, dislikeCount, own
         onPress={() => handleReaction("like")}
         disabled={reactionMutation.isPending}
       >
-        <ThumbsUp size={16} color={currentReaction === "like" ? colors.primary : colors.textSecondary} />
+        <ThumbsUp size={16} color={currentReaction === "like" ? colors.citron : colors.textSecondary} />
         <Text style={[styles.count, currentReaction === "like" && styles.countActive]}>
           {currentLikes}
         </Text>
@@ -116,6 +116,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondaryLight,
   },
   count: { fontSize: typography.metadata, fontWeight: "600", color: colors.textSecondary },
-  countActive: { color: colors.primary },
+  countActive: { color: colors.citron },
   countError: { color: colors.error },
 });
