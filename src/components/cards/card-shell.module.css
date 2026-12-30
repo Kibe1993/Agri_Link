@@ -23,6 +23,12 @@
   color: inherit;
 }
 
+.cardLink:hover,
+.cardLink:active,
+.cardLink:visited {
+  text-decoration: none;
+}
+
 .cardLink:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -32,6 +38,12 @@
   display: block;
   text-decoration: none;
   color: inherit;
+}
+
+.imageLink:hover,
+.imageLink:active,
+.imageLink:visited {
+  text-decoration: none;
 }
 
 .imageLink:focus-visible {
