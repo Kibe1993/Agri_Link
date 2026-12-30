@@ -259,7 +259,7 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
               </View>
               {isFeatured ? (
                 <View style={styles.featuredBadge}>
-                  <Star size={10} color={colors.surface} />
+                  <Star size={10} color={colors.ink} />
                   <Text style={styles.featuredText}>Featured</Text>
                 </View>
               ) : null}
@@ -285,7 +285,7 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
               )}
               {isFeatured ? (
                 <View style={styles.featuredBadge}>
-                  <Star size={10} color={colors.surface} />
+                  <Star size={10} color={colors.ink} />
                   <Text style={styles.featuredText}>Featured</Text>
                 </View>
               ) : null}
@@ -417,10 +417,10 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.cardDark,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.bone09,
     overflow: "hidden",
     ...shadows.sm,
   },
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: colors.canopy,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -464,22 +464,22 @@ const styles = StyleSheet.create({
   avatarPlaceholderText: {
     fontSize: 10,
     fontWeight: "600",
-    color: colors.primary,
+    color: colors.citron,
   },
   sellerName: {
     fontSize: 12,
     fontWeight: "600",
-    color: colors.text,
+    color: colors.bone,
     flexShrink: 1,
   },
   timestamp: {
     fontSize: 10,
-    color: colors.textSecondary,
+    color: colors.bone48,
   },
   headerPrice: {
     fontSize: 12,
     fontWeight: "700",
-    color: colors.primary,
+    color: colors.citron,
     flexShrink: 0,
   },
   content: {
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.body,
     fontWeight: "600",
-    color: colors.text,
+    color: colors.bone,
     lineHeight: typography.body * typography.lineHeightTight,
   },
   descriptionWrap: {
@@ -498,12 +498,12 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: colors.bone48,
     lineHeight: typography.metadata * typography.lineHeightNormal,
   },
   seeMore: {
     fontSize: typography.metadata,
-    color: colors.primary,
+    color: colors.citron,
     fontWeight: "500",
     alignSelf: "flex-start",
   },
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
   image: {
     width: "100%" as unknown as number,
     aspectRatio: 4 / 3,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: colors.canopy,
   },
   imagePlaceholder: {
     alignItems: "center",
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   imagePlaceholderText: {
     fontSize: 32,
     fontWeight: "700",
-    color: colors.primary,
+    color: colors.citron,
     opacity: 0.3,
   },
   dots: {
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
-    backgroundColor: colors.copper,
+    backgroundColor: colors.citron,
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
     borderRadius: radius.pill,
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   featuredText: {
     fontSize: 10,
     fontWeight: "600",
-    color: colors.surface,
+    color: colors.ink,
   },
   footer: {
     flexDirection: "row",
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.bone09,
   },
   locationRow: {
     flexDirection: "row",
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   },
   location: {
     fontSize: typography.metadata,
-    color: colors.textSecondary,
+    color: colors.bone48,
     flexShrink: 1,
   },
   actions: {
@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
   countBadge: {
     fontSize: 11,
     fontWeight: "500",
-    color: colors.textSecondary,
+    color: colors.bone48,
     lineHeight: 14,
   },
   // Preview modal styles
