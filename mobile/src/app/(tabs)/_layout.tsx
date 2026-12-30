@@ -2,6 +2,8 @@ import { Tabs } from "expo-router";
 import { Home, Search, Store, PlusCircle, Bell, User } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, layout } from "@/styles/tokens";
+import { useAuth } from "@clerk/expo";
+import { useUnreadNotificationCount } from "@/lib/query/hooks/use-notifications";
 
 /**
  * Tab layout with floating dock-style tab bar.
@@ -9,10 +11,16 @@ import { colors, layout } from "@/styles/tokens";
  * The tab bar is styled as a floating rounded bar with dark dock background
  * and citron active tint. Safe-area bottom inset is applied so the bar is
  * never hidden behind the Android navigation buttons.
+ *
+ * Notification badge: unread count fetched via TanStack Query (30s refetch)
+ * and shown as a tabBarBadge on the Alerts tab when user is signed in.
  */
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const dockBottom = insets.bottom > 0 ? insets.bottom + 4 : 24;
+  const { isSignedIn } = useAuth();
+  const unreadQuery = useUnreadNotificationCount();
+  const unreadCount = isSignedIn ? (unreadQuery.data?.count ?? 0) : 0;
 
   return (
     <Tabs
@@ -86,6 +94,16 @@ export default function TabLayout() {
         options={{
           title: "Alerts",
           tabBarIcon: ({ color, size }) => <Bell color={color} size={size} strokeWidth={1.7} />,
+          tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.citron,
+            color: colors.ink,
+            fontSize: 10,
+            fontWeight: "700",
+            minWidth: 18,
+            minHeight: 18,
+            borderRadius: 9,
+          },
         }}
       />
       <Tabs.Screen

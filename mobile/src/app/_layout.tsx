@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "@/styles/tokens";
+import { ThemeProvider, useTheme } from "@/styles/theme-context";
 import { ClerkAuthProvider } from "@/lib/clerk/clerk-provider";
 import { ApiAuthBridge } from "@/lib/clerk/api-auth-bridge";
 import { queryClient } from "@/lib/query/query-client";
@@ -41,6 +42,15 @@ const styles = StyleSheet.create({
 });
 
 export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
+  const { colors: themeColors } = useTheme();
   const isOnline = useOnlineStatus();
 
   return (
@@ -48,8 +58,8 @@ export default function RootLayout() {
     <ClerkAuthProvider>
       <ApiAuthBridge />
       <QueryClientProvider client={queryClient}>
-        <View style={styles.container}>
-          <StatusBar style="light" />
+        <View style={[styles.container, { backgroundColor: themeColors.ink }]}>
+          <StatusBar style={themeColors.ink === "#0B1F18" ? "light" : "dark"} />
           <OfflineBanner visible={!isOnline} />
           <CrashReportingInit />
           <DeepLinkListener />
@@ -57,10 +67,10 @@ export default function RootLayout() {
       <ErrorBoundary>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.ink },
-          headerTintColor: colors.citron,
-          headerTitleStyle: { fontWeight: "600", color: colors.bone },
-          contentStyle: { backgroundColor: colors.ink },
+          headerStyle: { backgroundColor: themeColors.ink },
+          headerTintColor: themeColors.citron,
+          headerTitleStyle: { fontWeight: "600", color: themeColors.bone },
+          contentStyle: { backgroundColor: themeColors.ink },
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

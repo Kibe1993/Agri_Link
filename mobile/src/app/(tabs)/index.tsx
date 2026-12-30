@@ -19,6 +19,7 @@ import {
   Building2,
   ArrowRight,
   ChevronRight,
+  Coins,
   type LucideIcon,
 } from "lucide-react-native";
 import { useAuth } from "@clerk/expo";
@@ -30,6 +31,7 @@ import {
   useRecommendationFeedback,
 } from "@/lib/query/hooks/use-recommendations";
 import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
+import { useMyCreditBalance } from "@/lib/query/hooks/use-profile";
 import { getApiClient } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import { ListingCard } from "@/components/composite/listing-card";
@@ -97,6 +99,10 @@ export default function HomeScreen() {
   const categoryTree = categoryTreeQuery.data ?? [];
   const mainCategories = categoryTree.filter((c) => c.parent_id === null);
 
+  const { userId } = useAuth();
+  const creditBalanceQuery = useMyCreditBalance(userId ?? null);
+  const creditBalance = creditBalanceQuery.data?.balance ?? 0;
+
   const servicesQuery = useQuery({
     queryKey: ["home-services"],
     queryFn: fetchServices,
@@ -128,11 +134,21 @@ export default function HomeScreen() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: bottomInset }]}
       showsVerticalScrollIndicator={false}
     >
-      {/* ── Header: logo left, Home label right ── */}
+      {/* ── Header: logo left, credits + Home label right ── */}
       <View style={styles.header}>
         <Image source={logoImage} style={styles.logoImage} resizeMode="contain" />
         <View style={styles.headerRight}>
-          <Text style={styles.homeLabel}>Home</Text>
+          <View style={styles.headerTopRow}>
+            <Text style={styles.homeLabel}>Home</Text>
+            {isSignedIn && (
+              <Link href="/profile/credits" asChild>
+                <Pressable style={styles.creditsChip} hitSlop={8}>
+                  <Coins size={14} color={colors.citron} />
+                  <Text style={styles.creditsText}>{creditBalance}</Text>
+                </Pressable>
+              </Link>
+            )}
+          </View>
           <View style={styles.locationChip}>
             <MapPin size={11} color={colors.citron} />
             <Text style={styles.locationText}>All of Kenya</Text>
@@ -436,11 +452,32 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: 4,
   },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   homeLabel: {
     fontSize: 14,
     fontWeight: "600",
     color: colors.bone,
     letterSpacing: -0.2,
+  },
+  creditsChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.cardDark,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.citron16,
+  },
+  creditsText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.citron,
   },
   locationChip: {
     flexDirection: "row",
