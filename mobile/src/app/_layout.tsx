@@ -37,7 +37,7 @@ function PushNotificationListener() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
+  container: { flex: 1, backgroundColor: colors.ink },
 });
 
 export default function RootLayout() {
@@ -49,7 +49,7 @@ export default function RootLayout() {
       <ApiAuthBridge />
       <QueryClientProvider client={queryClient}>
         <View style={styles.container}>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <OfflineBanner visible={!isOnline} />
           <CrashReportingInit />
           <DeepLinkListener />
@@ -57,10 +57,10 @@ export default function RootLayout() {
       <ErrorBoundary>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.ivory },
-          headerTintColor: colors.primary,
-          headerTitleStyle: { fontWeight: "600" },
-          contentStyle: { backgroundColor: colors.ivory },
+          headerStyle: { backgroundColor: colors.ink },
+          headerTintColor: colors.citron,
+          headerTitleStyle: { fontWeight: "600", color: colors.bone },
+          contentStyle: { backgroundColor: colors.ink },
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

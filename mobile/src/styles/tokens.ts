@@ -1,4 +1,4 @@
-export const colors = {
+export const lightColors = {
   primary: "#174D35",
   primaryDeep: "#103B2A",
   secondary: "#2E7650",
@@ -28,23 +28,44 @@ export const colors = {
   primary10: "rgba(23, 63, 50, 0.1)",
   primary20: "rgba(23, 63, 50, 0.2)",
   surfaceOverlay: "rgba(255, 255, 255, 0.96)",
+  // Blueprint accent tokens (light-mode values)
+  ink: "#103B2A",
+  citron: "#9DB80D",
+  bone: "#FAF9F4",
+  canopy: "#174D35",
+  cardDark: "#F5F4EF",
+  dock: "#FFFFFF",
+  liveChip: "rgba(23, 77, 53, 0.12)",
+  bone48: "rgba(32, 40, 32, 0.48)",
+  bone46: "rgba(32, 40, 32, 0.46)",
+  bone70: "rgba(32, 40, 32, 0.70)",
+  bone72: "rgba(32, 40, 32, 0.72)",
+  bone74: "rgba(32, 40, 32, 0.74)",
+  bone09: "rgba(32, 40, 32, 0.09)",
+  bone08: "rgba(32, 40, 32, 0.08)",
+  bone11: "rgba(32, 40, 32, 0.11)",
+  bone13: "rgba(32, 40, 32, 0.13)",
+  bone16: "rgba(32, 40, 32, 0.16)",
+  bone18: "rgba(32, 40, 32, 0.18)",
+  citron12: "rgba(157, 184, 13, 0.12)",
+  citron16: "rgba(157, 184, 13, 0.16)",
 } as const;
 
-/** Dark theme color palette — mirrors web [data-theme="dark"] tokens */
+/** Dark theme color palette — blueprint-inspired dark green + citron accents */
 export const darkColors = {
   primary: "#4A9D72",
   primaryDeep: "#3D865A",
   secondary: "#5BA882",
   secondaryLight: "#1A2E24",
-  ivory: "#0F1A14",
-  surface: "#16221B",
+  ivory: "#0B1F18",
+  surface: "#14241C",
   sage: "#1A2E24",
   leaf: "#5BA882",
   gold: "#D49A5C",
   copper: "#D49A5C",
-  text: "#E8EDE8",
+  text: "#F5F2E8",
   textSecondary: "#9CA89C",
-  border: "#2A3A30",
+  border: "#1F3329",
   success: "#5BA882",
   warning: "#D49A5C",
   error: "#E07060",
@@ -60,8 +81,36 @@ export const darkColors = {
   neutralText: "#9CA89C",
   primary10: "rgba(74, 157, 114, 0.1)",
   primary20: "rgba(74, 157, 114, 0.2)",
-  surfaceOverlay: "rgba(22, 34, 27, 0.96)",
+  surfaceOverlay: "rgba(20, 36, 28, 0.96)",
+  // Blueprint accent tokens (dark-mode values)
+  ink: "#0B1F18",
+  citron: "#C6D600",
+  bone: "#F5F2E8",
+  canopy: "#1A3329",
+  cardDark: "#14241C",
+  dock: "#0F1A14",
+  liveChip: "rgba(198, 214, 0, 0.12)",
+  bone48: "rgba(245, 242, 232, 0.48)",
+  bone46: "rgba(245, 242, 232, 0.46)",
+  bone70: "rgba(245, 242, 232, 0.70)",
+  bone72: "rgba(245, 242, 232, 0.72)",
+  bone74: "rgba(245, 242, 232, 0.74)",
+  bone09: "rgba(245, 242, 232, 0.09)",
+  bone08: "rgba(245, 242, 232, 0.08)",
+  bone11: "rgba(245, 242, 232, 0.11)",
+  bone13: "rgba(245, 242, 232, 0.13)",
+  bone16: "rgba(245, 242, 232, 0.16)",
+  bone18: "rgba(245, 242, 232, 0.18)",
+  citron12: "rgba(198, 214, 0, 0.12)",
+  citron16: "rgba(198, 214, 0, 0.16)",
 } as const;
+
+/**
+ * Active color palette — dark by default (blueprint-inspired).
+ * Components import `colors` from this module and automatically get the dark theme.
+ * To revert to light, change this to `lightColors`.
+ */
+export const colors = darkColors;
 
 export const spacing = {
   0: 0,
@@ -85,6 +134,9 @@ export const radius = {
   md: 10,
   lg: 14,
   xl: 18,
+  xxl: 22,
+  card: 20,
+  hero: 24,
   pill: 9999,
 } as const;
 
@@ -124,6 +176,21 @@ export const typography = {
   lineHeightTight: 1.2,
   lineHeightNormal: 1.55,
   lineHeightRelaxed: 1.7,
+  // Font family tokens (system fonts — no custom font loading required)
+  fontFamily: {
+    regular: "System",
+    medium: "System",
+    semibold: "System",
+    serif: "serif",
+    serifItalic: "serif",
+  },
+  // Font weight tokens
+  fontWeight: {
+    regular: "400" as const,
+    medium: "500" as const,
+    semibold: "600" as const,
+    bold: "700" as const,
+  },
 } as const;
 
 export const transitions = {

@@ -18,6 +18,7 @@ import {
   Wrench,
   Building2,
   ArrowRight,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react-native";
 import { useAuth } from "@clerk/expo";
@@ -34,7 +35,6 @@ import { endpoints } from "@/lib/api/endpoints";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import type { ListingSummary } from "@/types/search.types";
-import type { CategoryTreeNode } from "@/types/category.types";
 
 // ─── Static data ─────────────────────────────────────────────
 
@@ -46,44 +46,16 @@ type MarketArea = {
 };
 
 const MARKET_AREAS: MarketArea[] = [
-  {
-    name: "Produce",
-    description: "Fresh agricultural produce — crops, livestock, poultry, and eggs from Kenyan farmers.",
-    href: "/produce",
-    icon: Sprout,
-  },
-  {
-    name: "Products",
-    description: "Farm equipment, inputs, tools, and machinery for your agricultural operations.",
-    href: "/products",
-    icon: ShoppingCart,
-  },
-  {
-    name: "Services",
-    description: "Professional agricultural services — consulting, veterinary, training, and more.",
-    href: "/services",
-    icon: Briefcase,
-  },
-  {
-    name: "Finance",
-    description: "Loans, savings, insurance, and grant programmes from verified institutions.",
-    href: "/institutions",
-    icon: Landmark,
-  },
+  { name: "Produce", description: "Fresh from Kenyan farms", href: "/produce", icon: Sprout },
+  { name: "Products", description: "Equipment & inputs", href: "/products", icon: ShoppingCart },
+  { name: "Services", description: "Pro agricultural services", href: "/services", icon: Briefcase },
+  { name: "Finance", description: "Loans, insurance & grants", href: "/institutions", icon: Landmark },
 ];
 
 const TRUST_ITEMS = [
-  { icon: ShieldCheck, text: "Verified sellers across Kenya" },
-  { icon: MapPin, text: "All 47 counties covered" },
-  { icon: Sprout, text: "Farm to market, directly" },
-];
-
-const HOW_IT_WORKS_STEPS = [
-  { icon: Sprout, title: "Farmers", text: "List produce, livestock, and poultry. Reach buyers across all 47 counties." },
-  { icon: Users, title: "Buyers", text: "Discover agricultural products and connect directly with sellers." },
-  { icon: Store, title: "Suppliers", text: "Offer equipment, inputs, and machinery that farmers need to grow." },
-  { icon: Wrench, title: "Service providers", text: "Veterinary care, soil testing, consulting, and farm support services." },
-  { icon: Building2, title: "Institutions", text: "Finance, insurance, cooperatives, and agricultural support programmes." },
+  { icon: ShieldCheck, text: "Verified sellers" },
+  { icon: MapPin, text: "47 counties" },
+  { icon: Sprout, text: "Farm to market" },
 ];
 
 // ─── Service/Finance fetch helpers ───────────────────────────
@@ -139,7 +111,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
   const insets = useSafeAreaInsets();
-  const bottomInset = layout.bottomNavHeight + insets.bottom;
+  const bottomInset = layout.bottomNavHeight + insets.bottom + 32;
 
   const { items, isLoading, isError, error, refetch, source } = useHomeFeed(1, 10);
   const categoryTreeQuery = useCategoryTree();
@@ -168,40 +140,46 @@ export default function HomeScreen() {
   const feedbackMutation = useRecommendationFeedback();
   const { trackRecommendationClick } = useBehaviouralTracking();
 
-  // Split feed into featured and recent
   const featuredListings = items.filter((i) => "is_featured" in i && i.is_featured).slice(0, 4);
   const otherListings = items.filter((i) => !("is_featured" in i) || !i.is_featured).slice(0, 6);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}>
-      {/* ── Header ── */}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: bottomInset }]}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* ── Header: logo left, Home label right ── */}
       <View style={styles.header}>
         <Image source={logoImage} style={styles.logoImage} resizeMode="contain" />
-        <Text style={styles.brandSubtitle}>Kenya&rsquo;s agricultural marketplace</Text>
+        <View style={styles.headerRight}>
+          <Text style={styles.homeLabel}>Home</Text>
+          <View style={styles.locationChip}>
+            <MapPin size={11} color={colors.citron} />
+            <Text style={styles.locationText}>All of Kenya</Text>
+          </View>
+        </View>
       </View>
 
       {/* ── Search bar ── */}
       <Link href="/(tabs)/search" style={styles.searchBar} asChild>
         <Pressable style={styles.searchInner}>
-          <Search size={20} color={colors.textSecondary} />
+          <Search size={18} color={colors.bone48} />
           <Text style={styles.searchPlaceholder}>Search listings...</Text>
+          <View style={styles.searchBadge}>
+            <Text style={styles.searchBadgeText}>AI</Text>
+          </View>
         </Pressable>
       </Link>
 
-      {/* ── Location row ── */}
-      <View style={styles.locationRow}>
-        <MapPin size={16} color={colors.copper} />
-        <Text style={styles.locationText}>All of Kenya</Text>
-      </View>
-
-      {/* ── Hero ── */}
+      {/* ── Hero (compact, visible CTAs) ── */}
       <View style={styles.hero}>
         <ImageBackground source={heroImage} style={styles.heroImage} imageStyle={styles.heroImageInner}>
           <View style={styles.heroOverlay}>
-            <Text style={styles.heroEyebrow}>Agricultural marketplace for Kenya</Text>
-            <Text style={styles.heroTitle}>Where Agriculture Meets Opportunity.</Text>
+            <Text style={styles.heroEyebrow}>AGRILINK · KENYA</Text>
+            <Text style={styles.heroTitle}>Where agriculture meets opportunity</Text>
             <Text style={styles.heroSubtitle}>
-              Kenya&apos;s premier agricultural marketplace. Connecting farmers, buyers, suppliers, and institutions across all 47 counties.
+              Connect with farmers, buyers, suppliers & institutions across all 47 counties.
             </Text>
             <View style={styles.heroActions}>
               <Pressable
@@ -209,7 +187,7 @@ export default function HomeScreen() {
                 onPress={() => router.push("/(tabs)/search")}
               >
                 <Text style={styles.heroBtnPrimaryText}>Browse marketplace</Text>
-                <ArrowRight size={16} color={colors.surface} />
+                <ArrowRight size={15} color={colors.ink} />
               </Pressable>
               <Pressable
                 style={styles.heroBtnSecondary}
@@ -228,23 +206,23 @@ export default function HomeScreen() {
           const Icon = item.icon;
           return (
             <View key={i} style={styles.trustItem}>
-              <Icon size={18} color={colors.primary} />
+              <Icon size={14} color={colors.citron} strokeWidth={1.7} />
               <Text style={styles.trustText}>{item.text}</Text>
             </View>
           );
         })}
       </View>
 
-      {/* ── Marketplace areas ── */}
-      <Text style={styles.sectionTitle}>Marketplace areas</Text>
-      <View style={styles.areasGrid}>
+      {/* ── Marketplace areas (horizontal cards) ── */}
+      <Text style={styles.sectionTitle}>Marketplace</Text>
+      <View style={styles.areasRow}>
         {MARKET_AREAS.map((area) => {
           const Icon = area.icon;
           return (
             <Link key={area.name} href={area.href as `/produce`} asChild>
               <Pressable style={styles.areaCard}>
                 <View style={styles.areaIconWrap}>
-                  <Icon size={24} color={colors.primary} />
+                  <Icon size={20} color={colors.citron} strokeWidth={1.7} />
                 </View>
                 <Text style={styles.areaName}>{area.name}</Text>
                 <Text style={styles.areaDescription}>{area.description}</Text>
@@ -254,64 +232,39 @@ export default function HomeScreen() {
         })}
       </View>
 
-      {/* ── Browse by category ── */}
-      {mainCategories.length > 0 && (
-        <>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Browse by category</Text>
-            <Link href="/(tabs)/search" asChild>
-              <Pressable>
-                <Text style={styles.seeAll}>View all</Text>
-              </Pressable>
-            </Link>
-          </View>
-          <View style={styles.categoryTileGrid}>
-            {mainCategories.slice(0, 6).map((cat) => (
-              <Link
-                key={cat.id}
-                href={cat.listing_type === "produce" ? "/produce" : cat.listing_type === "products" ? "/products" : "/(tabs)/search"}
-                asChild
-              >
-                <Pressable style={styles.categoryTile}>
-                  <Text style={styles.categoryTileName}>{cat.name}</Text>
-                  <Text style={styles.categoryTileCount}>
-                    {cat.subcategories?.length ?? 0} subcategories
-                  </Text>
-                </Pressable>
-              </Link>
-            ))}
-          </View>
-        </>
-      )}
-
-      {/* ── Featured listings ── */}
+      {/* ── Featured listings (horizontal scroll) ── */}
       {featuredListings.length > 0 && (
-        <>
+        <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Featured listings</Text>
+            <Text style={styles.sectionTitle}>Featured</Text>
             <Link href="/(tabs)/search" asChild>
-              <Pressable>
-                <Text style={styles.seeAll}>See all</Text>
+              <Pressable style={styles.seeAllBtn}>
+                <Text style={styles.seeAllText}>See all</Text>
+                <ChevronRight size={12} color={colors.bone48} strokeWidth={2} />
               </Pressable>
             </Link>
           </View>
-          <View style={styles.feedList}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalScroll}
+          >
             {featuredListings.map((item) => (
-              <ListingCard
-                key={"listing_id" in item ? item.listing_id : item.id}
-                item={item}
-              />
+              <View key={"listing_id" in item ? item.listing_id : item.id} style={styles.carouselItem}>
+                <ListingCard item={item} variant="compact" />
+              </View>
             ))}
-          </View>
-        </>
+          </ScrollView>
+        </View>
       )}
 
-      {/* ── Recently added ── */}
+      {/* ── Recently added (vertical feed) ── */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recently added</Text>
         <Link href="/(tabs)/search" asChild>
-          <Pressable>
-            <Text style={styles.seeAll}>See all</Text>
+          <Pressable style={styles.seeAllBtn}>
+            <Text style={styles.seeAllText}>See all</Text>
+            <ChevronRight size={12} color={colors.bone48} strokeWidth={2} />
           </Pressable>
         </Link>
       </View>
@@ -342,11 +295,35 @@ export default function HomeScreen() {
         />
       )}
 
+      {/* ── Browse by category (horizontal chips) ── */}
+      {mainCategories.length > 0 && (
+        <View style={styles.sectionWrap}>
+          <Text style={styles.sectionTitle}>Categories</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryChips}
+          >
+            {mainCategories.map((cat) => (
+              <Link
+                key={cat.id}
+                href={cat.listing_type === "produce" ? "/produce" : cat.listing_type === "products" ? "/products" : "/(tabs)/search"}
+                asChild
+              >
+                <Pressable style={styles.categoryChip}>
+                  <Text style={styles.categoryChipText}>{cat.name}</Text>
+                </Pressable>
+              </Link>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
       {/* ── Recommended for you ── */}
       {isSignedIn && recommendations.length > 0 ? (
-        <View style={styles.recommendSection}>
+        <View style={styles.sectionWrap}>
           <Text style={styles.sectionTitle}>Recommended for you</Text>
-          <View style={styles.recommendList}>
+          <View style={styles.feedList}>
             {recommendations.map((rec) => {
               const c = rec.listing;
               const summary: ListingSummary = {
@@ -406,15 +383,16 @@ export default function HomeScreen() {
 
       {/* ── Services highlights ── */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Services highlights</Text>
+        <Text style={styles.sectionTitle}>Services</Text>
         <Link href="/services" asChild>
-          <Pressable>
-            <Text style={styles.seeAll}>See all</Text>
+          <Pressable style={styles.seeAllBtn}>
+            <Text style={styles.seeAllText}>See all</Text>
+            <ChevronRight size={12} color={colors.bone48} strokeWidth={2} />
           </Pressable>
         </Link>
       </View>
       {services.length > 0 ? (
-        <View style={styles.cardGrid}>
+        <View style={styles.cardList}>
           {services.map((s) => (
             <Link key={s.id} href={`/services/${s.slug}`} asChild>
               <Pressable style={styles.highlightCard}>
@@ -422,33 +400,34 @@ export default function HomeScreen() {
                 {s.description ? (
                   <Text style={styles.highlightDesc} numberOfLines={2}>{s.description}</Text>
                 ) : null}
-                {s.price != null ? (
-                  <Text style={styles.highlightPrice}>KES {s.price.toLocaleString()}</Text>
-                ) : s.pricing_model ? (
-                  <Text style={styles.highlightPrice}>{s.pricing_model}</Text>
-                ) : null}
+                <View style={styles.highlightFooter}>
+                  {s.price != null ? (
+                    <Text style={styles.highlightPrice}>KES {s.price.toLocaleString()}</Text>
+                  ) : s.pricing_model ? (
+                    <Text style={styles.highlightPrice}>{s.pricing_model}</Text>
+                  ) : null}
+                  <ChevronRight size={14} color={colors.citron} strokeWidth={2} />
+                </View>
               </Pressable>
             </Link>
           ))}
         </View>
       ) : (
-        <EmptyState
-          title="No services yet"
-          message="Service providers will appear here once they list their offerings."
-        />
+        <Text style={styles.emptyText}>No services listed yet.</Text>
       )}
 
       {/* ── Finance highlights ── */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Finance highlights</Text>
+        <Text style={styles.sectionTitle}>Finance</Text>
         <Link href="/institutions" asChild>
-          <Pressable>
-            <Text style={styles.seeAll}>See all</Text>
+          <Pressable style={styles.seeAllBtn}>
+            <Text style={styles.seeAllText}>See all</Text>
+            <ChevronRight size={12} color={colors.bone48} strokeWidth={2} />
           </Pressable>
         </Link>
       </View>
       {financeOfferings.length > 0 ? (
-        <View style={styles.cardGrid}>
+        <View style={styles.cardList}>
           {financeOfferings.map((f) => (
             <Link key={f.id} href={`/institutions/${f.slug}`} asChild>
               <Pressable style={styles.highlightCard}>
@@ -456,67 +435,40 @@ export default function HomeScreen() {
                 {f.description ? (
                   <Text style={styles.highlightDesc} numberOfLines={2}>{f.description}</Text>
                 ) : null}
-                {f.loan_amount_min != null && f.loan_amount_max != null ? (
-                  <Text style={styles.highlightPrice}>
-                    KES {f.loan_amount_min.toLocaleString()} – {f.loan_amount_max.toLocaleString()}
-                  </Text>
-                ) : null}
-                {f.interest_rate_min != null ? (
-                  <Text style={styles.highlightRate}>
-                    {f.interest_rate_min}%{f.interest_rate_max != null ? ` – ${f.interest_rate_max}%` : ""} interest
-                  </Text>
-                ) : null}
+                <View style={styles.highlightFooter}>
+                  {f.loan_amount_min != null && f.loan_amount_max != null ? (
+                    <Text style={styles.highlightPrice}>
+                      KES {f.loan_amount_min.toLocaleString()} – {f.loan_amount_max.toLocaleString()}
+                    </Text>
+                  ) : null}
+                  {f.interest_rate_min != null ? (
+                    <Text style={styles.highlightRate}>
+                      {f.interest_rate_min}%{f.interest_rate_max != null ? ` – ${f.interest_rate_max}%` : ""}
+                    </Text>
+                  ) : null}
+                  <ChevronRight size={14} color={colors.citron} strokeWidth={2} />
+                </View>
               </Pressable>
             </Link>
           ))}
         </View>
       ) : (
-        <EmptyState
-          title="No finance products yet"
-          message="Financial institutions will appear here once they list their offerings."
-        />
+        <Text style={styles.emptyText}>No finance products listed yet.</Text>
       )}
-
-      {/* ── How it works ── */}
-      <View style={styles.howItWorks}>
-        <Text style={styles.howItWorksTitle}>How Agrilink connects the ecosystem</Text>
-        {HOW_IT_WORKS_STEPS.map((step, i) => {
-          const Icon = step.icon;
-          return (
-            <View key={i} style={styles.step}>
-              <View style={styles.stepIconWrap}>
-                <Icon size={20} color={colors.primary} />
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>{step.title}</Text>
-                <Text style={styles.stepText}>{step.text}</Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
 
       {/* ── CTA section ── */}
       <View style={styles.ctaSection}>
-        <Text style={styles.ctaTitle}>Ready to grow your agricultural business?</Text>
+        <Text style={styles.ctaTitle}>Ready to grow?</Text>
         <Text style={styles.ctaText}>
-          Join Agrilink today. List your products, reach buyers across Kenya and grow your market.
+          List your products, reach buyers across Kenya and grow your market.
         </Text>
-        <View style={styles.ctaActions}>
-          <Pressable
-            style={styles.ctaPrimary}
-            onPress={() => router.push("/create/1")}
-          >
-            <Text style={styles.ctaPrimaryText}>Start selling</Text>
-            <ArrowRight size={16} color={colors.surface} />
-          </Pressable>
-          <Pressable
-            style={styles.ctaSecondary}
-            onPress={() => router.push("/(tabs)/search")}
-          >
-            <Text style={styles.ctaSecondaryText}>Browse marketplace</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          style={styles.ctaPrimary}
+          onPress={() => router.push("/create/1")}
+        >
+          <Text style={styles.ctaPrimaryText}>Start selling</Text>
+          <ArrowRight size={15} color={colors.ink} />
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -525,245 +477,334 @@ export default function HomeScreen() {
 // ─── Styles ──────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ivory },
-  content: { padding: spacing[4], gap: spacing[4] },
+  container: { flex: 1, backgroundColor: colors.ink },
+  content: { paddingHorizontal: 22, gap: 14 },
 
-  // Header
-  header: { marginTop: spacing[4], alignItems: "center" as const },
-  logoImage: { width: 180, height: 48, resizeMode: "contain" as const },
-  brandTitle: { fontSize: 32, fontWeight: "700", color: colors.primary },
-  brandSubtitle: { fontSize: typography.bodySm, color: colors.textSecondary, marginTop: spacing[1] },
+  // Header — logo left, Home + location right
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 2,
+  },
+  logoImage: { width: 140, height: 38 },
+  headerRight: {
+    alignItems: "flex-end",
+    gap: 4,
+  },
+  homeLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.bone,
+    letterSpacing: -0.2,
+  },
+  locationChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: colors.cardDark,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.bone11,
+  },
+  locationText: {
+    fontSize: 10,
+    color: colors.bone72,
+    fontWeight: "500",
+  },
 
   // Search
   searchBar: {},
   searchInner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing[2],
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[4],
+    gap: 10,
+    backgroundColor: colors.cardDark,
+    borderRadius: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.bone09,
   },
-  searchPlaceholder: { fontSize: typography.body, color: colors.textSecondary },
+  searchPlaceholder: { flex: 1, fontSize: 14, color: colors.bone48 },
+  searchBadge: {
+    backgroundColor: colors.citron12,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  searchBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.citron,
+    letterSpacing: 0.5,
+  },
 
-  // Location
-  locationRow: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
-  locationText: { fontSize: typography.bodySm, color: colors.copper, fontWeight: "500" },
-
-  // Hero
+  // Hero — compact with visible CTAs
   hero: {
-    borderRadius: radius.xl,
+    borderRadius: 22,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.canopy,
   },
   heroImage: {
     width: "100%" as unknown as number,
-    minHeight: 280,
+    height: 200,
   },
-  heroImageInner: {
-    borderRadius: radius.xl,
-  },
+  heroImageInner: { borderRadius: 22 },
   heroOverlay: {
     flex: 1,
-    padding: spacing[5],
-    gap: spacing[2],
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    padding: 16,
+    gap: 6,
+    backgroundColor: "rgba(11, 31, 24, 0.72)",
     justifyContent: "flex-end" as const,
   },
   heroEyebrow: {
-    fontSize: typography.metadata,
-    fontWeight: "600",
-    color: colors.copper,
+    fontSize: 9,
+    fontWeight: "700",
+    color: colors.citron,
     textTransform: "uppercase" as const,
-    letterSpacing: 1,
+    letterSpacing: 1.2,
   },
   heroTitle: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: colors.surface,
-    lineHeight: 32,
+    fontSize: 22,
+    fontWeight: "700",
+    color: colors.bone,
+    lineHeight: 26,
+    letterSpacing: -0.4,
   },
   heroSubtitle: {
-    fontSize: typography.bodySm,
-    color: colors.surface,
-    opacity: 0.9,
-    lineHeight: typography.bodySm * typography.lineHeightNormal,
+    fontSize: 13,
+    color: colors.bone72,
+    lineHeight: 18,
   },
-  heroActions: { flexDirection: "row", gap: spacing[2], marginTop: spacing[2], flexWrap: "wrap" as const },
+  heroActions: { flexDirection: "row", gap: 8, marginTop: 8 },
   heroBtnPrimary: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing[1],
-    backgroundColor: colors.primary,
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[4],
-    borderRadius: radius.pill,
+    gap: 5,
+    backgroundColor: colors.citron,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 999,
   },
-  heroBtnPrimaryText: { fontSize: typography.bodySm, fontWeight: "600", color: colors.surface },
+  heroBtnPrimaryText: { fontSize: 13, fontWeight: "700", color: colors.ink },
   heroBtnSecondary: {
     backgroundColor: "transparent",
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[4],
-    borderRadius: radius.pill,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.bone48,
   },
-  heroBtnSecondaryText: { fontSize: typography.bodySm, fontWeight: "600", color: colors.primary },
+  heroBtnSecondaryText: { fontSize: 13, fontWeight: "600", color: colors.bone },
 
   // Trust bar
   trustBar: {
     flexDirection: "row",
-    flexWrap: "wrap" as const,
-    gap: spacing[3],
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[2],
+    gap: 12,
+    paddingVertical: 2,
   },
-  trustItem: { flexDirection: "row", alignItems: "center", gap: spacing[1], flex: 1, minWidth: "45%" as unknown as number },
-  trustText: { fontSize: typography.metadata, color: colors.textSecondary, fontWeight: "500", flexShrink: 1 },
+  trustItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    flex: 1,
+  },
+  trustText: {
+    fontSize: 11,
+    color: colors.bone72,
+    fontWeight: "500",
+  },
 
   // Section headers
-  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  sectionTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text, marginTop: spacing[2] },
-  seeAll: { fontSize: typography.bodySm, color: colors.primary, fontWeight: "600" },
+  sectionWrap: { gap: 8 },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.bone,
+    letterSpacing: -0.3,
+  },
+  seeAllBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  seeAllText: {
+    fontSize: 12,
+    color: colors.bone48,
+    fontWeight: "500",
+  },
 
-  // Marketplace areas
-  areasGrid: { flexDirection: "row", flexWrap: "wrap" as const, gap: spacing[3] },
+  // Marketplace areas — 2x2 grid
+  areasRow: {
+    flexDirection: "row",
+    flexWrap: "wrap" as const,
+    gap: 9,
+  },
   areaCard: {
     flex: 1,
-    minWidth: "45%" as unknown as number,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing[4],
-    gap: spacing[1],
+    minWidth: "47%" as unknown as number,
+    backgroundColor: colors.cardDark,
+    borderRadius: 16,
+    padding: 13,
+    gap: 4,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.bone08,
   },
   areaIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.ivory,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: colors.citron12,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing[1],
+    marginBottom: 4,
   },
-  areaName: { fontSize: typography.body, fontWeight: "700", color: colors.text },
-  areaDescription: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: 18 },
+  areaName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.bone,
+  },
+  areaDescription: {
+    fontSize: 11,
+    color: colors.bone48,
+    lineHeight: 15,
+  },
 
-  // Category tiles
-  categoryTileGrid: { flexDirection: "row", flexWrap: "wrap" as const, gap: spacing[2] },
-  categoryTile: {
-    flex: 1,
-    minWidth: "30%" as unknown as number,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing[3],
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  categoryTileName: { fontSize: typography.bodySm, fontWeight: "600", color: colors.text },
-  categoryTileCount: { fontSize: typography.metadata, color: colors.textSecondary, marginTop: 2 },
+  // Horizontal scroll
+  horizontalScroll: { gap: 10, paddingRight: 22 },
+  carouselItem: { width: 280 },
 
   // Listings feed
-  feedList: { gap: spacing[3] },
+  feedList: { gap: 12 },
   feedLabel: {
-    fontSize: typography.metadata,
+    fontSize: 10,
     fontWeight: "600",
-    color: colors.copper,
+    color: colors.citron,
     textTransform: "uppercase" as const,
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
+  },
+
+  // Category chips
+  categoryChips: { gap: 8, paddingRight: 22 },
+  categoryChip: {
+    backgroundColor: colors.cardDark,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.bone09,
+  },
+  categoryChipText: {
+    fontSize: 13,
+    color: colors.bone,
+    fontWeight: "500",
   },
 
   // Recommendations
-  recommendSection: { gap: spacing[2] },
-  recommendList: { gap: spacing[3] },
-  recommendCardWrap: { gap: spacing[1] },
+  recommendCardWrap: { gap: 4 },
   recommendExplanation: {
-    fontSize: typography.metadata,
-    color: colors.textSecondary,
-    lineHeight: 18,
-    paddingHorizontal: spacing[1],
+    fontSize: 11,
+    color: colors.bone48,
+    lineHeight: 16,
+    paddingHorizontal: 4,
   },
   dismissBtn: {
     alignSelf: "flex-start",
-    paddingVertical: spacing[1],
-    paddingHorizontal: spacing[2],
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   dismissText: {
-    fontSize: typography.metadata,
-    color: colors.textSecondary,
+    fontSize: 11,
+    color: colors.bone48,
     fontWeight: "500",
   },
 
   // Services & Finance cards
-  cardGrid: { gap: spacing[3] },
+  cardList: { gap: 9 },
   highlightCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing[4],
-    gap: spacing[1],
+    backgroundColor: colors.cardDark,
+    borderRadius: 16,
+    padding: 14,
+    gap: 4,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.bone08,
   },
-  highlightTitle: { fontSize: typography.body, fontWeight: "700", color: colors.text },
-  highlightDesc: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: 18 },
-  highlightPrice: { fontSize: typography.bodySm, fontWeight: "600", color: colors.primary, marginTop: spacing[1] },
-  highlightRate: { fontSize: typography.metadata, color: colors.copper, fontWeight: "500" },
-
-  // How it works
-  howItWorks: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing[5],
-    gap: spacing[3],
+  highlightTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.bone,
   },
-  howItWorksTitle: { fontSize: typography.cardHeading, fontWeight: "700", color: colors.text, textAlign: "center" as const },
-  step: { flexDirection: "row", gap: spacing[3], alignItems: "flex-start" },
-  stepIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    backgroundColor: colors.ivory,
+  highlightDesc: {
+    fontSize: 12,
+    color: colors.bone48,
+    lineHeight: 17,
+  },
+  highlightFooter: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
+    justifyContent: "space-between",
+    marginTop: 4,
   },
-  stepContent: { flex: 1, gap: 2 },
-  stepTitle: { fontSize: typography.bodySm, fontWeight: "700", color: colors.text },
-  stepText: { fontSize: typography.metadata, color: colors.textSecondary, lineHeight: 18 },
+  highlightPrice: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.citron,
+  },
+  highlightRate: {
+    fontSize: 12,
+    color: colors.bone48,
+    fontWeight: "500",
+  },
+  emptyText: {
+    fontSize: 13,
+    color: colors.bone48,
+    paddingVertical: 8,
+  },
 
   // CTA
   ctaSection: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.xl,
-    padding: spacing[5],
-    gap: spacing[2],
+    backgroundColor: colors.cardDark,
+    borderRadius: 22,
+    padding: 20,
+    gap: 8,
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.bone08,
   },
-  ctaTitle: { fontSize: typography.cardHeading, fontWeight: "800", color: colors.surface, textAlign: "center" as const },
-  ctaText: { fontSize: typography.bodySm, color: colors.surface, opacity: 0.9, textAlign: "center" as const, lineHeight: 20 },
-  ctaActions: { flexDirection: "row", gap: spacing[2], marginTop: spacing[2], flexWrap: "wrap" as const, justifyContent: "center" as const },
+  ctaTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: colors.bone,
+    letterSpacing: -0.3,
+  },
+  ctaText: {
+    fontSize: 13,
+    color: colors.bone72,
+    textAlign: "center" as const,
+    lineHeight: 18,
+  },
   ctaPrimary: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing[1],
-    backgroundColor: colors.surface,
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[4],
-    borderRadius: radius.pill,
+    gap: 5,
+    backgroundColor: colors.citron,
+    paddingVertical: 11,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+    marginTop: 4,
   },
-  ctaPrimaryText: { fontSize: typography.bodySm, fontWeight: "700", color: colors.primary },
-  ctaSecondary: {
-    backgroundColor: "transparent",
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[4],
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.surface,
+  ctaPrimaryText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.ink,
   },
-  ctaSecondaryText: { fontSize: typography.bodySm, fontWeight: "600", color: colors.surface },
 });

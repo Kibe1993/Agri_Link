@@ -5,9 +5,12 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useCallback, useEffect, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, typography, radius, shadows } from "@/styles/tokens";
 import { useRecommendations } from "@/lib/query/hooks/use-recommendations";
 import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
@@ -91,6 +94,7 @@ const CATEGORY_ICONS: Record<string, typeof Tag> = {
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const session = useSessionRestore();
   const isSignedIn = session.state === "authenticated";
@@ -381,9 +385,15 @@ export default function ListingDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={0}
+      >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
       >
         <MediaGallery items={mediaItems} listingTitle={listing.title} />
 
@@ -676,9 +686,10 @@ export default function ListingDetailScreen() {
           ) : null}
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* ── Footer: organized action bar ── */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing[3] }]}>
         {isOwnerView && listing.status === "draft" ? (
           needsPhoneNumber ? (
             <View style={styles.phonePromptWrap}>

@@ -1,19 +1,18 @@
-import { useColorScheme } from "react-native";
 import { colors, darkColors } from "@/styles/tokens";
 
 /**
- * Returns the appropriate color palette based on the device's system preference.
+ * Returns the active color palette for the mobile app.
  *
- * Uses React Native's built-in useColorScheme hook which respects the OS
- * dark/light setting. Combined with `userInterfaceStyle: "automatic"` in
- * app.json, this allows the app to adapt to the system theme.
+ * The mobile app uses the dark (blueprint-inspired) palette by default.
+ * The light palette is available for future user-toggle support but is
+ * not currently exposed in the UI.
  *
  * To support a user override (in-app toggle that persists), extend this hook
- * to read a stored preference from AsyncStorage and fall back to system.
+ * to read a stored preference from AsyncStorage and fall back to dark.
  */
 export function useAppTheme() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
+  // Dark theme is the app default — ink background with citron accents.
+  const isDark = true;
   const palette = isDark ? darkColors : colors;
 
   return { isDark, colors: palette };
