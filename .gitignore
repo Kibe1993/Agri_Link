@@ -54,4 +54,5 @@ mobile/ios/
 # debug screenshots
 verify-*.png
 v*.png
-screen.pngk6.exe
+screen.png
+k6.exe
