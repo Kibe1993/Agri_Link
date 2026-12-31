@@ -10,6 +10,7 @@ export type CreateFormDraft = {
   step: number;
   categoryType: ListingType;
   selectedCounty: string | null;
+  draftId: string | null;
   savedAt: string; // ISO timestamp
 };
 

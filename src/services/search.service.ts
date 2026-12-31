@@ -417,6 +417,37 @@ export async function listSuppliers(limit = 20): Promise<Array<{
     .sort((a, b) => b.product_count - a.product_count);
 }
 
+/**
+ * Fetch listing images from entity_media (the current media table) and
+ * override listing.listing_image. The legacy listing_image table is empty
+ * for listings created with the new media upload system (migration 126+).
+ * entity_media has RLS allowing anon reads for active+approved listings
+ * and owner reads for any state.
+ */
+async function enrichWithEntityMediaImages(
+  supabase: Awaited<ReturnType<typeof getSupabasePublic>>,
+  listingId: string,
+  listing: ListingDetail,
+): Promise<void> {
+  const { data: media } = await supabase
+    .from("entity_media")
+    .select("id, public_url, is_primary, display_order")
+    .eq("entity_type", "listing")
+    .eq("entity_id", listingId)
+    .order("display_order", { ascending: true });
+
+  if (media && media.length > 0) {
+    listing.listing_image = (
+      media as Array<{ id: string; public_url: string | null; is_primary: boolean; display_order: number }>
+    ).map((m) => ({
+      id: m.id,
+      image_url: m.public_url,
+      is_primary: m.is_primary,
+      display_order: m.display_order,
+    }));
+  }
+}
+
 export async function getListingBySlug(slug: string): Promise<ListingDetail | null> {
   const supabase = await getSupabasePublic();
   const isUuid = UUID_RE.test(slug);
@@ -431,7 +462,10 @@ export async function getListingBySlug(slug: string): Promise<ListingDetail | nu
   const { data, error } = await query;
 
   if (error || !data) return null;
-  return enrichListingWithSeller(data as { seller_profile_id: string | null }) as Promise<ListingDetail>;
+  const rawData = data as { id: string; seller_profile_id: string | null };
+  const listing = (await enrichListingWithSeller(rawData)) as ListingDetail;
+  await enrichWithEntityMediaImages(supabase, rawData.id, listing);
+  return listing;
 }
 
 export async function getListingBySlugForOwner(slug: string): Promise<ListingDetail | null> {
@@ -444,7 +478,10 @@ export async function getListingBySlugForOwner(slug: string): Promise<ListingDet
     .maybeSingle();
 
   if (error || !data) return null;
-  return enrichListingWithSeller(data as { seller_profile_id: string | null }) as Promise<ListingDetail>;
+  const rawData = data as { id: string; seller_profile_id: string | null };
+  const listing = (await enrichListingWithSeller(rawData)) as ListingDetail;
+  await enrichWithEntityMediaImages(supabase, rawData.id, listing);
+  return listing;
 }
 
 export async function getVisibleListingById(id: string): Promise<ListingDetail | null> {
@@ -459,7 +496,9 @@ export async function getVisibleListingById(id: string): Promise<ListingDetail |
     .maybeSingle();
 
   if (error || !data) return null;
-  return enrichListingWithSeller(data as { seller_profile_id: string | null }) as Promise<ListingDetail>;
+  const listing = (await enrichListingWithSeller(data as { seller_profile_id: string | null })) as ListingDetail;
+  await enrichWithEntityMediaImages(supabase, id, listing);
+  return listing;
 }
 
 export async function getRecentInCategory(categoryId: string, excludeId: string, limit = 12): Promise<ListingSummary[]> {

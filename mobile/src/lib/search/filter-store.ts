@@ -4,7 +4,7 @@ import type { SortOption } from "@/types/search.types";
 
 export type SearchFilters = {
   q?: string;
-  listingType?: "produce" | "products";
+  listingType?: "produce" | "products" | "services" | "finance";
   categoryId?: string;
   subcategoryId?: string;
   countyId?: string;
@@ -18,6 +18,8 @@ export type SearchFilters = {
   lat?: number;
   lng?: number;
   attributes?: Record<string, unknown>;
+  postedWithinDays?: number;
+  month?: string;
 };
 
 const EMPTY_FILTERS: SearchFilters = {};
@@ -84,6 +86,21 @@ export function filtersToSearchParams(filters: SearchFilters): SearchParamsInput
   if (filters.attributes && Object.keys(filters.attributes).length > 0) {
     params.attributes = filters.attributes;
   }
+  // Posted-within-N-days → createdAfter
+  if (filters.postedWithinDays !== undefined && filters.postedWithinDays > 0) {
+    const cutoff = Date.now() - filters.postedWithinDays * 86_400_000;
+    params.createdAfter = new Date(cutoff).toISOString();
+  }
+  // Month (YYYY-MM) → createdAfter/createdBefore bounds
+  if (filters.month && /^\d{4}-\d{2}$/.test(filters.month)) {
+    const [yearStr, monthStr] = filters.month.split("-");
+    const year = Number(yearStr);
+    const month = Number(monthStr); // 1-12
+    const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+    params.createdAfter = start.toISOString();
+    params.createdBefore = end.toISOString();
+  }
   return params;
 }
 
@@ -100,6 +117,8 @@ export function hasActiveFilters(filters: SearchFilters): boolean {
     filters.sellerType !== undefined ||
     filters.condition !== undefined ||
     filters.radius_km !== undefined ||
-    (filters.attributes !== undefined && Object.keys(filters.attributes).length > 0)
+    (filters.attributes !== undefined && Object.keys(filters.attributes).length > 0) ||
+    filters.postedWithinDays !== undefined ||
+    filters.month !== undefined
   );
 }

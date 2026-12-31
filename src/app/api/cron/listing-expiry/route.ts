@@ -44,8 +44,9 @@ export async function POST(request: NextRequest) {
     const listingResults: Array<{ listingId: string; expired: boolean }> = [];
 
     if (expiredListings) {
-      for (const row of expiredListings) {
-        try {
+      // Batch all listing expiry processing in parallel (was sequential for-loop)
+      const settled = await Promise.allSettled(
+        expiredListings.map(async (row) => {
           const { error: rpcError } = await supabase.rpc(
             "transition_listing_status",
             {
@@ -61,8 +62,7 @@ export async function POST(request: NextRequest) {
               listing_id: row.id,
               error: rpcError.message,
             });
-            listingResults.push({ listingId: row.id, expired: false });
-            continue;
+            return { listingId: row.id, expired: false };
           }
 
           await createNotification({
@@ -73,13 +73,19 @@ export async function POST(request: NextRequest) {
             relatedEntityId: row.id,
           });
 
-          listingResults.push({ listingId: row.id, expired: true });
-        } catch (err) {
+          return { listingId: row.id, expired: true };
+        }),
+      );
+      for (const [i, r] of settled.entries()) {
+        if (r.status === "fulfilled") {
+          listingResults.push(r.value);
+        } else {
+          const row = expiredListings[i];
           logError("cron.listing_expiry.exception", {
-            listing_id: row.id,
-            error: err instanceof Error ? err.message : "Unknown error",
+            listing_id: row?.id ?? "unknown",
+            error: r.reason instanceof Error ? r.reason.message : "Unknown error",
           });
-          listingResults.push({ listingId: row.id, expired: false });
+          listingResults.push({ listingId: row?.id ?? "unknown", expired: false });
         }
       }
     }
@@ -93,16 +99,16 @@ export async function POST(request: NextRequest) {
     const requestResults: Array<{ requestId: string; expired: boolean }> = [];
 
     if (expiredRequests) {
-      for (const req of expiredRequests as BuyerRequest[]) {
-        try {
+      const reqs = expiredRequests as BuyerRequest[];
+      const settled = await Promise.allSettled(
+        reqs.map(async (req) => {
           const { error } = await supabase
             .from("buyer_request")
             .update({ status: "expired" })
             .eq("id", req.id);
 
           if (error) {
-            requestResults.push({ requestId: req.id, expired: false });
-            continue;
+            return { requestId: req.id, expired: false };
           }
 
           await createNotification({
@@ -113,9 +119,14 @@ export async function POST(request: NextRequest) {
             relatedEntityId: req.id,
           });
 
-          requestResults.push({ requestId: req.id, expired: true });
-        } catch {
-          requestResults.push({ requestId: req.id, expired: false });
+          return { requestId: req.id, expired: true };
+        }),
+      );
+      for (const [i, r] of settled.entries()) {
+        if (r.status === "fulfilled") {
+          requestResults.push(r.value);
+        } else {
+          requestResults.push({ requestId: reqs[i]?.id ?? "unknown", expired: false });
         }
       }
     }
@@ -131,8 +142,8 @@ export async function POST(request: NextRequest) {
     const warningResults: Array<{ listingId: string; notified: boolean }> = [];
 
     if (expiringListings) {
-      for (const row of expiringListings) {
-        try {
+      const settled = await Promise.allSettled(
+        expiringListings.map(async (row) => {
           await createNotification({
             profileId: row.seller_profile_id,
             title: "Listing expiring soon",
@@ -147,17 +158,22 @@ export async function POST(request: NextRequest) {
             .eq("id", row.id);
 
           if (error) {
-            warningResults.push({ listingId: row.id, notified: false });
-            continue;
+            return { listingId: row.id, notified: false };
           }
 
-          warningResults.push({ listingId: row.id, notified: true });
-        } catch (err) {
+          return { listingId: row.id, notified: true };
+        }),
+      );
+      for (const [i, r] of settled.entries()) {
+        if (r.status === "fulfilled") {
+          warningResults.push(r.value);
+        } else {
+          const row = expiringListings[i];
           logError("cron.listing_expiry.warning_failed", {
-            listing_id: row.id,
-            error: err instanceof Error ? err.message : "Unknown error",
+            listing_id: row?.id ?? "unknown",
+            error: r.reason instanceof Error ? r.reason.message : "Unknown error",
           });
-          warningResults.push({ listingId: row.id, notified: false });
+          warningResults.push({ listingId: row?.id ?? "unknown", notified: false });
         }
       }
     }

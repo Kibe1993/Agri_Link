@@ -5,7 +5,7 @@ export const sortOptionSchema = z.enum(["recent", "price_low", "price_high", "re
 export const searchParamsSchema = z
   .object({
     q: z.string().max(200).optional(),
-    listingType: z.enum(["produce", "products"]).optional(),
+    listingType: z.enum(["produce", "products", "services", "finance"]).optional(),
     category: z.string().uuid().optional(),
     subcategory: z.string().uuid().optional(),
     county: z.string().uuid().optional(),
@@ -22,6 +22,8 @@ export const searchParamsSchema = z
     radius_km: z.coerce.number().int().min(1).max(500).optional(),
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
+    createdAfter: z.string().datetime().optional(),
+    createdBefore: z.string().datetime().optional(),
   })
   .refine(
     (data) => {

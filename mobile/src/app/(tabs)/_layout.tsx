@@ -20,8 +20,8 @@ export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const dockBottom = insets.bottom > 0 ? insets.bottom + 4 : 24;
-  const { isSignedIn } = useAuth();
-  const unreadQuery = useUnreadNotificationCount();
+  const { isLoaded, isSignedIn } = useAuth();
+  const unreadQuery = useUnreadNotificationCount(isLoaded && isSignedIn);
   const unreadCount = isSignedIn ? (unreadQuery.data?.count ?? 0) : 0;
 
   return (

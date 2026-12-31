@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch, apiDelete, ok, fail, normaliseError, getIdempotencyKey, getApiClient } from "@/lib/api/api-client";
+import { apiGet, apiPost, apiPatch, apiDelete, ok, fail, normaliseError, getApiClient } from "@/lib/api/api-client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { ApiResult } from "@/lib/api/types";
 import type { Listing, ListingWithRelations, PublishInput, PublishResult, MyListingSummary } from "@/types/listing.types";
@@ -138,10 +138,9 @@ export async function getListingWithRelations(id: string): Promise<ApiResult<Lis
 }
 
 export async function publishListing(id: string, input?: PublishInput): Promise<ApiResult<PublishResult>> {
-  const idempotencyKey = getIdempotencyKey();
   return apiPost<PublishResult>(
     endpoints.listingPublish(id),
-    { ...input, idempotencyKey },
+    { useCredit: false, useSubscription: false, ...input },
   );
 }
 

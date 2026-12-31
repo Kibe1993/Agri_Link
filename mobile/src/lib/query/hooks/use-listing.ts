@@ -112,6 +112,12 @@ export function usePublishListing() {
         queryClient.invalidateQueries({ queryKey: ["listings"] });
       }
     },
+    onError: (error, variables) => {
+      console.error("publication.mobile.failed", {
+        listingId: variables.id,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    },
   });
 }
 function useListingAction(actionFn: (id: string) => Promise<ApiResult<Listing>>) {

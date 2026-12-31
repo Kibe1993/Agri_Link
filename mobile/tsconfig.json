@@ -13,5 +13,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "coverage", "e2e", "tests", "jest.mocks", "**/__tests__/**", "jest.config.js", "jest.setup.ts"]
+  "exclude": ["node_modules", "coverage", "e2e", "tests", "jest.mocks", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "jest.config.js", "jest.setup.ts"]
 }

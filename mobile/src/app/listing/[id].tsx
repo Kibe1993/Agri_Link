@@ -7,23 +7,27 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useCallback, useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useUser } from "@clerk/expo";
 import { spacing, typography, radius, shadows, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
 import { useRecommendations } from "@/lib/query/hooks/use-recommendations";
 import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
+import { useMyProfile } from "@/lib/query/hooks/use-profile";
+import { isAdminRole } from "@/lib/clerk/onboarding-gate";
 import { ListingCard } from "@/components/composite/listing-card";
 import { ListingPrice } from "@/components/primitives/listing-price";
+import { SellerAvatar } from "@/components/primitives/seller-avatar";
 import {
   MapPin,
   Tag,
   Package,
   Wrench,
   Building2,
-  BadgeCheck,
   Star,
   Clock,
   Send,
@@ -34,7 +38,6 @@ import {
   Sparkles,
   Heart,
   Share2,
-  Flag,
   Phone,
   MessageCircle,
 } from "lucide-react-native";
@@ -54,10 +57,11 @@ import {
 } from "@/lib/query/hooks/use-interactions";
 import { useContactSeller } from "@/lib/query/hooks/use-contact";
 import { openDialer, openWhatsApp } from "@/lib/device/contact-launcher";
+import { formatRelativeTime } from "@/lib/format-time";
 import {
-  MediaGallery,
-  type MediaItem,
-} from "@/components/composite/media-gallery";
+  ListingMediaGallery,
+} from "@/components/composite/listing-media-gallery";
+import { type MediaItem } from "@/components/composite/media-types";
 import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import { ModerationOutcome } from "@/components/create/moderation-outcome";
 import { ReactionBar } from "@/components/listing/reaction-bar";
@@ -101,12 +105,16 @@ export default function ListingDetailScreen() {
 
   const session = useSessionRestore();
   const isSignedIn = session.state === "authenticated";
+  const { user } = useUser();
+  const userId = user?.id ?? null;
+  const { data: myProfile } = useMyProfile(userId);
   const {
     data: listing,
     isLoading,
     isError,
     error,
     refetch,
+    isFetching,
   } = useListing(id ?? "");
   const publishMutation = usePublishListing();
   const renewMutation = useRenewListing();
@@ -366,8 +374,12 @@ export default function ListingDetailScreen() {
     );
   }
 
-  const isOwnerView =
-    listing.status !== undefined && listing.status !== "active";
+  // Ownership + admin determination (replaces broken isOwnerView = status !== "active").
+  // isOwner: signed-in user's profile id matches the listing's seller id.
+  // isAdmin: Clerk publicMetadata.role is admin/super_admin (verified server-side too).
+  const isOwner = !!listing?.seller && !!myProfile && listing.seller.id === myProfile.id;
+  const isAdmin = isAdminRole(session.role);
+  const canManage = isOwner || isAdmin;
   const statusLabel = listing.status
     ? (STATUS_LABELS[listing.status] ?? listing.status)
     : null;
@@ -385,7 +397,7 @@ export default function ListingDetailScreen() {
   const telephoneEnabled = listing.contact_preferences?.telephone ?? true;
   const whatsappEnabled = listing.contact_preferences?.whatsapp ?? true;
   const hasContactChannel = telephoneEnabled || whatsappEnabled;
-  const sellerPhone = listing.seller?.phone_number ?? null;
+
 
   // Price type
   const priceType =
@@ -402,25 +414,53 @@ export default function ListingDetailScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching}
+            onRefresh={() => { void refetch(); }}
+            colors={[colors.citron]}
+            tintColor={colors.citron}
+          />
+        }
       >
-        <MediaGallery items={mediaItems} listingTitle={listing.title} />
-
         <View style={styles.body}>
-          {/* ── Title + Featured badge ── */}
+          {/* ── 1. TopRow: seller identity (left) + price (right) ── */}
+          <View style={styles.topRow}>
+            <View style={styles.topRowLeft}>
+              <SellerAvatar
+                profileImageUrl={listing.seller?.profile_image_url ?? null}
+                name={sellerName}
+                size={36}
+              />
+              <View style={styles.sellerInfo}>
+                <Text style={styles.sellerName}>{sellerName}</Text>
+                <Text style={styles.sellerTime}>
+                  {formatRelativeTime(listing.created_at)}
+                </Text>
+              </View>
+            </View>
+            <ListingPrice
+              price={listing.price ?? null}
+              priceType={priceType as "fixed" | "quote"}
+              priceUnit={listing.price_unit}
+              style={styles.priceText}
+            />
+          </View>
+
+          {/* ── 2. TitleBlock: bold title (Playfair) + featured/status badges ── */}
           <View style={styles.titleRow}>
             <Text style={styles.title}>{listing.title}</Text>
             {listing.is_featured ? (
               <View style={styles.featuredBadge}>
-                <Star size={12} color={colors.copper} fill={colors.copper} />
+                <Star size={11} color={colors.copper} fill={colors.copper} />
                 <Text style={styles.featuredText}>Featured</Text>
               </View>
             ) : null}
           </View>
 
-          {/* ── Status badge (owner) ── */}
-          {statusLabel && isOwnerView ? (
+          {statusLabel && canManage ? (
             <View style={styles.statusBadge}>
-              <Clock size={14} color={colors.copper} />
+              <Clock size={12} color={colors.copper} />
               <Text style={styles.statusText}>{statusLabel}</Text>
             </View>
           ) : null}
@@ -430,113 +470,129 @@ export default function ListingDetailScreen() {
             <ModerationOutcome listingId={listing.id} status={listing.status} />
           ) : null}
 
-          {/* ── Price ── */}
-          <ListingPrice
-            price={listing.price ?? null}
-            priceType={priceType as "fixed" | "quote"}
-            priceUnit={listing.price_unit}
-            style={styles.priceText}
-          />
-
-          {/* ── Meta info ── */}
-          {listing.category ? (
-            <View style={styles.metaRow}>
-              <CategoryIcon size={16} color={colors.secondary} />
-              <Text style={styles.metaText}>{listing.category.name}</Text>
-            </View>
-          ) : null}
-
-          {locationText ? (
-            <View style={styles.metaRow}>
-              <MapPin size={16} color={colors.secondary} />
-              <Text style={styles.metaText}>{locationText}</Text>
-            </View>
-          ) : null}
-
-          {listing.quantity_available !== null &&
-          listing.quantity_available !== undefined ? (
-            <View style={styles.metaRow}>
-              <Package size={16} color={colors.secondary} />
-              <Text style={styles.metaText}>
-                {listing.quantity_available} {listing.quantity_unit ?? "units"}{" "}
-                available
-              </Text>
-            </View>
-          ) : null}
-
-          {listing.condition && listing.condition !== "not_applicable" ? (
-            <View style={styles.metaRow}>
-              <Tag size={16} color={colors.secondary} />
-              <Text style={styles.metaText}>
-                Condition:{" "}
-                {listing.condition.charAt(0).toUpperCase() +
-                  listing.condition.slice(1)}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* ── Description ── */}
+          {/* ── 3. DescriptionBlock: gray body text (Poppins) ── */}
           {listing.description ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Description</Text>
-              <Text style={styles.description}>{listing.description}</Text>
+            <Text style={styles.description}>{listing.description}</Text>
+          ) : null}
+
+          {/* ── 4. MediaBlock: image with thin gray border ── */}
+          {mediaItems.length > 0 ? (
+            <View style={styles.mediaWrap}>
+              <ListingMediaGallery items={mediaItems} listingTitle={listing.title} />
             </View>
           ) : null}
 
-          {/* ── Seller section (reorganized) ── */}
-          {listing.seller ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Seller</Text>
-              <View style={styles.sellerCard}>
-                <View style={styles.sellerAvatar}>
-                  <Text style={styles.sellerInitial}>
-                    {sellerName.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-                <View style={styles.sellerInfo}>
-                  <Text style={styles.sellerName}>{sellerName}</Text>
-                  <Text style={styles.sellerType}>
-                    {(listing.seller.account_type ?? "seller").replace(
-                      /_/g,
-                      " ",
-                    )}
-                  </Text>
-                  {sellerPhone ? (
-                    <Text style={styles.sellerPhone}>{sellerPhone}</Text>
-                  ) : null}
-                </View>
-                <BadgeCheck size={20} color={colors.secondary} />
+          {/* ── 5. BottomBar: location (left) + interaction icons (right) ── */}
+          <View style={styles.bottomBar}>
+            {locationText ? (
+              <View style={styles.locationTag}>
+                <MapPin size={12} color={colors.textSecondary} />
+                <Text style={styles.locationText}>{locationText}</Text>
               </View>
+            ) : (
+              <View />
+            )}
+            {listing.status === "active" ? (
+              <View style={styles.bottomBarIcons}>
+                <Pressable
+                  style={styles.bottomIconBtn}
+                  onPress={handleSave}
+                  disabled={toggleFavorite.isPending}
+                  hitSlop={8}
+                >
+                  <Heart
+                    size={18}
+                    color={isFavorited ? colors.error : colors.textSecondary}
+                    fill={isFavorited ? colors.error : "none"}
+                  />
+                </Pressable>
+                <Pressable
+                  style={styles.bottomIconBtn}
+                  onPress={() => setShowComments((v) => !v)}
+                  hitSlop={8}
+                >
+                  <MessageCircle
+                    size={18}
+                    color={showComments ? colors.citron : colors.textSecondary}
+                  />
+                </Pressable>
+                <Pressable style={styles.bottomIconBtn} onPress={handleShare} hitSlop={8}>
+                  <Share2 size={18} color={colors.textSecondary} />
+                </Pressable>
+                <ReactionBar
+                  category="listings"
+                  offeringId={listing.id}
+                  likeCount={reactionState.data?.likeCount ?? 0}
+                  dislikeCount={reactionState.data?.dislikeCount ?? 0}
+                  ownReaction={reactionState.data?.ownReaction ?? null}
 
-              {/* ── Contact seller buttons ── */}
-              {!isOwnerView &&
-              listing.status === "active" &&
-              hasContactChannel ? (
-                <View style={styles.contactRow}>
-                  {telephoneEnabled ? (
-                    <Pressable
-                      style={styles.contactBtn}
-                      onPress={() => handleContact("telephone")}
-                      disabled={contactMutation.isPending}
-                    >
-                      <Phone size={16} color={colors.ink} />
-                      <Text style={styles.contactBtnText}>Call</Text>
-                    </Pressable>
-                  ) : null}
-                  {whatsappEnabled ? (
-                    <Pressable
-                      style={[styles.contactBtn, styles.whatsappBtn]}
-                      onPress={() => handleContact("whatsapp")}
-                      disabled={contactMutation.isPending}
-                    >
-                      <MessageCircle size={16} color={colors.ink} />
-                      <Text style={styles.contactBtnText}>WhatsApp</Text>
-                    </Pressable>
-                  ) : null}
+                />
+              </View>
+            ) : null}
+          </View>
+
+          {/* ── 6. InteractiveArea (all below image) ── */}
+
+          {/* Compact meta — category / quantity / condition as inline metadata */}
+          {(listing.category ||
+            (listing.quantity_available !== null &&
+              listing.quantity_available !== undefined) ||
+            (listing.condition && listing.condition !== "not_applicable")) ? (
+            <View style={styles.compactMeta}>
+              {listing.category ? (
+                <View style={styles.compactMetaItem}>
+                  <CategoryIcon size={12} color={colors.textSecondary} />
+                  <Text style={styles.compactMetaText}>{listing.category.name}</Text>
                 </View>
               ) : null}
+              {listing.quantity_available !== null &&
+              listing.quantity_available !== undefined ? (
+                <View style={styles.compactMetaItem}>
+                  <Package size={12} color={colors.textSecondary} />
+                  <Text style={styles.compactMetaText}>
+                    {listing.quantity_available} {listing.quantity_unit ?? "units"}
+                  </Text>
+                </View>
+              ) : null}
+              {listing.condition && listing.condition !== "not_applicable" ? (
+                <View style={styles.compactMetaItem}>
+                  <Tag size={12} color={colors.textSecondary} />
+                  <Text style={styles.compactMetaText}>
+                    {listing.condition.charAt(0).toUpperCase() +
+                      listing.condition.slice(1)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
-              {/* ── Safety tip ── */}
+          {/* Contact seller + safety tip */}
+          {!isOwner &&
+          listing.status === "active" &&
+          hasContactChannel ? (
+            <View style={styles.section}>
+              <View style={styles.contactRow}>
+                {telephoneEnabled ? (
+                  <Pressable
+                    style={styles.contactBtn}
+                    onPress={() => handleContact("telephone")}
+                    disabled={contactMutation.isPending}
+                  >
+                    <Phone size={15} color={colors.ink} />
+                    <Text style={styles.contactBtnText}>Call</Text>
+                  </Pressable>
+                ) : null}
+                {whatsappEnabled ? (
+                  <Pressable
+                    style={[styles.contactBtn, styles.whatsappBtn]}
+                    onPress={() => handleContact("whatsapp")}
+                    disabled={contactMutation.isPending}
+                  >
+                    <MessageCircle size={15} color={colors.ink} />
+                    <Text style={styles.contactBtnText}>WhatsApp</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               <View style={styles.safetyTip}>
                 <Text style={styles.safetyText}>
                   Meet in a safe public place. Verify the product before paying.
@@ -545,8 +601,8 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
-          {/* ── Owner actions (small pills, in-content) ── */}
-          {isOwnerView && listing.status === "active" ? (
+          {/* Owner actions (below image) */}
+          {canManage && listing.status === "active" ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Listing actions</Text>
               <View style={styles.ownerActionsRow}>
@@ -555,7 +611,7 @@ export default function ListingDetailScreen() {
                   onPress={() => handleOwnerAction(pauseMutation, "Pause")}
                   disabled={pauseMutation.isPending}
                 >
-                  <Pause size={14} color={colors.warningText} />
+                  <Pause size={13} color={colors.warningText} />
                   <Text style={styles.miniPillText}>Pause</Text>
                 </Pressable>
                 <Pressable
@@ -565,7 +621,7 @@ export default function ListingDetailScreen() {
                   }
                   disabled={markSoldMutation.isPending}
                 >
-                  <CheckCircle size={14} color={colors.successText} />
+                  <CheckCircle size={13} color={colors.successText} />
                   <Text style={styles.miniPillText}>Mark Sold</Text>
                 </Pressable>
                 <Pressable
@@ -573,7 +629,7 @@ export default function ListingDetailScreen() {
                   onPress={() => handleOwnerAction(renewMutation, "Renew")}
                   disabled={renewMutation.isPending}
                 >
-                  <RefreshCw size={14} color={colors.primary} />
+                  <RefreshCw size={13} color={colors.primary} />
                   <Text style={styles.miniPillText}>Renew</Text>
                 </Pressable>
                 {!listing.is_featured ? (
@@ -582,10 +638,8 @@ export default function ListingDetailScreen() {
                     onPress={handleFeature}
                     disabled={featureMutation.isPending}
                   >
-                    <Sparkles size={14} color={colors.copper} />
-                    <Text
-                      style={[styles.miniPillText, { color: colors.copper }]}
-                    >
+                    <Sparkles size={13} color={colors.copper} />
+                    <Text style={[styles.miniPillText, { color: colors.copper }]}>
                       {featureMutation.isPending ? "..." : "Feature"}
                     </Text>
                   </Pressable>
@@ -594,7 +648,7 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
-          {isOwnerView && listing.status === "paused" ? (
+          {canManage && listing.status === "paused" ? (
             <View style={styles.section}>
               <Pressable
                 style={styles.miniPill}
@@ -603,67 +657,33 @@ export default function ListingDetailScreen() {
                 }
                 disabled={reactivateMutation.isPending}
               >
-                <Play size={14} color={colors.successText} />
+                <Play size={13} color={colors.successText} />
                 <Text style={styles.miniPillText}>Reactivate</Text>
               </Pressable>
             </View>
           ) : null}
 
-          {isOwnerView && listing.status === "expired" ? (
+          {canManage && listing.status === "expired" ? (
             <View style={styles.section}>
               <Pressable
                 style={styles.miniPill}
                 onPress={() => handleOwnerAction(renewMutation, "Renew")}
                 disabled={renewMutation.isPending}
               >
-                <RefreshCw size={14} color={colors.primary} />
+                <RefreshCw size={13} color={colors.primary} />
                 <Text style={styles.miniPillText}>Renew</Text>
               </Pressable>
             </View>
           ) : null}
 
-          {/* ── Interaction bar (like / dislike / comment / share) ── */}
-          {listing.status === "active" ? (
-            <View style={styles.interactionBar}>
-              <ReactionBar
-                category="listings"
-                offeringId={listing.id}
-                likeCount={reactionState.data?.likeCount ?? 0}
-                dislikeCount={reactionState.data?.dislikeCount ?? 0}
-                ownReaction={reactionState.data?.ownReaction ?? null}
-              />
-              <Pressable
-                style={[styles.interactionBtn, showComments && styles.interactionBtnActive]}
-                onPress={() => setShowComments((v) => !v)}
-              >
-                <MessageCircle
-                  size={18}
-                  color={showComments ? colors.citron : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.interactionLabel,
-                    showComments && styles.interactionLabelActive,
-                  ]}
-                >
-                  Comment
-                </Text>
-              </Pressable>
-              <Pressable style={styles.interactionBtn} onPress={handleShare}>
-                <Share2 size={18} color={colors.textSecondary} />
-                <Text style={styles.interactionLabel}>Share</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {/* ── Comments (collapsible — only open on comment icon click) ── */}
+          {/* Comments (collapsible — toggled from BottomBar comment icon) */}
           {showComments && listing.status === "active" ? (
             <View style={styles.section}>
               <CommentThread category="listings" offeringId={listing.id} />
             </View>
           ) : null}
 
-          {/* ── Similar listings ── */}
+          {/* Similar listings */}
           {listing.status === "active" && similarListings.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Similar listings</Text>
@@ -716,9 +736,9 @@ export default function ListingDetailScreen() {
       </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* ── Footer: organized action bar ── */}
+      {/* ── Footer: publish action for draft owner ── */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing[3] }]}>
-        {isOwnerView && listing.status === "draft" ? (
+        {isOwner && listing.status === "draft" ? (
           needsPhoneNumber ? (
             <View style={styles.phonePromptWrap}>
               <PhoneNumberPrompt
@@ -740,7 +760,7 @@ export default function ListingDetailScreen() {
               onPress={() => handlePublish()}
               disabled={publishMutation.isPending}
             >
-              <Send size={16} color={colors.surface} />
+              <Send size={15} color={colors.surface} />
               <Text style={styles.publishButtonText}>
                 {publishMutation.isPending
                   ? "Publishing..."
@@ -748,38 +768,7 @@ export default function ListingDetailScreen() {
               </Text>
             </Pressable>
           )
-        ) : (
-          <View style={styles.footerActions}>
-            {/* Secondary actions (small icon buttons) */}
-            <View style={styles.footerSecondary}>
-              {!isOwnerView ? (
-                <Pressable
-                  style={[styles.iconBtn, isFavorited && styles.iconBtnActive]}
-                  onPress={handleSave}
-                  disabled={toggleFavorite.isPending}
-                >
-                  <Heart
-                    size={18}
-                    color={isFavorited ? colors.error : colors.textSecondary}
-                    fill={isFavorited ? colors.error : "none"}
-                  />
-                </Pressable>
-              ) : null}
-              <Pressable style={styles.iconBtn} onPress={handleShare}>
-                <Share2 size={18} color={colors.textSecondary} />
-              </Pressable>
-              {isSignedIn && !isOwnerView ? (
-                <Pressable
-                  style={styles.iconBtn}
-                  onPress={() => router.push("/(auth)/sign-in")}
-                >
-                  <Flag size={18} color={colors.textSecondary} />
-                </Pressable>
-              ) : null}
-            </View>
-
-          </View>
-        )}
+        ) : null}
       </View>
     </View>
   );
@@ -804,12 +793,41 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   },
   body: {
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[4],
+    paddingTop: spacing[3],
     paddingBottom: spacing[5],
-    gap: spacing[3],
+    gap: spacing[2],
   },
 
-  // Listing heading
+  // ── 1. TopRow: seller identity (left) + price (right) ──
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[2],
+  },
+  topRowLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    flex: 1,
+  },
+
+  sellerInfo: {
+    gap: 1,
+  },
+  sellerName: {
+    fontSize: typography.listingMeta,
+    fontWeight: "600",
+    color: c.text,
+    fontFamily: typography.fontFamily.semibold,
+  },
+  sellerTime: {
+    fontSize: typography.listingMeta - 1,
+    color: c.textSecondary,
+    fontFamily: typography.fontFamily.regular,
+  },
+
+  // ── 2. TitleBlock ──
   titleRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -818,84 +836,126 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: typography.sectionHeading,
-    fontWeight: "800",
+    fontSize: typography.listingTitle,
+    fontWeight: "700",
     color: c.text,
-    lineHeight: typography.sectionHeading * 1.22,
-    letterSpacing: -0.45,
+    fontFamily: typography.fontFamily.serif,
+    lineHeight: typography.listingTitle * 1.25,
+    letterSpacing: -0.2,
   },
   featuredBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 3,
     backgroundColor: c.secondaryLight,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: c.copper + "55",
   },
   featuredText: {
-    fontSize: typography.metadata,
+    fontSize: typography.listingMeta - 1,
     color: c.copper,
     fontWeight: "700",
+    fontFamily: typography.fontFamily.semibold,
   },
 
   // Owner listing status
   statusBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing[2],
+    gap: spacing[1],
     backgroundColor: c.warningBg,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
     borderRadius: radius.pill,
     alignSelf: "flex-start",
     borderWidth: 1,
     borderColor: c.warningText + "30",
   },
   statusText: {
-    fontSize: typography.metadata,
+    fontSize: typography.listingMeta - 1,
     color: c.warningText,
     fontWeight: "700",
+    fontFamily: typography.fontFamily.semibold,
   },
 
-  // Price emphasis
-  priceText: {
-    fontSize: 27,
-    fontWeight: "800",
-    color: c.citron,
-    letterSpacing: -0.7,
-    marginTop: spacing[1],
-    marginBottom: spacing[1],
+  // ── 3. DescriptionBlock ──
+  description: {
+    fontSize: typography.listingBody,
+    color: c.textSecondary,
+    lineHeight: typography.listingBody * 1.5,
+    fontFamily: typography.fontFamily.regular,
   },
 
-  // Listing attributes
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[2],
-    minHeight: 42,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
-    backgroundColor: c.surface,
-    borderRadius: radius.md,
+  // ── 4. MediaBlock ──
+  mediaWrap: {
     borderWidth: 1,
     borderColor: c.border,
+    borderRadius: radius.md,
+    overflow: "hidden",
+    marginTop: spacing[1],
   },
-  metaText: {
-    flex: 1,
-    fontSize: typography.bodySm,
-    color: c.text,
-    fontWeight: "500",
-    lineHeight: 20,
+
+  // ── 5. BottomBar: location (left) + interaction icons (right) ──
+  bottomBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing[2],
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  locationTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+  },
+  locationText: {
+    fontSize: typography.listingMeta,
+    color: c.textSecondary,
+    fontFamily: typography.fontFamily.regular,
+  },
+  bottomBarIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+  },
+  bottomIconBtn: {
+    padding: spacing[1],
+    borderRadius: radius.pill,
+  },
+
+  // ── 6. InteractiveArea ──
+
+  // Compact meta (category / quantity / condition as inline metadata)
+  compactMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing[2],
+    paddingVertical: spacing[1],
+  },
+  compactMetaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+    backgroundColor: c.secondaryLight,
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radius.pill,
+  },
+  compactMetaText: {
+    fontSize: typography.listingMeta,
+    color: c.textSecondary,
+    fontFamily: typography.fontFamily.regular,
   },
 
   // Content sections
   section: {
-    marginTop: spacing[3],
-    gap: spacing[3],
-    padding: spacing[4],
+    marginTop: spacing[2],
+    gap: spacing[2],
+    padding: spacing[3],
     backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -903,121 +963,35 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     ...shadows.sm,
   },
   sectionTitle: {
-    fontSize: typography.bodySm,
-    fontWeight: "800",
+    fontSize: typography.listingMeta,
+    fontWeight: "700",
     color: c.citron,
     textTransform: "none",
-    letterSpacing: 0.15,
-  },
-  description: {
-    fontSize: typography.body,
-    color: c.text,
-    lineHeight: typography.body * 1.65,
-    letterSpacing: 0.05,
-  },
-
-  // Interaction bar (like / dislike / comment / share)
-  interactionBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[2],
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[3],
-    marginTop: spacing[2],
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    paddingBottom: spacing[3],
-  },
-  interactionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[1],
-    paddingHorizontal: spacing[2],
-    paddingVertical: spacing[1],
-    borderRadius: radius.pill,
-    minHeight: 40,
-  },
-  interactionBtnActive: {
-    backgroundColor: c.citron12,
-  },
-  interactionLabel: {
-    fontSize: typography.metadata,
-    fontWeight: "600",
-    color: c.textSecondary,
-  },
-  interactionLabelActive: {
-    color: c.citron,
-  },
-
-  // Seller profile card
-  sellerCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[3],
-    padding: spacing[3],
-    backgroundColor: c.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  sellerAvatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: c.citron,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: c.secondaryLight,
-  },
-  sellerInitial: {
-    fontSize: 21,
-    fontWeight: "800",
-    color: c.ink,
-  },
-  sellerInfo: {
-    flex: 1,
-    gap: 3,
-  },
-  sellerName: {
-    fontSize: typography.body,
-    fontWeight: "700",
-    color: c.text,
-  },
-  sellerType: {
-    fontSize: typography.metadata,
-    color: c.textSecondary,
-    textTransform: "capitalize",
-  },
-  sellerPhone: {
-    fontSize: typography.metadata,
-    color: c.citron,
-    fontWeight: "700",
-    marginTop: 2,
+    letterSpacing: 0.1,
+    fontFamily: typography.fontFamily.semibold,
   },
 
   // Buyer safety note
   safetyTip: {
     backgroundColor: c.secondaryLight,
     borderRadius: radius.md,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
-    marginTop: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[2],
     borderLeftWidth: 3,
     borderLeftColor: c.copper,
   },
   safetyText: {
-    fontSize: typography.metadata,
+    fontSize: typography.listingMeta,
     color: c.textSecondary,
-    lineHeight: 19,
+    lineHeight: 17,
     fontWeight: "500",
+    fontFamily: typography.fontFamily.regular,
   },
 
   // In-content contact actions
   contactRow: {
     flexDirection: "row",
     gap: spacing[2],
-    marginTop: spacing[2],
   },
 
   // Owner actions
@@ -1030,19 +1004,20 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing[2],
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
-    minHeight: 42,
+    gap: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[2],
+    minHeight: 38,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
   },
   miniPillText: {
-    fontSize: typography.metadata,
+    fontSize: typography.listingMeta,
     color: c.text,
     fontWeight: "700",
+    fontFamily: typography.fontFamily.semibold,
   },
   featurePill: {
     borderColor: c.copper,
@@ -1053,70 +1028,43 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   similarList: { gap: spacing[3] },
   similarCardWrap: { gap: spacing[2] },
   explanation: {
-    fontSize: typography.metadata,
+    fontSize: typography.listingMeta,
     color: c.textSecondary,
-    lineHeight: 19,
+    lineHeight: 17,
     paddingHorizontal: spacing[1],
+    fontFamily: typography.fontFamily.regular,
   },
 
-  // Persistent bottom action area
+  // Persistent bottom footer (publish action for draft owner)
   footer: {
     borderTopWidth: 1,
     borderTopColor: c.border,
     backgroundColor: c.surface,
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[3],
+    paddingTop: spacing[2],
     paddingBottom: spacing[3],
     ...shadows.sm,
   },
-  footerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing[2],
-  },
-  footerSecondary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[2],
-  },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  iconBtnActive: {
-    backgroundColor: c.secondaryLight,
-    borderColor: c.copper,
-  },
-  footerPrimary: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: spacing[2],
-  },
+
+  // Contact buttons
   contactBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing[2],
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
+    gap: spacing[1],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[2],
     borderRadius: radius.pill,
     backgroundColor: c.citron,
-    minHeight: 46,
+    minHeight: 42,
   },
   whatsappBtn: { backgroundColor: c.success },
   contactBtnText: {
-    fontSize: typography.bodySm,
+    fontSize: typography.listingMeta,
     fontWeight: "700",
     color: c.ink,
+    fontFamily: typography.fontFamily.semibold,
   },
 
   // Publish action
@@ -1125,27 +1073,38 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing[2],
-    minHeight: 50,
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[4],
+    minHeight: 46,
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
     backgroundColor: c.citron,
     borderRadius: radius.pill,
   },
   publishButtonText: {
-    fontSize: typography.body,
+    fontSize: typography.listingBody,
     color: c.ink,
-    fontWeight: "800",
+    fontWeight: "700",
+    fontFamily: typography.fontFamily.semibold,
   },
   phonePromptWrap: { padding: spacing[2] },
   cancelPhoneBtn: {
     alignSelf: "center",
     paddingVertical: spacing[2],
-    paddingHorizontal: spacing[4],
+    paddingHorizontal: spacing[3],
     marginTop: spacing[2],
   },
   cancelPhoneText: {
-    fontSize: typography.bodySm,
+    fontSize: typography.listingMeta,
     color: c.textSecondary,
     fontWeight: "700",
+    fontFamily: typography.fontFamily.semibold,
+  },
+
+  // Price emphasis (TopRow right)
+  priceText: {
+    fontSize: typography.listingPrice,
+    fontWeight: "700",
+    color: c.citron,
+    letterSpacing: -0.3,
+    fontFamily: typography.fontFamily.semibold,
   },
 });

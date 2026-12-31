@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Pressable, ScrollView, ImageBackground, Image } from "react-native";
+import { StyleSheet, View, Text, Pressable, ScrollView, ImageBackground, Image, RefreshControl } from "react-native";
 import { Link, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
@@ -24,7 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useAuth } from "@clerk/expo";
-import { useQuery } from "@tanstack/react-query";
+
 import { useHomeFeed } from "@/lib/query/hooks/use-home-feed";
 import { useCategoryTree } from "@/lib/query/hooks/use-categories";
 import {
@@ -33,8 +33,8 @@ import {
 } from "@/lib/query/hooks/use-recommendations";
 import { useBehaviouralTracking } from "@/lib/query/hooks/use-behavioural-tracking";
 import { useMyCreditBalance } from "@/lib/query/hooks/use-profile";
-import { getApiClient } from "@/lib/api/api-client";
-import { endpoints } from "@/lib/api/endpoints";
+import { CANONICAL_CREATE_ENTRY_ROUTE } from "@/lib/constants/create-entry.constants";
+
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
 import type { ListingSummary } from "@/types/search.types";
@@ -61,31 +61,6 @@ const TRUST_ITEMS = [
   { icon: Sprout, text: "Farm to market" },
 ];
 
-// ─── Service/Finance fetch helpers ───────────────────────────
-
-async function fetchServices(): Promise<ListingSummary[]> {
-  try {
-    const res = await getApiClient().get(endpoints.search, {
-      params: { listingType: "services", pageSize: 4, sort: "recent" },
-    });
-    const body = res.data as { results?: ListingSummary[] };
-    return body?.results ?? [];
-  } catch {
-    return [];
-  }
-}
-
-async function fetchFinance(): Promise<ListingSummary[]> {
-  try {
-    const res = await getApiClient().get(endpoints.search, {
-      params: { listingType: "finance", pageSize: 4, sort: "recent" },
-    });
-    const body = res.data as { results?: ListingSummary[] };
-    return body?.results ?? [];
-  } catch {
-    return [];
-  }
-}
 
 // ─── Component ───────────────────────────────────────────────
 
@@ -97,7 +72,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const bottomInset = layout.bottomNavHeight + insets.bottom + 32;
 
-  const { items, isLoading, isError, error, refetch, source } = useHomeFeed(1, 10);
+  const { items, isLoading, isError, error, refetch, source, isFetching } = useHomeFeed(1, 10);
   const categoryTreeQuery = useCategoryTree();
   const categoryTree = categoryTreeQuery.data ?? [];
   const mainCategories = categoryTree.filter((c) => c.parent_id === null);
@@ -106,19 +81,6 @@ export default function HomeScreen() {
   const creditBalanceQuery = useMyCreditBalance(userId ?? null);
   const creditBalance = creditBalanceQuery.data?.balance ?? 0;
 
-  const servicesQuery = useQuery({
-    queryKey: ["home-services"],
-    queryFn: fetchServices,
-    staleTime: 1000 * 60 * 5,
-  });
-  const services = servicesQuery.data ?? [];
-
-  const financeQuery = useQuery({
-    queryKey: ["home-finance"],
-    queryFn: fetchFinance,
-    staleTime: 1000 * 60 * 5,
-  });
-  const financeOfferings = financeQuery.data ?? [];
 
   const recommendationsQuery = useRecommendations(
     { limit: 4 },
@@ -136,6 +98,14 @@ export default function HomeScreen() {
       style={styles.container}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: bottomInset }]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={isFetching}
+          onRefresh={() => { void refetch(); }}
+          colors={[colors.citron]}
+          tintColor={colors.citron}
+        />
+      }
     >
       {/* ── Header: logo left, credits + Home label right ── */}
       <View style={styles.header}>
@@ -189,7 +159,7 @@ export default function HomeScreen() {
               </Pressable>
               <Pressable
                 style={styles.heroBtnSecondary}
-                onPress={() => router.push("/create/1")}
+                onPress={() => router.push(CANONICAL_CREATE_ENTRY_ROUTE)}
               >
                 <Text style={styles.heroBtnSecondaryText}>Post a listing</Text>
               </Pressable>
@@ -305,7 +275,7 @@ export default function HomeScreen() {
             {mainCategories.map((cat) => (
               <Link
                 key={cat.id}
-                href={cat.listing_type === "produce" ? "/produce" : cat.listing_type === "products" ? "/products" : "/(tabs)/search"}
+                href={`/category/${cat.slug}` as `/category/${string}`}
                 asChild
               >
                 <Pressable style={styles.categoryChip}>
@@ -379,45 +349,6 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {/* ── Services highlights ── */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Services</Text>
-        <Link href="/services" asChild>
-          <Pressable style={styles.seeAllBtn}>
-            <Text style={styles.seeAllText}>See all</Text>
-            <ChevronRight size={12} color={colors.bone48} strokeWidth={2} />
-          </Pressable>
-        </Link>
-      </View>
-      {services.length > 0 ? (
-        <View style={styles.cardList}>
-          {services.map((s) => (
-            <ListingCard key={s.id} item={s} />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.emptyText}>No services listed yet.</Text>
-      )}
-
-      {/* ── Finance highlights ── */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Finance</Text>
-        <Link href="/institutions" asChild>
-          <Pressable style={styles.seeAllBtn}>
-            <Text style={styles.seeAllText}>See all</Text>
-            <ChevronRight size={12} color={colors.bone48} strokeWidth={2} />
-          </Pressable>
-        </Link>
-      </View>
-      {financeOfferings.length > 0 ? (
-        <View style={styles.cardList}>
-          {financeOfferings.map((f) => (
-            <ListingCard key={f.id} item={f} />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.emptyText}>No finance products listed yet.</Text>
-      )}
 
       {/* ── CTA section ── */}
       <View style={styles.ctaSection}>
@@ -427,7 +358,7 @@ export default function HomeScreen() {
         </Text>
         <Pressable
           style={styles.ctaPrimary}
-          onPress={() => router.push("/create/1")}
+          onPress={() => router.push(CANONICAL_CREATE_ENTRY_ROUTE)}
         >
           <Text style={styles.ctaPrimaryText}>Start selling</Text>
           <ArrowRight size={15} color={colors.ink} />

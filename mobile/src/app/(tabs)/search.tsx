@@ -260,6 +260,10 @@ export default function SearchScreen() {
           ) : nlResults.length > 0 ? (
             <FlatList
               data={nlResults}
+              removeClippedSubviews
+              maxToRenderPerBatch={5}
+              initialNumToRender={8}
+              windowSize={15}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => <ListingCard item={item} />}
               contentContainerStyle={[styles.resultsList, { paddingBottom: dockPadding }]}
@@ -316,6 +320,10 @@ export default function SearchScreen() {
           ) : displayResults.length > 0 ? (
             <FlatList
               data={displayResults}
+              removeClippedSubviews
+              maxToRenderPerBatch={5}
+              initialNumToRender={8}
+              windowSize={15}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => <ListingCard item={item} />}
               contentContainerStyle={[styles.resultsList, { paddingBottom: dockPadding }]}

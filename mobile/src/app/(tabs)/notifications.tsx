@@ -72,7 +72,16 @@ export default function NotificationsScreen() {
       if (notification.related_entity_id) {
         const target = inferDeepLink(notification.notification_type, notification.related_entity_id);
         if (target) {
-          handleDeepLink(target);
+          try {
+            handleDeepLink(target);
+          } catch (err) {
+            // Defensive: swallow navigation errors so the notification is still marked read
+            console.error("notification.deepLink.failed", {
+              notificationId: notification.id,
+              target,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
         }
       }
     },

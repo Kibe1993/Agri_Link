@@ -80,6 +80,10 @@ export default function CreateWizardScreen() {
   const queryClient = useQueryClient();
   const [draftId, setDraftId] = useState<string | null>(null);
   const [isPreparingDraft, setIsPreparingDraft] = useState(false);
+  // Ref guard to prevent double draft creation from rapid double-taps on "Next"
+  // or "Save Draft".  useState is async-batched so two taps in the same frame
+  // can both see !draftId before setDraftId commits.  A ref is synchronous.
+  const draftCreationInFlight = useRef(false);
 
   const updateDraftMutation = useMutation({
     mutationFn: async (vars: { id: string; input: UpdateListingInput }) => {
@@ -186,6 +190,7 @@ export default function CreateWizardScreen() {
 
       setStep(draft.step);
       setSelectedCounty(draft.selectedCounty);
+      setDraftId(draft.draftId ?? null);
 
       const ageMin = Math.round(
         (Date.now() - new Date(draft.savedAt).getTime()) / 60_000,
@@ -211,6 +216,7 @@ export default function CreateWizardScreen() {
       step,
       categoryType,
       selectedCounty,
+      draftId,
     });
   }, [allValues, step, categoryType, selectedCounty, saveDraft]);
 
@@ -251,7 +257,8 @@ export default function CreateWizardScreen() {
     // has a real listing ID to upload against. Without this, MediaStep receives
     // listingId=null and the upload branch is never taken — photos are only
     // stored as local file:// URIs and never reach Cloudinary/entity_media.
-    if (step === 1 && !draftId) {
+    if (step === 1 && !draftId && !draftCreationInFlight.current) {
+      draftCreationInFlight.current = true;
       const values = getValues();
       setIsPreparingDraft(true);
       try {
@@ -266,47 +273,36 @@ export default function CreateWizardScreen() {
         const activity = activityMap[categoryType] ?? "sell_produce";
         const draftInput = buildDraftInput(values);
         const payload = { ...draftInput, activity };
-        // DIAGNOSTIC: log the raw form values and the final payload sent to POST /api/posts/create
-        console.log("[create][handleNext] raw form values:", JSON.stringify(values, null, 2));
-        console.log("[create][handleNext] buildDraftInput output:", JSON.stringify(draftInput, null, 2));
-        console.log("[create][handleNext] final payload to /posts/create:", JSON.stringify(payload, null, 2));
-        console.log("[create][handleNext] price type:", typeof payload.price, "| price value:", payload.price, "| isNaN:", Number.isNaN(payload.price));
         const created = await createPostMutation.mutateAsync(payload);
         setDraftId(created.listing.id);
       } catch (err) {
-        // DIAGNOSTIC: log the full error object
         console.error("[create][handleNext] ERROR:", err);
-        if (err instanceof Error) {
-          console.error("[create][handleNext] error.message:", err.message);
-          console.error("[create][handleNext] error.stack:", err.stack);
-        }
         Alert.alert(
           "Could not start draft",
           err instanceof Error ? err.message : "Unknown error",
         );
         setIsPreparingDraft(false);
+        draftCreationInFlight.current = false;
         return;
       }
       setIsPreparingDraft(false);
+      draftCreationInFlight.current = false;
     }
     goNext();
   }, [step, validateStep, goNext, draftId, getValues, createPostMutation, buildDraftInput, categoryType]);
 
   const onSaveDraft = useCallback(
     async (data: WizardFormValues) => {
+      // Guard against double-tap on "Save Draft"
+      if (draftCreationInFlight.current) return;
       const input = buildDraftInput(data);
-      // DIAGNOSTIC: log the review-step submit payload
-      console.log("[create][onSaveDraft] raw form values:", JSON.stringify(data, null, 2));
-      console.log("[create][onSaveDraft] buildDraftInput output:", JSON.stringify(input, null, 2));
       // If the draft was already created when entering the media step, update
       // it with the final values; otherwise create it now (fallback for a
       // deep-link directly to the review step).
       if (draftId) {
         try {
-          console.log("[create][onSaveDraft] updating existing draft:", draftId, "with input:", JSON.stringify(input, null, 2));
           await updateDraftMutation.mutate({ id: draftId, input });
         } catch (err) {
-          console.error("[create][onSaveDraft] update ERROR:", err);
           Alert.alert("Save failed", err instanceof Error ? err.message : "Unknown error");
           return;
         }
@@ -321,6 +317,7 @@ export default function CreateWizardScreen() {
         ]);
         return;
       }
+      draftCreationInFlight.current = true;
       createPostMutation.mutate(
         {
           ...input,
@@ -333,6 +330,7 @@ export default function CreateWizardScreen() {
         },
         {
           onSuccess: (result) => {
+            draftCreationInFlight.current = false;
             clearDraft();
             Alert.alert("Draft saved", "Your listing draft has been saved.", [
               {
@@ -342,11 +340,12 @@ export default function CreateWizardScreen() {
             ]);
           },
           onError: (err: Error) => {
-          Alert.alert("Save failed", err.message);
-        },
+            draftCreationInFlight.current = false;
+            Alert.alert("Save failed", err.message);
+          },
       });
     },
-    [draftId, createDraftMutation, updateDraftMutation, buildDraftInput, router],
+    [draftId, createPostMutation, updateDraftMutation, buildDraftInput, clearDraft, router, categoryType],
   );
 
   return (
@@ -418,7 +417,7 @@ export default function CreateWizardScreen() {
           <Button
             label="Save Draft"
             onPress={handleSubmit(onSaveDraft)}
-            disabled={createDraftMutation.isPending}
+            disabled={createPostMutation.isPending || updateDraftMutation.isPending}
             style={{ flex: 1 }}
           />
         )}

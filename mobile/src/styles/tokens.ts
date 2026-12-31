@@ -30,8 +30,8 @@ export const lightColors = {
   surfaceOverlay: "rgba(255, 255, 255, 0.96)",
   // Blueprint accent tokens (light-mode values)
   ink: "#103B2A",
-  citron: "#9DB80D",
-  bone: "#FAF9F4",
+  citron: "#6B7A0C",
+  bone: "#202820",
   canopy: "#174D35",
   cardDark: "#F5F4EF",
   dock: "#FFFFFF",
@@ -49,6 +49,9 @@ export const lightColors = {
   bone18: "rgba(32, 40, 32, 0.18)",
   citron12: "rgba(157, 184, 13, 0.12)",
   citron16: "rgba(157, 184, 13, 0.16)",
+  // Two-layer image rendering tokens (spec §10.3.1 R3/R4, design §2.5)
+  imageBlurRadius: 50,
+  imageDimOverlay: "rgba(16, 59, 42, 0.35)",
 } as const;
 
 /** Dark theme color palette — blueprint-inspired dark green + citron accents */
@@ -103,6 +106,9 @@ export const darkColors = {
   bone18: "rgba(245, 242, 232, 0.18)",
   citron12: "rgba(198, 214, 0, 0.12)",
   citron16: "rgba(198, 214, 0, 0.16)",
+  // Two-layer image rendering tokens (spec §10.3.1 R3/R4, design §2.5)
+  imageBlurRadius: 50,
+  imageDimOverlay: "rgba(11, 31, 24, 0.40)",
 } as const;
 
 /** Type union of all color token keys — use for themed style factories. */
@@ -176,16 +182,25 @@ export const typography = {
   body: 16,
   bodySm: 14,
   metadata: 12,
+  // Listing-detail-specific compact sizes (spec §5.2.1).
+  // Scoped to avoid shrinking shared tokens used by other mobile screens.
+  // Hierarchy invariant: listingTitle > listingBody > listingMeta; listingPrice ≤ listingTitle.
+  listingTitle: 17,
+  listingBody: 13,
+  listingMeta: 11,
+  listingPrice: 15,
   lineHeightTight: 1.2,
   lineHeightNormal: 1.55,
   lineHeightRelaxed: 1.7,
-  // Font family tokens (system fonts — no custom font loading required)
+  // Font family tokens — Playfair (titles) + Poppins (body), loaded by
+  // src/lib/load-fonts.ts at startup. System fallback used until fonts resolve
+  // and on devices where the font assets cannot be bundled.
   fontFamily: {
-    regular: "System",
-    medium: "System",
-    semibold: "System",
-    serif: "serif",
-    serifItalic: "serif",
+    regular: "Poppins_400Regular",
+    medium: "Poppins_500Medium",
+    semibold: "Poppins_600SemiBold",
+    serif: "PlayfairDisplay_600SemiBold",
+    serifItalic: "PlayfairDisplay_400Regular",
   },
   // Font weight tokens
   fontWeight: {

@@ -22,6 +22,7 @@ import { getRecommendations } from "@/services/recommendation.service";
 import { recordEvent } from "@/services/behavioural.service";
 import type { ListingSummary } from "@/types/search.types";
 import type { RecommendationItem } from "@/types/recommendation.types";
+
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -44,39 +45,42 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   if (!listing) notFound();
 
-  let phoneNumber: string | null = null;
-  if (isLoggedIn && listing.seller) {
-    // Fetch via service-role client with fallback:
-    // phone_number → whatsapp_number → alternative_contact_number.
-    phoneNumber = await fetchSellerPhoneNumber(listing.seller.id);
-  }
+  // Parallelize independent server calls (all depend only on listing/isLoggedIn).
+  // Before: 3 sequential awaits (t_phone + t_session + t_similar).
+  // After: max(t_phone, t_session, t_similar).
+  const [phoneNumber, fullSession, similar] = await Promise.all([
+    isLoggedIn && listing.seller
+      ? fetchSellerPhoneNumber(listing.seller.id).catch(() => null as string | null)
+      : Promise.resolve(null as string | null),
+    isLoggedIn ? getSession().catch(() => null) : Promise.resolve(null),
+    getRecentInCategory(listing.category?.id ?? "", listing.id, 12).catch(() => [] as ListingSummary[]),
+  ]);
 
-  const fullSession = isLoggedIn ? await getSession().catch(() => null) : null;
   const isOwner = isOwnerPreview || (fullSession?.profile?.id != null && fullSession.profile.id === listing.seller?.id);
 
-  const similar = await getRecentInCategory(listing.category?.id ?? "", listing.id, 12);
+  // Parallelize calls that depend on fullSession (but not on each other).
+  // Before: 2 sequential awaits (t_recs + t_fav).
+  // After: max(t_recs, t_fav).
+  const [recommendationsResult, favorited] = await Promise.all([
+    fullSession?.profile?.id && listing.status === "active"
+      ? getRecommendations({
+          buyerProfileId: fullSession.profile.id,
+          categoryId: listing.category?.id,
+          excludeListingIds: [listing.id],
+          limit: 4,
+        }).catch(() => null)
+      : Promise.resolve(null as { recommendations: RecommendationItem[] } | null),
+    isLoggedIn && fullSession && !isOwner
+      ? isFavorited(fullSession, listing.id).catch(() => false)
+      : Promise.resolve(false),
+  ]);
 
-  let recommendations: RecommendationItem[] = [];
-  if (fullSession?.profile?.id && listing.status === "active") {
-    const recResult = await getRecommendations({
-      buyerProfileId: fullSession.profile.id,
-      categoryId: listing.category?.id,
-      excludeListingIds: [listing.id],
-      limit: 4,
-    }).catch(() => null);
-    if (recResult) {
-      recommendations = recResult.recommendations;
-    }
-  }
+  const recommendations: RecommendationItem[] = recommendationsResult?.recommendations ?? [];
 
   const isCommercial = Boolean(
     (listing as { commercial_classification?: boolean | null }).commercial_classification,
   );
 
-  const favorited =
-    isLoggedIn && fullSession && !isOwner
-      ? await isFavorited(fullSession, listing.id).catch(() => false)
-      : false;
 
   if (fullSession?.profile?.id && listing.status === "active" && !isOwner) {
     void recordEvent({

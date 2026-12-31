@@ -15,6 +15,10 @@ export type DiscoveryFeedItem = {
   price: number;
   price_unit: string | null;
   primary_image_url: string | null;
+  images: string[];
+  description: string | null;
+  seller_name: string | null;
+  seller_avatar_url: string | null;
   category_name: string;
   category_slug: string;
   created_at: string;

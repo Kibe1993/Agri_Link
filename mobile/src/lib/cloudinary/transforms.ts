@@ -76,3 +76,7 @@ export function getThumbnailUrl(url: string | null | undefined): string | null {
 export function getGalleryImageUrl(url: string | null | undefined): string | null {
   return getOptimizedImageUrl(url, { width: 1080, quality: 80, crop: "limit" });
 }
+/** Feed-card inline preset — 800px wide, no crop (c_limit never upscales). */
+export function getCardImageUrl(url: string | null | undefined): string | null {
+  return getOptimizedImageUrl(url, { width: 800, quality: 80, crop: "limit" });
+}

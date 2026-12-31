@@ -277,6 +277,29 @@ export default function SearchFiltersScreen() {
         />
       </Section>
 
+      <Section title="Posted within">
+        <ChipRow
+          options={[
+            { value: "7", label: "7 days" },
+            { value: "30", label: "30 days" },
+            { value: "90", label: "90 days" },
+          ]}
+          selected={draft.postedWithinDays !== undefined ? String(draft.postedWithinDays) : undefined}
+          onSelect={(v) => update("postedWithinDays", v ? Number(v) : undefined)}
+        />
+      </Section>
+
+      <Section title="Month">
+        <TextInput
+          style={styles.textInput}
+          placeholder="YYYY-MM (e.g. 2026-12)"
+          placeholderTextColor={colors.textSecondary}
+          value={draft.month ?? ""}
+          onChangeText={(v) => update("month", /^\d{0,4}-?\d{0,2}$/.test(v) ? (v || undefined) : draft.month)}
+          keyboardType="numbers-and-punctuation"
+        />
+      </Section>
+
       <Section title="Sort">
         <ChipRow
           options={SORT_OPTIONS}

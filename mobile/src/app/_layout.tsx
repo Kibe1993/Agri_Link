@@ -13,6 +13,7 @@ import { useDeepLinkHandler } from "@/lib/device/deep-linking";
 import { initCrashReporting } from "@/lib/device/crash-reporting";
 import { usePushNotificationListener } from "@/lib/device/push-listener";
 import { useOnlineStatus } from "@/lib/device/use-online-status";
+import { loadFonts } from "@/lib/load-fonts";
 import { OfflineBanner } from "@/components/primitives/offline-banner";
 import { ErrorBoundary } from "@/components/primitives/error-boundary";
 
@@ -52,6 +53,12 @@ export default function RootLayout() {
 function AppContent() {
   const { colors: themeColors } = useTheme();
   const isOnline = useOnlineStatus();
+
+  // Load custom fonts (Playfair + Poppins) once at startup.
+  // Fire-and-forget: components render with system-font fallback until resolved.
+  useEffect(() => {
+    void loadFonts();
+  }, []);
 
   return (
     <SafeAreaProvider>

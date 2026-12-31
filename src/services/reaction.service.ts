@@ -77,14 +77,23 @@ export async function getListingReactionSummary(
       ? { service_offering_id: ref.offeringId }
       : { institutional_offering_id: ref.offeringId };
 
-  const { data } = await supabase
-    .from("listing_reaction")
-    .select("reaction")
-    .match(filter);
+  // Use head count queries (COUNT at DB level) instead of fetching all rows
+  // and counting in JS.  Two parallel queries, zero row data transferred.
+  const [likeResult, dislikeResult] = await Promise.all([
+    supabase
+      .from("listing_reaction")
+      .select("*", { count: "exact", head: true })
+      .match(filter)
+      .eq("reaction", "like"),
+    supabase
+      .from("listing_reaction")
+      .select("*", { count: "exact", head: true })
+      .match(filter)
+      .eq("reaction", "dislike"),
+  ]);
 
-  const reactions = data ?? [];
-  const likeCount = reactions.filter((r) => r.reaction === "like").length;
-  const dislikeCount = reactions.filter((r) => r.reaction === "dislike").length;
+  const likeCount = likeResult.count ?? 0;
+  const dislikeCount = dislikeResult.count ?? 0;
 
   let ownReaction: ReactionType | null = null;
   if (session?.profile) {

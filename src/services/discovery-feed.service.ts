@@ -6,11 +6,12 @@ import type {
   FeedSource,
 } from "@/types/discovery-feed.types";
 
-/** Shape returned by the migration-198 `get_discovery_feed` RPC. */
+/** Shape returned by the migration-210 `get_discovery_feed` RPC. */
 type RpcListing = {
   id: string;
   slug: string;
   title: string;
+  description: string | null;
   price: number;
   price_unit: string | null;
   is_featured: boolean;
@@ -21,7 +22,9 @@ type RpcListing = {
   offering_family: string;
   seller_profile_id: string;
   seller_name: string | null;
+  seller_avatar_url: string | null;
   primary_image_url: string | null;
+  images: string[] | null;
   source?: string;
   relevance_score?: number;
   explanation?: string;
@@ -62,6 +65,10 @@ function mapRpcListing(
     price: row.price,
     price_unit: row.price_unit,
     primary_image_url: row.primary_image_url ?? null,
+    images: (row.images ?? []).filter((url): url is string => typeof url === "string" && url.length > 0),
+    description: row.description ?? null,
+    seller_name: row.seller_name ?? null,
+    seller_avatar_url: row.seller_avatar_url ?? null,
     category_name: row.category_name,
     category_slug: row.category_slug,
     created_at: row.created_at,

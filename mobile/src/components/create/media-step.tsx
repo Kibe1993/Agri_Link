@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { StyleSheet, View, Text, Pressable, Image, ScrollView, Alert } from "react-native";
 import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
@@ -204,6 +204,35 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
     notifyUploadState(uploadItems.filter((it) => it.id !== id), isUploading);
   };
 
+  // Remove by URI — works for both uploaded items and restored URIs that
+  // have no corresponding uploadItem (e.g. after navigating away and back).
+  const handleRemoveByUri = useCallback(
+    (uri: string) => {
+      setUploadItems((prev) => prev.filter((it) => it.uri !== uri));
+      onChange(uris.filter((u) => u !== uri));
+      notifyUploadState(uploadItems.filter((it) => it.uri !== uri), isUploading);
+    },
+    [uris, uploadItems, onChange, notifyUploadState],
+  );
+
+  // Preview items are derived from the `uris` prop (which persists across
+  // unmount/remount) rather than `uploadItems` (local state that resets on
+  // unmount).  We merge in upload status/progress from `uploadItems` so
+  // in-flight uploads still show their overlay.
+  const previewItems = useMemo(
+    () =>
+      uris.map((uri, index) => {
+        const uploadItem = uploadItems.find((it) => it.uri === uri);
+        return {
+          id: uploadItem?.id ?? `uri-${index}`,
+          uri,
+          status: (uploadItem?.status ?? "done") as UploadItemStatus,
+          progress: uploadItem?.progress,
+        };
+      }),
+    [uris, uploadItems],
+  );
+
 
   return (
     <View style={styles.container}>
@@ -235,10 +264,10 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
         onRemove={handleRemove}
       />
 
-      {uploadItems.length > 0 ? (
+      {previewItems.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.previewScroll}>
           <View style={styles.previewRow}>
-            {uploadItems.map((item, index) => (
+            {previewItems.map((item, index) => (
               <View key={item.id} style={styles.previewWrapper}>
                 <Image source={{ uri: item.uri }} style={styles.previewImage} />
                 {item.status === "uploading" ? (
@@ -255,7 +284,7 @@ export function MediaStep({ listingId, uris, onChange, onUploadStateChange }: Pr
                 ) : null}
                 <Pressable
                   style={styles.removeButton}
-                  onPress={() => handleRemove(item.id)}
+                  onPress={() => handleRemoveByUri(item.uri)}
                 >
                   <X size={16} color={colors.surface} />
                 </Pressable>

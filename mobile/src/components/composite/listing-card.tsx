@@ -3,35 +3,28 @@ import {
   View,
   Text,
   Pressable,
-  Image,
-  ScrollView,
-  Modal,
   Dimensions,
   Share,
   Alert,
+
 } from "react-native";
 import { useRouter } from "expo-router";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, memo, useRef } from "react";
 import { useAuth } from "@clerk/expo";
 import { spacing, radius, typography, shadows, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
 import { Star, MapPin, Heart, Share2, MessageCircle, ThumbsDown } from "lucide-react-native";
-import { getThumbnailUrl, getGalleryImageUrl } from "@/lib/cloudinary/transforms";
 import { ListingPrice } from "@/components/primitives/listing-price";
+import { SellerAvatar } from "@/components/primitives/seller-avatar";
 import { TruncatedText } from "@/components/primitives/truncated-text";
 import { useFavorites, useToggleFavorite } from "@/lib/query/hooks/use-interactions";
 import { setOfferingReaction } from "@/services/interaction.service";
 import { formatRelativeTime } from "@/lib/format-time";
 import type { DiscoveryFeedItem } from "@/types/discovery-feed.types";
 import type { ListingSummary } from "@/types/search.types";
-
-// Lazy-load expo-image (native module — requires dev build rebuild)
-let ExpoImage: typeof import("expo-image").Image | null = null;
-try {
-  ExpoImage = require("expo-image").Image;
-} catch {
-  ExpoImage = null;
-}
+import { MediaThumbnailGrid } from "@/components/composite/media-thumbnail-grid";
+import { FullScreenImageViewer } from "@/components/composite/full-screen-image-viewer";
+import type { MediaItem } from "@/components/composite/media-types";
 
 interface ListingCardProps {
   item: DiscoveryFeedItem | ListingSummary;
@@ -45,7 +38,8 @@ function isFeedItem(item: DiscoveryFeedItem | ListingSummary): item is Discovery
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
-export function ListingCard({ item, variant = "default", onPress }: ListingCardProps) {
+
+export const ListingCard = memo(function ListingCard({ item, variant = "default", onPress }: ListingCardProps) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
@@ -54,8 +48,12 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
   const favoritesQuery = useFavorites();
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [previewVisible, setPreviewVisible] = useState(false);
-  const [previewIndex, setPreviewIndex] = useState(0);
+  // Ref to track image index during swipe without triggering card re-renders.
+  // The full-screen viewer is opaque — the card behind it doesn't need to
+  // re-render on every swipe.  State is only updated on dismiss so the
+  // thumbnail grid highlights the last-viewed image.
+  const imageIndexRef = useRef(0);
+
   const [isDisliked, setIsDisliked] = useState(false);
   const [dislikeCount, setDislikeCount] = useState<number>(
     isFeedItem(item) ? (item.dislike_count ?? 0) : (item.dislike_count ?? 0),
@@ -80,11 +78,14 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
   const priceType = isFeedItem(item) ? (item.price_type ?? "fixed") : (item.price_type ?? "fixed");
   const locationText = locality ?? countyName;
 
-  // Build images array — prefer explicit `images`, fall back to primary_image_url
+  // Build images array — prefer explicit `images`, fall back to primary_image_url.
+  // Filter out empty/null/whitespace URLs that can come from entity_media backfill
+  // (migration 129 coalesces null listing_image.image_url to '').
   const images = useMemo(() => {
     const rawImages = item.images;
-    if (rawImages && rawImages.length > 0) return rawImages;
-    if (primaryImage) return [primaryImage];
+    const validRaw = rawImages?.filter((url): url is string => typeof url === "string" && url.trim().length > 0) ?? [];
+    if (validRaw.length > 0) return validRaw;
+    if (primaryImage && primaryImage.trim().length > 0) return [primaryImage];
     return [];
   }, [item.images, primaryImage]);
 
@@ -94,7 +95,7 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
     return favs.items.some((f: { listing_id: string }) => f.listing_id === id);
   }, [favoritesQuery.data, id]);
 
-  const sellerInitial = sellerName?.charAt(0).toUpperCase() ?? "?";
+
   const relativeTime = formatRelativeTime(createdAt);
 
 
@@ -144,16 +145,35 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
     }
   }, [isSignedIn, router, isDisliked, id]);
 
-  const handleImagePress = useCallback((index: number) => {
-    setPreviewIndex(index);
-    setPreviewVisible(true);
+  // Convert image URLs to MediaItem[] for the thumbnail grid
+  const mediaItems = useMemo<MediaItem[]>(
+    () =>
+      images.map((url, i) => ({
+        id: `${id}-img-${i}`,
+        url,
+        mediaType: "image" as const,
+        alt: title,
+      })),
+    [images, id, title],
+  );
+
+  const handleSelectThumbnail = useCallback((index: number) => {
+    imageIndexRef.current = index;
+    setActiveImageIndex(index);
   }, []);
 
-  const handleScroll = useCallback((event: { nativeEvent: { contentOffset: { x: number } } }) => {
-    const offset = event.nativeEvent.contentOffset.x;
-    const index = Math.round(offset / SCREEN_WIDTH);
-    setActiveImageIndex(Math.min(Math.max(0, index), images.length - 1));
-  }, [images.length]);
+  // During swipe: only update the ref — no state change, no card re-render.
+  // The viewer is full-screen and opaque; the card behind it doesn't need to
+  // re-render on every swipe.
+  const handleImageIndexChange = useCallback((index: number) => {
+    imageIndexRef.current = index;
+  }, []);
+
+  // On dismiss: sync state from ref so the thumbnail grid highlights the
+  // last-viewed image.  This is the only time we re-render after a swipe.
+  const handleImageDismiss = useCallback(() => {
+    setActiveImageIndex(imageIndexRef.current);
+  }, []);
 
   const navigateToDetail = useCallback(() => {
     onPress?.();
@@ -173,22 +193,11 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
         {/* Header — poster info + price */}
         <Pressable style={styles.header} onPress={navigateToDetail}>
           <View style={styles.posterLeft}>
-            {sellerAvatarUrl ? (
-              ExpoImage ? (
-                <ExpoImage
-                  source={sellerAvatarUrl}
-                  style={styles.avatar}
-                  contentFit="cover"
-                  transition={150}
-                />
-              ) : (
-                <Image source={{ uri: sellerAvatarUrl }} style={styles.avatar} resizeMode="cover" />
-              )
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Text style={styles.avatarPlaceholderText}>{sellerInitial}</Text>
-              </View>
-            )}
+            <SellerAvatar
+              profileImageUrl={sellerAvatarUrl}
+              name={sellerName ?? "Seller"}
+              size={28}
+            />
             <View style={styles.posterText}>
               <Text style={styles.sellerName} numberOfLines={1}>{sellerName ?? "Unknown seller"}</Text>
               <Text style={styles.timestamp}>{relativeTime}</Text>
@@ -217,49 +226,19 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
           ) : null}
         </Pressable>
 
-        {/* Image carousel or single image */}
+        {/* Main image + thumbnail grid (not carousel) */}
         {images.length > 0 ? (
-          hasMultipleImages ? (
-            <View style={styles.carouselContainer}>
-              <ScrollView
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                style={styles.carousel}
-                onScroll={handleScroll}
-                scrollEventThrottle={16}
-              >
-                {images.map((img, i) => (
-                  <Pressable
-                    key={i}
-                    style={styles.carouselSlide}
-                    onPress={() => handleImagePress(i)}
-                  >
-                    {ExpoImage ? (
-                      <ExpoImage
-                        source={getThumbnailUrl(img) ?? img}
-                        style={styles.image}
-                        contentFit="cover"
-                        transition={150}
-                      />
-                    ) : (
-                      <Image
-                        source={{ uri: getThumbnailUrl(img) ?? img }}
-                        style={styles.image}
-                        resizeMode="cover"
-                      />
-                    )}
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <View style={styles.dots}>
-                {images.map((_, i) => (
-                  <View
-                    key={i}
-                    style={[styles.dot, i === activeImageIndex && styles.dotActive]}
-                  />
-                ))}
-              </View>
+          <>
+            <View style={styles.imageContainer}>
+              <FullScreenImageViewer
+                images={images}
+                activeIndex={activeImageIndex}
+                onIndexChange={handleImageIndexChange}
+                onDismiss={handleImageDismiss}
+                width={SCREEN_WIDTH}
+                variant="card"
+                alt={title}
+              />
               {isFeatured ? (
                 <View style={styles.featuredBadge}>
                   <Star size={10} color={colors.ink} />
@@ -267,33 +246,14 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
                 </View>
               ) : null}
             </View>
-          ) : (
-            <Pressable
-              style={styles.imageWrapper}
-              onPress={() => handleImagePress(0)}
-            >
-              {ExpoImage ? (
-                <ExpoImage
-                  source={getThumbnailUrl(images[0]) ?? images[0]}
-                  style={styles.image}
-                  contentFit="cover"
-                  transition={150}
-                />
-              ) : (
-                <Image
-                  source={{ uri: getThumbnailUrl(images[0]) ?? images[0] }}
-                  style={styles.image}
-                  resizeMode="cover"
-                />
-              )}
-              {isFeatured ? (
-                <View style={styles.featuredBadge}>
-                  <Star size={10} color={colors.ink} />
-                  <Text style={styles.featuredText}>Featured</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          )
+            {hasMultipleImages ? (
+              <MediaThumbnailGrid
+                items={mediaItems}
+                activeIndex={activeImageIndex}
+                onSelect={handleSelectThumbnail}
+              />
+            ) : null}
+          </>
         ) : (
           <View style={[styles.image, styles.imagePlaceholder]}>
             <Text style={styles.imagePlaceholderText}>A</Text>
@@ -367,56 +327,14 @@ export function ListingCard({ item, variant = "default", onPress }: ListingCardP
         </View>
       </View>
 
-      {/* Image preview modal */}
-      <Modal
-        visible={previewVisible}
-        transparent
-        onRequestClose={() => setPreviewVisible(false)}
-      >
-        <View style={styles.previewOverlay}>
-          <Pressable style={styles.previewClose} onPress={() => setPreviewVisible(false)}>
-            <Text style={styles.previewCloseText}>✕</Text>
-          </Pressable>
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            style={styles.previewScroll}
-            contentContainerStyle={styles.previewScrollContent}
-          >
-            {images.map((img, i) => (
-              <View key={i} style={styles.previewSlide}>
-                {ExpoImage ? (
-                  <ExpoImage
-                    source={getGalleryImageUrl(img) ?? img}
-                    style={styles.previewImage}
-                    contentFit="contain"
-                  />
-                ) : (
-                  <Image
-                    source={{ uri: getGalleryImageUrl(img) ?? img }}
-                    style={styles.previewImage}
-                    resizeMode="contain"
-                  />
-                )}
-              </View>
-            ))}
-          </ScrollView>
-          {hasMultipleImages && (
-            <View style={styles.previewDots}>
-              {images.map((_, i) => (
-                <View
-                  key={i}
-                  style={[styles.dot, i === previewIndex && styles.dotActive]}
-                />
-              ))}
-            </View>
-          )}
-        </View>
-      </Modal>
     </>
   );
-}
+}, (prev, next) => {
+  // Shallow-compare by reference: TanStack Query returns stable references
+  // for the same data, so this prevents re-renders when parent re-renders
+  // but the item hasn't changed.
+  return prev.item === next.item && prev.variant === next.variant && prev.onPress === next.onPress;
+});
 
 const createStyles = (c: ColorTokens) => StyleSheet.create({
   card: {
@@ -449,26 +367,7 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     gap: 1,
     flexShrink: 1,
   },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    flexShrink: 0,
-  },
-  avatarPlaceholder: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: c.canopy,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  avatarPlaceholderText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: c.citron,
-  },
+
   sellerName: {
     fontSize: 12,
     fontWeight: "600",
@@ -510,21 +409,8 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     fontWeight: "500",
     alignSelf: "flex-start",
   },
-  carouselContainer: {
+  imageContainer: {
     width: "100%" as unknown as number,
-    aspectRatio: 4 / 3,
-  },
-  carousel: {
-    width: "100%" as unknown as number,
-    height: "100%" as unknown as number,
-  },
-  carouselSlide: {
-    width: "100%" as unknown as number,
-    height: "100%" as unknown as number,
-  },
-  imageWrapper: {
-    width: "100%" as unknown as number,
-    aspectRatio: 4 / 3,
   },
   image: {
     width: "100%" as unknown as number,
@@ -540,24 +426,6 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     fontWeight: "700",
     color: c.citron,
     opacity: 0.3,
-  },
-  dots: {
-    position: "absolute",
-    bottom: spacing[2],
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 4,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "rgba(255, 255, 255, 0.5)",
-  },
-  dotActive: {
-    backgroundColor: c.surface,
   },
   featuredBadge: {
     position: "absolute",
@@ -620,51 +488,5 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     color: c.bone48,
     lineHeight: 14,
   },
-  // Preview modal styles
-  previewOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.95)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  previewClose: {
-    position: "absolute",
-    top: 50,
-    right: spacing[4],
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 10,
-  },
-  previewCloseText: {
-    color: c.surface,
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  previewScroll: {
-    width: "100%" as unknown as number,
-    height: "70%" as unknown as number,
-  },
-  previewScrollContent: {
-    alignItems: "center",
-  },
-  previewSlide: {
-    width: SCREEN_WIDTH,
-    height: "100%" as unknown as number,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  previewImage: {
-    width: SCREEN_WIDTH - spacing[4] * 2,
-    height: "90%" as unknown as number,
-  },
-  previewDots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 4,
-    marginTop: spacing[4],
-  },
+
 });

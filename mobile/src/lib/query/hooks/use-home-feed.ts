@@ -15,6 +15,7 @@ export interface HomeFeedResult {
   error: Error | null;
   refetch: () => void;
   source: HomeFeedSource;
+  isFetching: boolean;
 }
 
 const NOOP = () => {};
@@ -54,6 +55,7 @@ export function useHomeFeed(page = 1, pageSize = 20): HomeFeedResult {
       error: null,
       refetch: NOOP,
       source: null,
+      isFetching: false,
     };
   }
 
@@ -70,6 +72,7 @@ export function useHomeFeed(page = 1, pageSize = 20): HomeFeedResult {
         error: null,
         refetch: () => void discoveryQuery.refetch(),
         source: "discovery",
+        isFetching: discoveryQuery.isFetching,
       };
     }
 
@@ -82,6 +85,7 @@ export function useHomeFeed(page = 1, pageSize = 20): HomeFeedResult {
       error: searchQuery.error,
       refetch: () => void searchQuery.refetch(),
       source: "public",
+      isFetching: searchQuery.isFetching,
     };
   }
 
@@ -93,5 +97,6 @@ export function useHomeFeed(page = 1, pageSize = 20): HomeFeedResult {
     error: searchQuery.error,
     refetch: () => void searchQuery.refetch(),
     source: "public",
+    isFetching: searchQuery.isFetching,
   };
 }

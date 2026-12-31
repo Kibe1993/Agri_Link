@@ -41,7 +41,12 @@ export default function ProfileScreen() {
   const styles = createStyles(colors);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const dockPadding = insets.bottom + layout.bottomNavHeight + 28;
+  // Mirror the floating dock geometry from (tabs)/_layout.tsx:
+  //   dockBottom = insets.bottom > 0 ? insets.bottom + 4 : 24
+  //   dock height = layout.bottomNavHeight
+  // dockPadding must clear the dock's top edge (dockBottom + height) + a tappable buffer.
+  const dockBottom = insets.bottom > 0 ? insets.bottom + 4 : 24;
+  const dockPadding = dockBottom + layout.bottomNavHeight + 16;
   const { signOut } = useAuth();
   const { user } = useUser();
   const session = useSessionRestore();
@@ -87,16 +92,23 @@ export default function ProfileScreen() {
 
   if (session.state === "unauthenticated") {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.container, { paddingTop: insets.top, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing[6] }]}>
         <EmptyState
           title="Not signed in"
-          message="Sign in to manage your account"
+          message="Sign in or create an account to manage your listings, credits, and profile."
         />
-        <Link href="/(auth)/sign-in" asChild>
-          <Pressable style={styles.signInButton}>
-            <Text style={styles.signInButtonText}>Sign in</Text>
-          </Pressable>
-        </Link>
+        <View style={styles.authButtonRow}>
+          <Link href="/(auth)/sign-in" asChild>
+            <Pressable style={styles.signInButton}>
+              <Text style={styles.signInButtonText}>Sign in</Text>
+            </Pressable>
+          </Link>
+          <Link href="/(auth)/sign-up" asChild>
+            <Pressable style={styles.signUpButton}>
+              <Text style={styles.signUpButtonText}>Sign up</Text>
+            </Pressable>
+          </Link>
+        </View>
       </View>
     );
   }
@@ -104,11 +116,23 @@ export default function ProfileScreen() {
 
   if (isError || !profile) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.container, { paddingTop: insets.top, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing[6] }]}>
         <ErrorState
           title="Failed to load profile"
           message={error?.message}
         />
+        <View style={styles.authButtonRow}>
+          <Link href="/(auth)/sign-in" asChild>
+            <Pressable style={styles.signInButton}>
+              <Text style={styles.signInButtonText}>Sign in</Text>
+            </Pressable>
+          </Link>
+          <Link href="/(auth)/sign-up" asChild>
+            <Pressable style={styles.signUpButton}>
+              <Text style={styles.signUpButtonText}>Sign up</Text>
+            </Pressable>
+          </Link>
+        </View>
       </View>
     );
   }
@@ -254,7 +278,7 @@ export default function ProfileScreen() {
       </View>
 
       {/* Sign out */}
-      <Pressable style={styles.logoutRow} onPress={handleLogout}>
+      <Pressable style={[styles.logoutRow, { marginBottom: insets.bottom + spacing[2] }]} onPress={handleLogout}>
         <LogOut size={20} color={colors.error} />
         <Text style={styles.logoutText}>Sign out</Text>
       </Pressable>
@@ -443,8 +467,21 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[5],
     borderRadius: radius.md,
-    alignSelf: "center",
-    marginTop: spacing[4],
   },
   signInButtonText: { fontSize: typography.body, color: c.surface, fontWeight: "600" },
+  signUpButton: {
+    backgroundColor: c.surface,
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[5],
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: c.primary,
+  },
+  signUpButtonText: { fontSize: typography.body, color: c.primary, fontWeight: "600" },
+  authButtonRow: {
+    flexDirection: "row",
+    gap: spacing[3],
+    justifyContent: "center",
+    marginTop: spacing[4],
+  },
 });

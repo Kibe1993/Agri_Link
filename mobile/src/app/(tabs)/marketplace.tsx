@@ -1,11 +1,18 @@
-import { StyleSheet, View, Text, Pressable, FlatList } from "react-native";
-import { useState, useCallback, useMemo } from "react";
+import { StyleSheet, View, Text, Pressable, FlatList, RefreshControl } from "react-native";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Link } from "expo-router";
 import { spacing, typography, layout, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
 import { useSearch } from "@/lib/query/hooks/use-search";
 import { ListingCard } from "@/components/composite/listing-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/primitives/states";
+import {
+  useSearchFilters,
+  filtersToSearchParams,
+  hasActiveFilters,
+  clearFilters,
+} from "@/lib/search/filter-store";
 import type { ListingSummary, SortOption } from "@/types/search.types";
 
 const SORT_OPTIONS = [
@@ -25,7 +32,21 @@ export default function MarketplaceScreen() {
   const [allResults, setAllResults] = useState<ListingSummary[]>([]);
   const [sort, setSort] = useState<SortOption>("recent");
 
-  const { data, isLoading, isError, error, refetch } = useSearch({
+  const appliedFilters = useSearchFilters();
+  const filterParams = useMemo(
+    () => filtersToSearchParams(appliedFilters),
+    [appliedFilters],
+  );
+  const filtersActive = hasActiveFilters(appliedFilters);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setPage(1);
+    setAllResults([]);
+  }, [appliedFilters]);
+
+  const { data, isLoading, isError, error, refetch, isFetching } = useSearch({
+    ...filterParams,
     page,
     pageSize: 20,
     sort,
@@ -54,6 +75,12 @@ export default function MarketplaceScreen() {
     },
     [],
   );
+
+  const handleClearFilters = useCallback(() => {
+    clearFilters();
+    setPage(1);
+    setAllResults([]);
+  }, []);
 
   const displayResults = useMemo(() => {
     if (page === 1) return results;
@@ -89,7 +116,23 @@ export default function MarketplaceScreen() {
             </Text>
           </Pressable>
         ))}
+        <Link href="/search-filters" asChild>
+          <Pressable style={[styles.sortChip, styles.filterBtn, filtersActive && styles.filterBtnActive]}>
+            <Text style={[styles.sortText, filtersActive && styles.sortTextActive]}>
+              Filters{filtersActive ? " •" : ""}
+            </Text>
+          </Pressable>
+        </Link>
       </View>
+
+      {filtersActive ? (
+        <View style={styles.activeFilterBar}>
+          <Text style={styles.activeFilterText}>Filters active</Text>
+          <Pressable onPress={handleClearFilters} hitSlop={8}>
+            <Text style={styles.clearFilterText}>Clear</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {isLoading && page === 1 ? (
         <LoadingState label="Loading listings..." />
@@ -102,6 +145,10 @@ export default function MarketplaceScreen() {
       ) : displayResults.length > 0 ? (
         <FlatList
           data={displayResults}
+          removeClippedSubviews
+          maxToRenderPerBatch={5}
+          initialNumToRender={8}
+          windowSize={15}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <ListingCard item={item} />}
           contentContainerStyle={[styles.list, { paddingBottom: dockPadding }]}
@@ -110,6 +157,19 @@ export default function MarketplaceScreen() {
           ListFooterComponent={
             isLoading && page > 1 ? <LoadingState /> : undefined
           }
+          refreshControl={
+            <RefreshControl
+              refreshing={isFetching}
+              onRefresh={() => { void refetch(); }}
+              colors={[colors.citron]}
+              tintColor={colors.citron}
+            />
+          }
+        />
+      ) : filtersActive ? (
+        <EmptyState
+          title="No listings match your filters"
+          message="Try adjusting or clearing your filters to see more results."
         />
       ) : (
         <EmptyState
@@ -141,6 +201,7 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   },
   sortRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing[2],
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
@@ -164,6 +225,34 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   },
   sortTextActive: {
     color: c.surface,
+    fontWeight: "600",
+  },
+  filterBtn: {
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  filterBtnActive: {
+    backgroundColor: c.citron,
+    borderColor: c.citron,
+  },
+  activeFilterBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+    backgroundColor: c.secondaryLight,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  activeFilterText: {
+    fontSize: typography.bodySm,
+    color: c.textSecondary,
+    fontWeight: "500",
+  },
+  clearFilterText: {
+    fontSize: typography.bodySm,
+    color: c.copper,
     fontWeight: "600",
   },
   list: { padding: spacing[4], gap: spacing[3] },

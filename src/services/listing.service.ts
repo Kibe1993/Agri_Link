@@ -85,6 +85,26 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
 
   const supabase = await getSupabaseAuthenticated();
   const adminClient = await getSupabaseServiceRole();
+
+  // Dedup: if the user already has a draft created in the last 30 seconds,
+  // return it instead of creating a duplicate.  This prevents race conditions
+  // from double-taps on "Next" or "Save Draft" that bypass client-side guards.
+  {
+    const { data: recentDraft } = await adminClient
+      .from("listing")
+      .select("*")
+      .eq("seller_profile_id", session.profile.id)
+      .eq("status", "draft")
+      .gt("created_at", new Date(Date.now() - 30_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (recentDraft) {
+      return recentDraft as unknown as Listing;
+    }
+  }
+
   const baseSlug = slugify(parsed.title);
 
   const maxRetries = 3;

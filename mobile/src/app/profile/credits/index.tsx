@@ -5,7 +5,7 @@ import { useUser } from "@clerk/expo";
 import { spacing, typography, radius, shadows, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
 import { Plus } from "lucide-react-native";
-import { useCredits, useCreditBalance } from "@/lib/query/hooks/use-profile";
+import { useCredits, useMyCreditBalance } from "@/lib/query/hooks/use-profile";
 import { CreditSummaryCard } from "@/components/profile/credit-summary";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 
@@ -15,8 +15,9 @@ export default function CreditsScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useUser();
   const username = user?.username ?? null;
+  const userId = user?.id ?? null;
   const { data: creditSummary, isLoading, isError, error } = useCredits(username);
-  const { data: balanceData } = useCreditBalance(username);
+  const { data: balanceData } = useMyCreditBalance(userId);
 
   if (isLoading) {
     return <View style={styles.container}><LoadingState label="Loading credits..." /></View>;

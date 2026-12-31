@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/query-keys";
+import { NOTIFICATION_UNREAD_POLL_INTERVAL_MS } from "@/lib/constants/notification-polling.constants";
 import {
   getNotifications,
   markNotificationRead,
@@ -20,7 +21,7 @@ export function useNotifications(page = 1, pageSize = 20) {
   });
 }
 
-export function useUnreadNotificationCount() {
+export function useUnreadNotificationCount(enabled: boolean = true) {
   return useQuery({
     queryKey: [...queryKeys.notifications, "unread-count"] as const,
     queryFn: async () => {
@@ -30,7 +31,8 @@ export function useUnreadNotificationCount() {
       }
       return result.data;
     },
-    refetchInterval: 30000,
+    enabled,
+    refetchInterval: enabled ? NOTIFICATION_UNREAD_POLL_INTERVAL_MS : false,
   });
 }
 

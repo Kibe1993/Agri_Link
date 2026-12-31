@@ -104,6 +104,10 @@ export default function CategoryScreen() {
       ) : displayResults.length > 0 ? (
         <FlatList
           data={displayResults}
+          removeClippedSubviews
+          maxToRenderPerBatch={5}
+          initialNumToRender={8}
+          windowSize={15}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <ListingCard item={item} />}
           contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing[4] }]}
