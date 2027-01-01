@@ -11,6 +11,7 @@ type PreviewResponse = {
   isCommercial: boolean;
   bracket: CommercialBracketSummary | null;
   tokenRate: number;
+  creditCost: number;
   currency: string;
   cost: number;
   creditsAvailable: number;
@@ -88,6 +89,14 @@ export function ClassificationPreview({ activity, categoryId, onClassified }: Cl
         <div className={styles.entitlements}>
           {data.subscriptionActive ? (
             <p className={styles.entitlement}>Subscription active — no additional payment</p>
+          ) : data.creditCost > 0 && data.creditsAvailable >= data.creditCost ? (
+            <p className={styles.entitlement}>
+              You have {data.creditsAvailable} credits — this listing needs {data.creditCost}
+            </p>
+          ) : data.creditCost > 0 ? (
+            <p className={styles.noCredits}>
+              You have {data.creditsAvailable} credits, but this listing needs {data.creditCost}. Buy more to publish.
+            </p>
           ) : data.creditsAvailable > 0 ? (
             <p className={styles.entitlement}>You have {data.creditsAvailable} credits</p>
           ) : (

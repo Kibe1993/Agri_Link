@@ -2,7 +2,7 @@ import { StyleSheet, View, Text } from "react-native";
 import { spacing, typography, radius, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
 
-const STEP_LABELS = ["Category", "Details", "Media", "Review"];
+const STEP_LABELS = ["Category", "Details", "Pricing", "Location", "Media", "Review"];
 
 type Props = {
   currentStep: number;

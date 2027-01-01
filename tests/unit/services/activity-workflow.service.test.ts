@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { getAvailableActivities, getWorkflow } from "@/services/activity-workflow.service";
 
-describe("getAvailableActivities — 8 activity registry", () => {
-  it("returns exactly 8 activities", () => {
+describe("getAvailableActivities — 7 activity registry", () => {
+  it("returns exactly 7 activities", () => {
     const activities = getAvailableActivities();
-    expect(activities).toHaveLength(8);
+    expect(activities).toHaveLength(7);
   });
 
-  it("includes all 8 expected activities", () => {
+  it("includes all 7 expected activities", () => {
     const activities = getAvailableActivities();
     const keys = activities.map((a) => a.activity);
     expect(keys).toEqual([
@@ -17,7 +17,7 @@ describe("getAvailableActivities — 8 activity registry", () => {
       "advertise_equipment",
       "offer_service",
       "publish_institutional_offering",
-      "start_discussion",
+
       "other",
     ]);
   });
@@ -50,13 +50,6 @@ describe("getWorkflow — single activity lookup", () => {
     expect(workflow.defaultBracketHint).toBe("farmer_producer");
   });
 
-  it("returns workflow for start_discussion (free)", () => {
-    const workflow = getWorkflow("start_discussion");
-    expect(workflow.activity).toBe("start_discussion");
-    expect(workflow.requiresPayment).toBe(false);
-    expect(workflow.pricingImplication).toBe("free");
-    expect(workflow.defaultBracketHint).toBeNull();
-  });
 
   it("returns workflow for offer_service (service_provider bracket)", () => {
     const workflow = getWorkflow("offer_service");
@@ -100,10 +93,8 @@ describe("Activity workflow — payment/verification matrix", () => {
     }
   });
 
-  it("start_discussion and other are free", () => {
-    for (const activity of ["start_discussion", "other"] as const) {
-      const w = getWorkflow(activity);
-      expect(w.requiresPayment).toBe(false);
-    }
+  it("other is free", () => {
+    const w = getWorkflow("other");
+    expect(w.requiresPayment).toBe(false);
   });
 });

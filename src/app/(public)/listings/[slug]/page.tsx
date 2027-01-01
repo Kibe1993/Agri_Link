@@ -119,12 +119,23 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <div className={styles.section}>
               <h2 className={styles.sectionTitle}>Specifications</h2>
               <dl className={styles.specs}>
-                {Object.entries(listing.attributes).map(([key, value]) => (
-                  <div key={key} className={styles.specRow}>
-                    <dt className={styles.specKey}>{key.replace(/_/g, " ")}</dt>
-                    <dd className={styles.specValue}>{String(value)}</dd>
-                  </div>
-                ))}
+                {Object.entries(listing.attributes).flatMap(([key, value]) => {
+                  // Unpack type_specific nested object into individual specs
+                  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+                    return Object.entries(value as Record<string, unknown>).map(([subKey, subValue]) => (
+                      <div key={`${key}.${subKey}`} className={styles.specRow}>
+                        <dt className={styles.specKey}>{subKey.replace(/_/g, " ")}</dt>
+                        <dd className={styles.specValue}>{String(subValue)}</dd>
+                      </div>
+                    ));
+                  }
+                  return [
+                    <div key={key} className={styles.specRow}>
+                      <dt className={styles.specKey}>{key.replace(/_/g, " ")}</dt>
+                      <dd className={styles.specValue}>{String(value)}</dd>
+                    </div>,
+                  ];
+                })}
               </dl>
             </div>
           )}

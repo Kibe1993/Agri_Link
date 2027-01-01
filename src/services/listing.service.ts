@@ -17,6 +17,10 @@ import { getStorageAdapter } from "@/lib/storage/storage-adapter.factory";
 import { logInfo, logError } from "@/lib/logger";
 import { enqueueStorageOrphan } from "./storage-orphan.service";
 import type { PostingActivity } from "@/types/unified-profile.types";
+import { getTokenRate } from "@/services/pricing-bracket.service";
+import { getCredits } from "@/services/credit.service";
+import { getActiveSubscription } from "@/services/subscription.service";
+import { createNotification } from "@/services/notification.service";
 
 type ListingInsert = Database["public"]["Tables"]["listing"]["Insert"];
 type ListingUpdate = Database["public"]["Tables"]["listing"]["Update"];
@@ -116,7 +120,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       seller_profile_id: session.profile.id,
       category_id: parsed.category_id ?? null,
       custom_category: parsed.custom_category ?? null,
-      posting_activity: parsed.posting_activity ?? null,
+      posting_activity: parsed.activity ?? null,
       title: parsed.title,
       slug,
       reference,
@@ -135,7 +139,7 @@ export async function createDraft(session: Session, input: CreateDraftInput): Pr
       contact_preferences: parsed.contact_preferences ?? { telephone: true, whatsapp: true },
     } as unknown as ListingInsert;
 
-    const { data, error } = await supabase
+    const { data, error } = await adminClient
       .from("listing")
       .insert(insertValue)
       .select("*")
@@ -220,7 +224,37 @@ export async function updateListing(session: Session, listingId: string, input: 
     .single();
 
   if (error || !data) throw new Error(`Failed to update listing: ${error?.message ?? "unknown"}`);
-  return data as unknown as Listing;
+  const updatedListing = data as unknown as Listing;
+
+  // V5 fix: Reclassify on material change (category/title/description).
+  // If the category changed, the bracket may need updating.
+  if (parsed.category_id && parsed.category_id !== listing.category_id) {
+    try {
+      await reclassifyIfMaterialChange(
+        listingId,
+        {
+          category_id: listing.category_id ?? "",
+          title: listing.title,
+          description: listing.description,
+        },
+        {
+          category_id: parsed.category_id,
+          title: parsed.title ?? listing.title,
+          description: parsed.description ?? listing.description,
+        },
+        (listing.posting_activity ?? "other") as PostingActivity,
+      );
+    } catch (reclassifyError) {
+      // Log but don't fail the update — reclassification is best-effort.
+      // The listing keeps its old bracket; admin can reclassify manually.
+      console.error("listing.reclassify_failed", {
+        listing_id: listingId,
+        error: reclassifyError instanceof Error ? reclassifyError.message : String(reclassifyError),
+      });
+    }
+  }
+
+  return updatedListing;
 }
 
 export async function getListingById(session: Session, listingId: string): Promise<Listing> {
@@ -548,4 +582,79 @@ export async function transitionListingState5D(
   reason?: string,
 ): Promise<unknown> {
   return transitionListingState(session, listingId, update, reason);
+}
+// ── Enrichment helper (T2.1) ─────────────────────────────────────
+// Extracted from /api/posts/create inline logic. Used by both
+// /api/listings POST (T2.2) and /api/posts/create alias (T2.4).
+
+export interface EnrichedListingResponse {
+  listing: Listing;
+  classification: Awaited<ReturnType<typeof classifyListing>>;
+  pricingPreview: { tokenRate: number; creditCost: number; currency: string; bracket: unknown } | null;
+  paymentRequired: boolean;
+  paymentOptions: {
+    creditsAvailable: number;
+    creditCost: number;
+    subscriptionActive: boolean;
+  };
+}
+
+export async function enrichCreatedListing(
+  session: Session,
+  listing: Listing,
+  activity: PostingActivity,
+  title: string,
+  description: string | null | undefined,
+  category_id: string | null | undefined,
+): Promise<EnrichedListingResponse> {
+  const classification = await classifyListing(
+    category_id ?? "",
+    activity,
+    { title, description: description ?? undefined },
+  );
+
+  await persistClassification(listing.id, classification, activity);
+
+  // Notify the user — failure must not block listing creation.
+  if (session.profile) {
+    try {
+      await createNotification({
+        profileId: session.profile.id,
+        title: "Listing submitted",
+        message: `Your listing "${title}" has been submitted and is pending publication.`,
+        type: "listing_submitted",
+        relatedEntityId: listing.id,
+      });
+    } catch {
+      // Notification failure is non-fatal.
+    }
+  }
+
+  let pricingPreview: { tokenRate: number; creditCost: number; currency: string; bracket: unknown } | null = null;
+  let paymentRequired = false;
+  let creditCost = 0;
+
+  if (classification.isCommercial && classification.bracket) {
+    const rate = await getTokenRate(classification.bracket.id, activity);
+    creditCost = rate.creditCost;
+    pricingPreview = { tokenRate: rate.tokenRate, creditCost: rate.creditCost, currency: rate.currency, bracket: rate.bracket };
+    paymentRequired = rate.tokenRate > 0;
+  }
+
+  const credits = await getCredits(session);
+  const activeSubscription = session.profile
+    ? await getActiveSubscription(session.profile.id).catch(() => null)
+    : null;
+
+  return {
+    listing,
+    classification,
+    pricingPreview,
+    paymentRequired,
+    paymentOptions: {
+      creditsAvailable: credits.totalRemaining,
+      creditCost,
+      subscriptionActive: activeSubscription !== null,
+    },
+  };
 }

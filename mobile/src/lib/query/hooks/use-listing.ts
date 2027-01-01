@@ -4,6 +4,7 @@ import {
   getListing,
   createDraft,
   createPost,
+  createListing,
   updateListing,
   deleteListing,
   publishListing,
@@ -47,14 +48,14 @@ export function useCreateDraft() {
   });
 }
 
-/** L-14: Use /api/posts/create for commercial classification + pricing */
-export function useCreatePost() {
+/** T4.8: useCreateListing posts to /api/listings via the converged service. */
+export function useCreateListing() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: CreateDraftInput & { activity: string }) => {
-      const result = await createPost(input);
+      const result = await createListing(input);
       if (!result.ok || !result.data) {
-        throw new Error(result.error?.message ?? "Failed to create post");
+        throw new Error(result.error?.message ?? "Failed to create listing");
       }
       return result.data;
     },
@@ -62,6 +63,11 @@ export function useCreatePost() {
       queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
   });
+}
+
+/** T4.8: useCreatePost delegates to useCreateListing (backward-compat alias). */
+export function useCreatePost() {
+  return useCreateListing();
 }
 
 export function useUpdateListing(id: string) {
@@ -103,7 +109,9 @@ export function usePublishListing() {
     mutationFn: async ({ id, input }: { id: string; input?: PublishInput }) => {
       const result = await publishListing(id, input);
       if (!result.ok || !result.data) {
-        throw new Error(result.error?.message ?? "Failed to publish listing");
+        const err = new Error(result.error?.message ?? "Failed to publish listing") as Error & { statusCode?: number };
+        err.statusCode = result.error?.statusCode;
+        throw err;
       }
       return result.data;
     },

@@ -22,7 +22,7 @@ const ACTIVITY_LABELS: Record<PostingActivity, string> = {
   advertise_equipment: "Advertise equipment",
   offer_service: "Offer service",
   publish_institutional_offering: "Publish institutional offering",
-  start_discussion: "Start discussion",
+
   other: "Other",
 };
 

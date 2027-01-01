@@ -11,7 +11,7 @@ export type PostingActivity =
   | "advertise_equipment"
   | "offer_service"
   | "publish_institutional_offering"
-  | "start_discussion"
+
   | "other";
 
 export type ActivityLabel =

@@ -30,7 +30,7 @@ const ACTIVITY_CARDS: ActivityCard[] = [
   { activity: "advertise_equipment", label: "Advertise equipment", description: "Tractors, machinery, sprayers, and other equipment", icon: Tractor },
   { activity: "offer_service", label: "Offer service", description: "Veterinary, tractor hire, spraying, transport, and other services", icon: Wrench },
   { activity: "publish_institutional_offering", label: "Publish institutional offering", description: "Loans, SACCO programmes, or institutional offerings", icon: Building2 },
-  { activity: "start_discussion", label: "Start a discussion", description: "Ask questions, share experiences, or discuss topics", icon: MessageCircle },
+
   { activity: "other", label: "Other", description: "Other agricultural posting activity", icon: MoreHorizontal },
 ];
 

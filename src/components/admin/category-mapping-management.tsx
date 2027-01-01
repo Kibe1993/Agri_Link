@@ -22,7 +22,7 @@ const ACTIVITY_OPTIONS: { value: PostingActivity; label: string }[] = [
   { value: "advertise_equipment", label: "Advertise equipment" },
   { value: "offer_service", label: "Offer service" },
   { value: "publish_institutional_offering", label: "Publish institutional offering" },
-  { value: "start_discussion", label: "Start discussion" },
+
   { value: "other", label: "Other" },
 ];
 

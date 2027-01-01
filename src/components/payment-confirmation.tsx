@@ -5,6 +5,7 @@ import styles from "./payment-confirmation.module.css";
 
 type PaymentConfirmationProps = {
   cost: number;
+  creditCost: number;
   currency: string;
   creditsAvailable: number;
   subscriptionActive: boolean;
@@ -13,13 +14,15 @@ type PaymentConfirmationProps = {
 
 export function PaymentConfirmation({
   cost,
+  creditCost,
   currency,
   creditsAvailable,
   subscriptionActive,
   disabled,
 }: PaymentConfirmationProps) {
+  const hasEnoughCredits = creditsAvailable >= creditCost && creditCost > 0;
   const [paymentMethod, setPaymentMethod] = useState<"mpesa" | "credit">(
-    creditsAvailable > 0 ? "credit" : "mpesa",
+    hasEnoughCredits ? "credit" : "mpesa",
   );
   const [confirmed, setConfirmed] = useState(false);
 
@@ -46,6 +49,10 @@ export function PaymentConfirmation({
           <span>Cost:</span>
           <span className={styles.costValue}>{currency} {cost}</span>
         </div>
+        <div className={styles.costRow}>
+          <span>Credits needed:</span>
+          <span className={styles.costValue}>{creditCost}</span>
+        </div>
       </div>
       <div className={styles.options}>
         <label className={styles.option}>
@@ -58,7 +65,7 @@ export function PaymentConfirmation({
           />
           <span>Pay with M-Pesa</span>
         </label>
-        {creditsAvailable > 0 && (
+        {hasEnoughCredits && (
           <label className={styles.option}>
             <input
               type="radio"
@@ -67,8 +74,14 @@ export function PaymentConfirmation({
               checked={paymentMethod === "credit"}
               onChange={() => setPaymentMethod("credit")}
             />
-            <span>Use 1 credit ({creditsAvailable} available)</span>
+            <span>Use {creditCost} credit{creditCost !== 1 ? "s" : ""} ({creditsAvailable} available)</span>
           </label>
+        )}
+        {creditsAvailable > 0 && !hasEnoughCredits && (
+          <p className={styles.stkNote}>
+            You have {creditsAvailable} credit{creditsAvailable !== 1 ? "s" : ""}, but this listing needs {creditCost}.
+            Buy more credits or pay with M-Pesa.
+          </p>
         )}
       </div>
       {paymentMethod === "mpesa" && !confirmed && (

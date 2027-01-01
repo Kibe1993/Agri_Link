@@ -1,4 +1,5 @@
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
+import { getSupabaseServiceRole } from "@/lib/supabase/service-role";
 import type { ListingCredit, CreditTransaction, CreditSummary } from "@/types/credit.types";
 
 import type { Session } from "@/types/auth.types";
@@ -68,4 +69,50 @@ export async function getCreditTransactions(session: Session): Promise<CreditTra
     .order("created_at", { ascending: false });
 
   return (transactions as CreditTransaction[] | null) ?? [];
+}
+/**
+ * Reconcile credit balances against the transaction ledger.
+ * Returns discrepancies where listing_credit.credits_remaining does not match
+ * credits_purchased + SUM(credit_transaction.amount).
+ * If p_creditId is null, checks all credits for the session's profile.
+ */
+export async function reconcileCredits(
+  session: Session,
+  creditId?: string,
+): Promise<{
+  creditId: string;
+  storedRemaining: number;
+  computedRemaining: number;
+  discrepancy: number;
+  isConsistent: boolean;
+}[]> {
+  if (!session.profile) return [];
+  const supabase = await getSupabaseServiceRole();
+
+  const { data, error } = await supabase.rpc("reconcile_credit_balance", {
+    p_credit_id: creditId ?? undefined,
+  });
+
+  if (error) throw new Error(`Reconciliation failed: ${error.message}`);
+
+  const rows = (data as {
+    credit_id: string;
+    profile_id: string;
+    stored_remaining: number;
+    computed_remaining: number;
+    discrepancy: number;
+    is_consistent: boolean;
+  }[] | null) ?? [];
+
+  // Filter to only this user's credits (the RPC is SECURITY DEFINER and
+  // returns all credits when p_credit_id is null — filter client-side).
+  return rows
+    .filter((row) => row.profile_id === session.profile!.id)
+    .map((row) => ({
+      creditId: row.credit_id,
+      storedRemaining: row.stored_remaining,
+      computedRemaining: row.computed_remaining,
+      discrepancy: row.discrepancy,
+      isConsistent: row.is_consistent,
+    }));
 }

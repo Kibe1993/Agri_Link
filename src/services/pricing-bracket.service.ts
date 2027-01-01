@@ -54,7 +54,7 @@ export async function getListingFee(listing: {
 export async function getTokenRate(
   bracketId: string,
   activity: PostingActivity,
-): Promise<{ tokenRate: number; currency: string; ruleKey: string; bracket: CommercialBracket | null }> {
+): Promise<{ tokenRate: number; creditCost: number; currency: string; ruleKey: string; bracket: CommercialBracket | null }> {
   const supabase = await getSupabasePublic();
 
   const [rateResult, bracketResult] = await Promise.all([
@@ -78,6 +78,7 @@ export async function getTokenRate(
 
   return {
     tokenRate: rate?.token_rate ?? 0,
+    creditCost: rate?.credit_cost ?? 0,
     currency: rate?.currency ?? "KES",
     ruleKey: rate?.id ?? "default",
     bracket,

@@ -10,6 +10,7 @@ module.exports = {
   setupFiles: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
+    "^@listing-shared/(.*)$": "<rootDir>/../shared/listing/$1",
     "^react-native$": "<rootDir>/jest.mocks/react-native.js",
     "^expo-linking$": "<rootDir>/jest.mocks/expo-linking.js",
     "^expo-router$": "<rootDir>/jest.mocks/expo-router.js",

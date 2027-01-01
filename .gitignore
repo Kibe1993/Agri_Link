@@ -56,3 +56,5 @@ verify-*.png
 v*.png
 screen.png
 k6.exe
+# docs (local working notes — not pushed)
+docs/

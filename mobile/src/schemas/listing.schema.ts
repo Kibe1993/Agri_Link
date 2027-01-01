@@ -1,5 +1,42 @@
 import { z } from "zod";
 
+// Canonical schemas re-exported from the shared listing module (parity fix D12).
+// The canonical schema is the single source of truth for validation — both
+// clients validate against the same Zod schema.
+export {
+  listingConditionSchema,
+  contactPreferencesSchema,
+  createListingSchema as createDraftSchema,
+  updateListingSchema,
+} from "@listing-shared/index";
+export type { UpdateListingInput } from "@listing-shared/index";
+
+/**
+ * Input type for `createDraft` / `createPost`.
+ *
+ * Kept as an explicit backward-compatible type (not `z.infer` of the canonical
+ * schema, which would require `activity` in the output). T4.2/T4.6 converge
+ * this to `CreateListingInput` from `@listing-shared` when the wizard and
+ * service are updated to pass `activity`, `locality`, and `type_specific`.
+ */
+export type CreateDraftInput = {
+  category_id?: string | null;
+  custom_category?: string | null;
+  title: string;
+  description?: string | null;
+  price?: number | null;
+  price_type?: "fixed" | "quote";
+  price_unit?: string | null;
+  quantity_available?: number | null;
+  quantity_unit?: string | null;
+  condition?: "new" | "used" | "refurbished" | "not_applicable";
+  location_id?: string | null;
+  attributes?: Record<string, unknown>;
+  contact_preferences?: { telephone: boolean; whatsapp: boolean };
+};
+
+// --- Mobile-specific schemas (not part of listing parity) ---
+
 export const listingStatusSchema = z.enum([
   "draft",
   "awaiting_payment",
@@ -21,68 +58,6 @@ export const moderationStatusSchema = z.enum([
   "corrections_requested",
 ]);
 
-export const listingConditionSchema = z.enum([
-  "new",
-  "used",
-  "refurbished",
-  "not_applicable",
-]);
-
-export const contactPreferencesSchema = z.object({
-  telephone: z.boolean().default(true),
-  whatsapp: z.boolean().default(true),
-});
-
-export const createDraftSchema = z.object({
-  category_id: z.string().uuid("Valid category is required").optional().nullable(),
-  custom_category: z.string().trim().min(1).max(100).optional().nullable(),
-  title: z.string().min(3, "Title must be at least 3 characters").max(200, "Title must be 200 characters or less"),
-  description: z.string().max(5000, "Description must be 5000 characters or less").optional().nullable(),
-  price: z.number().min(0, "Price cannot be negative").max(10_000_000, "Price exceeds maximum").optional().nullable(),
-  price_type: z.enum(["fixed", "quote"]).default("fixed"),
-  price_unit: z.string().max(50).optional().nullable(),
-  quantity_available: z.number().nonnegative().optional().nullable(),
-  quantity_unit: z.string().max(50).optional().nullable(),
-  condition: listingConditionSchema.default("not_applicable"),
-  location_id: z.string().uuid().optional().nullable(),
-  attributes: z.record(z.string(), z.unknown()).default({}),
-  contact_preferences: contactPreferencesSchema.optional(),
-}).superRefine((data, ctx) => {
-  if (data.price_type === "fixed" && (data.price === null || data.price === undefined || data.price <= 0)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["price"], message: "Price must be a positive number when price type is fixed" });
-  }
-  // price_type = 'quote' → price is ignored (coerced to null by the API)
-  const hasCategoryId = data.category_id !== null && data.category_id !== undefined;
-  const hasCustomCategory = data.custom_category !== null && data.custom_category !== undefined && data.custom_category !== "";
-  if (hasCategoryId && hasCustomCategory) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["custom_category"], message: "Provide either a predefined category or a custom category, not both" });
-  }
-  if (!hasCategoryId && !hasCustomCategory) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["category_id"], message: "Select a category or type a custom one" });
-  }
-});
-
-export type CreateDraftInput = z.infer<typeof createDraftSchema>;
-
-export const updateListingSchema = z.object({
-  title: z.string().min(3).max(200).optional(),
-  description: z.string().max(5000).optional().nullable(),
-  price: z.number().min(0).max(10_000_000).optional().nullable(),
-  price_type: z.enum(["fixed", "quote"]).optional(),
-  price_unit: z.string().max(50).optional().nullable(),
-  quantity_available: z.number().nonnegative().optional().nullable(),
-  quantity_unit: z.string().max(50).optional().nullable(),
-  condition: listingConditionSchema.optional(),
-  category_id: z.string().uuid().optional().nullable(),
-  custom_category: z.string().trim().min(1).max(100).optional().nullable(),
-  location_id: z.string().uuid().optional().nullable(),
-  attributes: z.record(z.string(), z.unknown()).optional(),
-  contact_preferences: contactPreferencesSchema.optional(),
-  status: z.literal("draft").optional(),
-});
-
-export type UpdateListingInput = z.infer<typeof updateListingSchema>;
-
 export const fileMetadataSchema = z.object({
   filename: z.string().min(1),
   content_type: z.enum(["image/jpeg", "image/png", "image/webp"]),
@@ -90,6 +65,7 @@ export const fileMetadataSchema = z.object({
 });
 
 export type FileMetadataInput = z.infer<typeof fileMetadataSchema>;
+
 /**
  * Optional filter params for the authenticated user's own listings
  * (`GET /api/profile/me/listings`). Both fields are optional — when absent,

@@ -11,7 +11,7 @@ export type PostingActivity =
   | "advertise_equipment"
   | "offer_service"
   | "publish_institutional_offering"
-  | "start_discussion"
+
   | "other";
 
 export type ActivityLabel =
@@ -47,6 +47,7 @@ export type BracketTokenRate = {
   bracket_id: string;
   activity: PostingActivity;
   token_rate: number;
+  credit_cost: number;
   currency: string;
   is_active: boolean;
   created_at: string;

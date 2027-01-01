@@ -9,20 +9,31 @@ import { PublishSummary } from "@/components/create/publish-summary";
 import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
 import { useListing, usePublishListing } from "@/lib/query/hooks/use-listing";
 import { usePaymentStatus } from "@/lib/query/hooks/use-payment";
+import { useMyCreditBalance } from "@/lib/query/hooks/use-profile";
+import { useAuth } from "@clerk/expo";
 import type { PublishResult } from "@/types/listing.types";
 
-type PublishState = "idle" | "publishing" | "pending" | "active" | "failed";
+type PublishState = "idle" | "publishing" | "pending" | "active" | "failed" | "insufficient_credits";
 
 export default function PublishScreen() {
   const colors = useColors();
   const styles = createStyles(colors);
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; creditCost?: string; creditsAvailable?: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const listingId = params.id ?? null;
 
+  const { userId } = useAuth();
   const { data: listing } = useListing(listingId ?? "");
   const publishMutation = usePublishListing();
+  const creditBalanceQuery = useMyCreditBalance(userId ?? null);
+
+  const creditCost = params.creditCost ? Number(params.creditCost) : 0;
+  const creditsAvailable = creditBalanceQuery.data?.balance ?? (params.creditsAvailable ? Number(params.creditsAvailable) : 0);
+  const hasEnoughCredits = creditsAvailable >= creditCost && creditCost > 0;
+  const [paymentMethod, setPaymentMethod] = useState<"mpesa" | "credit">(
+    hasEnoughCredits ? "credit" : "mpesa",
+  );
 
   const [publishResult, setPublishResult] = useState<PublishResult | null>(null);
   const [needsPhoneNumber, setNeedsPhoneNumber] = useState(false);
@@ -65,7 +76,10 @@ export default function PublishScreen() {
       return;
     }
     handledRef.current = false;
-    const input: { phone_number?: string } = {};
+    const input: { useCredit?: boolean; phone_number?: string } = {};
+    if (paymentMethod === "credit" && hasEnoughCredits) {
+      input.useCredit = true;
+    }
     const phone = phoneOverride ?? overridePhone.trim();
     if (phone) input.phone_number = phone;
     publishMutation.mutate(
@@ -80,13 +94,29 @@ export default function PublishScreen() {
         onError: (err: Error) => {
           if (/phone number/i.test(err.message)) {
             setNeedsPhoneNumber(true);
-          } else {
-            Alert.alert("Publish failed", err.message);
+            return;
           }
+          // Every publish error is actionable: the user can always either buy
+          // credits or pay with M-Pesa. Show both options so the user is never
+          // stuck staring at a dead-end error.
+          const statusCode = (err as Error & { statusCode?: number }).statusCode;
+          const title = statusCode === 402 ? "Insufficient credits" : "Publish failed";
+          const needText = creditCost > 0
+            ? `You need ${creditCost} credit${creditCost !== 1 ? "s" : ""} but have ${creditsAvailable}. `
+            : "";
+          Alert.alert(
+            title,
+            `${needText}${err.message}`,
+            [
+              { text: "Buy credits", onPress: () => router.push("/profile/credits/purchase") },
+              { text: "Use M-Pesa", onPress: () => setPaymentMethod("mpesa") },
+              { text: "Cancel", style: "cancel" },
+            ],
+          );
         },
       },
     );
-  }, [listingId, publishMutation, overridePhone]);
+  }, [listingId, publishMutation, overridePhone, router, paymentMethod, hasEnoughCredits, creditCost, creditsAvailable]);
 
   const handleRetry = useCallback(() => {
     setPublishResult(null);
@@ -119,11 +149,46 @@ export default function PublishScreen() {
           fee={fee}
           status={publishState}
           customerMessage={customerMessage}
+          creditCost={creditCost}
+          creditsAvailable={creditsAvailable}
         />
       ) : (
         <Text style={styles.loadingText}>Loading listing...</Text>
       )}
 
+      {publishState === "idle" && creditCost > 0 ? (
+        <View style={styles.paymentChoice}>
+          <Text style={styles.sectionLabel}>Payment method</Text>
+          <Pressable
+            style={[styles.optionRow, paymentMethod === "credit" && styles.optionRowActive]}
+            onPress={() => setPaymentMethod("credit")}
+          >
+            <View style={[styles.checkbox, paymentMethod === "credit" && styles.checkboxActive]} />
+            <View style={styles.optionInfo}>
+              <Text style={styles.optionLabel}>Use {creditCost} credit{creditCost !== 1 ? "s" : ""}</Text>
+              <Text style={styles.optionDescription}>{creditsAvailable} available</Text>
+            </View>
+          </Pressable>
+          {paymentMethod === "credit" && !hasEnoughCredits ? (
+            <Button
+              label={`Buy ${creditCost - creditsAvailable > 0 ? creditCost - creditsAvailable : creditCost} credits`}
+              onPress={() => router.push("/profile/credits/purchase")}
+              variant="outline"
+              fullWidth
+            />
+          ) : null}
+          <Pressable
+            style={[styles.optionRow, paymentMethod === "mpesa" && styles.optionRowActive]}
+            onPress={() => setPaymentMethod("mpesa")}
+          >
+            <View style={[styles.checkbox, paymentMethod === "mpesa" && styles.checkboxActive]} />
+            <View style={styles.optionInfo}>
+              <Text style={styles.optionLabel}>Pay with M-Pesa</Text>
+              <Text style={styles.optionDescription}>KES {fee ?? creditCost * 10}</Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
 
       {needsPhoneNumber ? (
         <PhoneNumberPrompt
@@ -134,7 +199,7 @@ export default function PublishScreen() {
         />
       ) : null}
 
-      {publishState === "idle" ? (
+      {publishState === "idle" && paymentMethod === "mpesa" ? (
         <View style={styles.phoneSection}>
           <Text style={styles.phoneLabel}>M-Pesa phone number (optional)</Text>
           <Text style={styles.phoneHint}>
@@ -155,7 +220,14 @@ export default function PublishScreen() {
         {publishState === "failed" ? (
           <Button label="Retry" onPress={handleRetry} variant="outline" fullWidth />
         ) : null}
-        {publishState === "idle" ? (
+        {publishState === "idle" && paymentMethod === "credit" && !hasEnoughCredits ? (
+          <Button
+            label="Buy credits"
+            onPress={() => router.push("/profile/credits/purchase")}
+            fullWidth
+          />
+        ) : null}
+        {publishState === "idle" && (paymentMethod === "mpesa" || hasEnoughCredits) ? (
           <Button
             label="Publish"
             onPress={handlePublish}
@@ -188,7 +260,7 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   subtitle: { fontSize: typography.body, color: c.textSecondary, marginBottom: spacing[2] },
   loadingText: { fontSize: typography.body, color: c.textSecondary, textAlign: "center", padding: spacing[4] },
   errorText: { fontSize: typography.body, color: c.error, textAlign: "center", padding: spacing[4] },
-  optionsSection: { gap: spacing[2] },
+  paymentChoice: { gap: spacing[2], marginTop: spacing[2] },
   sectionLabel: { fontSize: typography.bodySm, fontWeight: "600", color: c.text },
   optionRow: {
     flexDirection: "row",

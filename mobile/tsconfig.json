@@ -9,9 +9,10 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@listing-shared/*": ["../shared/listing/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "../shared/**/*.ts"],
   "exclude": ["node_modules", "coverage", "e2e", "tests", "jest.mocks", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "jest.config.js", "jest.setup.ts"]
 }

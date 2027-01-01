@@ -29,29 +29,19 @@ export async function createDraft(input: CreateDraftInput): Promise<ApiResult<Li
   }
 }
 
-/** L-14: Route through /api/posts/create for commercial classification + pricing */
+/** L-14/T4.6: Converged to POST /api/listings with canonical schema. */
 export type CreatePostResult = {
   listing: Listing;
   classification: unknown;
-  pricingPreview: { tokenRate: number; currency: string; bracket: unknown } | null;
+  pricingPreview: { tokenRate: number; creditCost: number; currency: string; bracket: unknown } | null;
   paymentRequired: boolean;
-  paymentOptions: { creditsAvailable: number; subscriptionActive: boolean };
+  paymentOptions: { creditsAvailable: number; creditCost: number; subscriptionActive: boolean };
 };
 
 export async function createPost(
   input: CreateDraftInput & { activity: string },
 ): Promise<ApiResult<CreatePostResult>> {
-  // DIAGNOSTIC: log the raw input received by the service
-  console.log("[createPost] raw input:", JSON.stringify(input, null, 2));
-  console.log("[createPost] price type:", typeof input.price, "| price value:", input.price, "| isNaN:", Number.isNaN(input.price));
   const parsed = createDraftSchema.safeParse(input);
-  // DIAGNOSTIC: log the Zod parse result
-  if (!parsed.success) {
-    console.error("[createPost] Zod validation FAILED:");
-    console.error("[createPost] issues:", JSON.stringify(parsed.error.issues, null, 2));
-  } else {
-    console.log("[createPost] Zod validation PASSED. parsed.data:", JSON.stringify(parsed.data, null, 2));
-  }
   if (!parsed.success) {
     return fail({
       code: "validation.failed",
@@ -60,25 +50,19 @@ export async function createPost(
     });
   }
   try {
-    const wirePayload = { activity: input.activity, ...parsed.data };
-    // DIAGNOSTIC: log the exact payload sent to the wire
-    console.log("[createPost] POST /api/posts/create wire payload:", JSON.stringify(wirePayload, null, 2));
-    const response = await getApiClient().post(endpoints.postsCreate, wirePayload);
-    console.log("[createPost] response status:", response.status, "| response data:", JSON.stringify(response.data, null, 2));
+    // T4.6: POST /api/listings (canonical route with enrichment).
+    // activity is in the canonical schema (parsed.data), no manual spread needed.
+    const response = await getApiClient().post(endpoints.listings, parsed.data);
     const body = response.data as CreatePostResult;
     if (body.listing) return ok(body);
-    return fail({ code: "parse_failed", message: "Unexpected response from posts/create", statusCode: 500 });
+    return fail({ code: "parse_failed", message: "Unexpected response from listings create", statusCode: 500 });
   } catch (error) {
-    // DIAGNOSTIC: log the full axios error
-    console.error("[createPost] API call ERROR:", error);
-    if (error && typeof error === "object" && "response" in error) {
-      const axiosErr = error as { response?: { status?: number; data?: unknown } };
-      console.error("[createPost] error.response.status:", axiosErr.response?.status);
-      console.error("[createPost] error.response.data:", JSON.stringify(axiosErr.response?.data, null, 2));
-    }
     return fail(normaliseError(error));
   }
 }
+
+/** Alias for backward-compat — prefer `createPost` or `createListing` interchangeably. */
+export const createListing = createPost;
 
 export async function updateListing(id: string, input: UpdateListingInput): Promise<ApiResult<Listing>> {
   const parsed = updateListingSchema.safeParse(input);
@@ -140,7 +124,7 @@ export async function getListingWithRelations(id: string): Promise<ApiResult<Lis
 export async function publishListing(id: string, input?: PublishInput): Promise<ApiResult<PublishResult>> {
   return apiPost<PublishResult>(
     endpoints.listingPublish(id),
-    { useCredit: false, useSubscription: false, ...input },
+    { useSubscription: false, ...input },
   );
 }
 

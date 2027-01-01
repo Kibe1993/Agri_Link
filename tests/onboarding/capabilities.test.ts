@@ -11,10 +11,6 @@ describe("Scenario 12 — Capabilities not granted by onboarding (workflow-level
     expect(workflow.requiresPayment).toBe(true);
   });
 
-  it("start_discussion activity is free (community posting)", () => {
-    const workflow = getWorkflow("start_discussion");
-    expect(workflow.requiresPayment).toBe(false);
-  });
 });
 
 describe.skipIf(!SUPABASE_AVAILABLE)(

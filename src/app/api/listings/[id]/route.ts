@@ -3,7 +3,7 @@ import { getSession } from "@/services/auth.service";
 import { updateListing, getListingById, getListingImages, deleteListing } from "@/services/listing.service";
 import { getVisibleListingById, fetchSellerPhoneNumber } from "@/services/search.service";
 import { getSupabaseAuthenticated } from "@/lib/supabase/authenticated";
-import { updateListingSchema } from "@/schemas/listing.schema";
+import { updateListingSchema } from "@listing-shared/index";
 import { enforceRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit-middleware";
 import { safeErrorMessage, getErrorStatusCode } from "@/lib/safe-error";
 import { AuthorizationError } from "@/types/auth.types";

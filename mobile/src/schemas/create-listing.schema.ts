@@ -1,50 +1,43 @@
-import { z } from "zod";
+// Re-export the canonical schema for form validation (parity fix D12).
+// The canonical schema is the single source of truth — both clients use
+// the same Zod schema for wizard form validation.
+export {
+  createListingSchema as wizardFormSchema,
+  listingConditionSchema as listingConditionEnum,
+} from "@listing-shared/index";
+export type { CreateListingInput } from "@listing-shared/index";
 
-export const listingConditionEnum = z.enum([
-  "new",
-  "used",
-  "refurbished",
-  "not_applicable",
-]);
+/**
+ * Form values type for the mobile wizard.
+ *
+ * Kept as an explicit backward-compatible type (not `z.infer` of the canonical
+ * schema, which would require `activity` and other canonical fields in the
+ * output). T4.2 will converge this to include all canonical fields
+ * (`activity`, `locality`, `type_specific`) when the wizard is restructured.
+ *
+ * `media_uris` is a form-only extension — collected locally for upload but
+ * stripped before the wire payload is built (D13). Not in the canonical schema.
+ */
+export type WizardFormValues = {
+  category_id: string | null;
+  custom_category: string | null;
+  title: string;
+  description: string | null;
+  price: number | null;
+  price_type: "fixed" | "quote";
+  price_unit: string | null;
+  quantity_available: number | null;
+  quantity_unit: string | null;
+  condition: "new" | "used" | "refurbished" | "not_applicable";
+  location_id: string | null;
+  locality: string | null;
+  attributes: Record<string, unknown>;
+  type_specific: Record<string, string>;
+  contact_preferences?: { telephone: boolean; whatsapp: boolean };
+  media_uris: string[];
+};
 
-export const wizardFormSchema = z.object({
-  category_id: z.string().uuid("Valid category is required").optional().nullable(),
-  custom_category: z.string().trim().min(1).max(100).optional().nullable(),
-  title: z.string().min(3, "Title must be at least 3 characters").max(200, "Title must be 200 characters or less"),
-  description: z.string().max(5000, "Description must be 5000 characters or less").optional().nullable(),
-  price: z.number().min(0, "Price cannot be negative").max(10_000_000, "Price exceeds maximum").optional().nullable(),
-  price_type: z.enum(["fixed", "quote"]).default("fixed"),
-  price_unit: z.string().max(50).optional().nullable(),
-  quantity_available: z.number().nonnegative().optional().nullable(),
-  quantity_unit: z.string().max(50).optional().nullable(),
-  condition: listingConditionEnum.default("not_applicable"),
-  location_id: z.string().uuid().optional().nullable(),
-  attributes: z.record(z.string(), z.unknown()).default({}),
-  contact_preferences: z
-    .object({
-      telephone: z.boolean().default(true),
-      whatsapp: z.boolean().default(true),
-    })
-    .optional(),
-  media_uris: z.array(z.string()).default([]),
-}).superRefine((data, ctx) => {
-  if (data.price_type === "fixed" && (data.price === null || data.price === undefined || data.price <= 0)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["price"], message: "Price must be a positive number when price type is fixed" });
-  }
-  // price_type = 'quote' → price is ignored (coerced to null by the API)
-  const hasCategoryId = data.category_id !== null && data.category_id !== undefined && data.category_id !== "";
-  const hasCustomCategory = data.custom_category !== null && data.custom_category !== undefined && data.custom_category !== "";
-  if (hasCategoryId && hasCustomCategory) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["custom_category"], message: "Provide either a predefined category or a custom category, not both" });
-  }
-  if (!hasCategoryId && !hasCustomCategory) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["category_id"], message: "Select a category or type a custom one" });
-  }
-});
-
-export type WizardFormValues = z.infer<typeof wizardFormSchema>;
-
-export const CONDITION_OPTIONS: { value: z.infer<typeof listingConditionEnum>; label: string }[] = [
+export const CONDITION_OPTIONS: { value: "new" | "used" | "refurbished" | "not_applicable"; label: string }[] = [
   { value: "new", label: "New" },
   { value: "used", label: "Used" },
   { value: "refurbished", label: "Refurbished" },

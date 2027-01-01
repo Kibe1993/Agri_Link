@@ -33,11 +33,13 @@ export async function POST(request: NextRequest) {
     });
 
     let tokenRate = 0;
+    let creditCost = 0;
     let currency = "KES";
     let cost = 0;
     if (classification.isCommercial && classification.bracket) {
       const rate = await getTokenRate(classification.bracket.id, activity);
       tokenRate = rate.tokenRate;
+      creditCost = rate.creditCost;
       currency = rate.currency;
       cost = rate.tokenRate;
     }
@@ -52,6 +54,7 @@ export async function POST(request: NextRequest) {
       isCommercial: classification.isCommercial,
       bracket: classification.bracket,
       tokenRate,
+      creditCost,
       currency,
       cost,
       entitlementApplies: classification.isCommercial,

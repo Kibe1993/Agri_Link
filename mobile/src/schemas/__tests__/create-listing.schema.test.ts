@@ -24,10 +24,10 @@ describe("create-listing.schema", () => {
       }
     });
 
-    it("defaults media_uris to empty array", () => {
+    it("does not include media_uris in parsed output (form-only, D13)", () => {
       const result = wizardFormSchema.safeParse(makeValidInput());
       if (result.success) {
-        expect(result.data.media_uris).toEqual([]);
+        expect(result.data).not.toHaveProperty("media_uris");
       }
     });
 

@@ -24,7 +24,7 @@ type PostingActivity =
   | "advertise_equipment"
   | "offer_service"
   | "publish_institutional_offering"
-  | "start_discussion"
+
   | "other";
 
 type ActivityCard = {
@@ -79,13 +79,7 @@ const ACTIVITY_CARDS: ActivityCard[] = [
     category: "finance",
   },
   {
-    activity: "start_discussion",
-    label: "Start a discussion",
-    description: "Ask questions, share experiences, or discuss topics",
-    icon: MessageCircle,
-    category: "produce",
-  },
-  {
+
     activity: "other",
     label: "Other",
     description: "Other agricultural posting activity",
@@ -111,14 +105,7 @@ export default function CreateScreen() {
   }
 
   const handleSelect = (card: ActivityCard) => {
-    if (card.activity === "start_discussion") {
-      Alert.alert(
-        "Coming soon",
-        "Discussions are not yet available on mobile. Please use the web app to start a discussion.",
-        [{ text: "OK" }],
-      );
-      return;
-    }
+
     router.push({
       pathname: "/create/[step]",
       params: { step: "0", category: card.category, activity: card.activity },

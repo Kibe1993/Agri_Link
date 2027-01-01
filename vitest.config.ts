@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@listing-shared": path.resolve(__dirname, "./shared/listing"),
     },
   },
   test: {

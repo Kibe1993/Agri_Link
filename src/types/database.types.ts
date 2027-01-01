@@ -4822,6 +4822,32 @@ export type Database = {
         }
         Returns: Json
       }
+      reconcile_credit_balance: {
+        Args: { p_credit_id?: string }
+        Returns: {
+          credit_id: string
+          profile_id: string
+          stored_remaining: number
+          computed_remaining: number
+          discrepancy: number
+          is_consistent: boolean
+        }[]
+      }
+      refund_payment: {
+        Args: {
+          p_payment_id: string
+          p_actor_profile_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      fix_credit_balance: {
+        Args: {
+          p_credit_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       cleanup_expired_pending_media_uploads: {
         Args: Record<PropertyKey, never>
         Returns: number

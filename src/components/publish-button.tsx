@@ -6,8 +6,8 @@ import { Loader2, AlertCircle, CheckCircle2, ChevronDown, Phone } from "lucide-r
 import { PhoneNumberPrompt } from "./phone-number-prompt";
 import styles from "./publish-button.module.css";
 
-const PAYMENT_POLL_INTERVAL_MS = 5_000;
-const PAYMENT_POLL_MAX_ATTEMPTS = 36;
+const PAYMENT_POLL_INTERVAL_MS = 3_000;
+const PAYMENT_POLL_MAX_ATTEMPTS = 60;
 
 type PublishButtonProps = {
   listingId: string;
@@ -68,18 +68,24 @@ export function PublishButton({
       try {
         const res = await fetch(`/api/payments/${pending.paymentId}`);
         if (!res.ok) return;
-        const body = (await res.json()) as { payment?: { status?: string } };
+        const body = (await res.json()) as {
+          payment?: { status?: string; fulfilment_status?: string };
+        };
         const status = body.payment?.status;
-        if (status === "successful") {
+        const fulfilmentStatus = body.payment?.fulfilment_status;
+        // Unified success check: both status and fulfilment must be complete.
+        // This matches the mobile implementation.
+        if (status === "successful" && fulfilmentStatus === "fulfilled") {
           if (cancelled) return;
           setPaymentStatus("confirmed");
           setInline({ kind: "info", text: "Payment confirmed. Listing published." });
           onPublished?.();
           router.refresh();
-        } else if (status === "failed") {
+        } else if (status === "failed" || status === "cancelled" || status === "reversed") {
+          // Unified failure check: includes cancelled and reversed (matches mobile).
           if (cancelled) return;
           setPaymentStatus("failed");
-          setInline({ kind: "error", text: "Payment failed. Please try again." });
+          setInline({ kind: "error", text: `Payment ${status}. Please try again.` });
         }
       } catch {
         // transient network error — keep polling

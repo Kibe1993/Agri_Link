@@ -32,8 +32,8 @@ describe("activityLabelSchema — 8 activity labels", () => {
   });
 });
 
-describe("postingActivitySchema — 8 posting activities", () => {
-  it("accepts all 8 valid posting activities", () => {
+describe("postingActivitySchema — 7 posting activities", () => {
+  it("accepts all 7 valid posting activities", () => {
     const valid = [
       "sell_produce",
       "sell_livestock",
@@ -41,7 +41,6 @@ describe("postingActivitySchema — 8 posting activities", () => {
       "advertise_equipment",
       "offer_service",
       "publish_institutional_offering",
-      "start_discussion",
       "other",
     ];
     for (const activity of valid) {

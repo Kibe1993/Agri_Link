@@ -13,13 +13,14 @@ export async function classifyListing(
   _content?: { title?: string; description?: string },
   _profileContext?: { activities?: string[] },
 ): Promise<ClassificationResult> {
-  if (activity === "start_discussion") {
-    return {
-      isCommercial: false,
-      bracket: null,
-      reason: "Community discussion activity is always free",
-      source: "community_activity",
-    };
+  // start_discussion is NOT a listing activity. Discussions live on a separate
+  // "What People Say" page and must never enter the listing table.
+  // The schema (postingActivitySchema) excludes this value, but we defend
+  // in depth here in case of a direct API call with a stale enum value.
+  if ((activity as string) === "start_discussion") {
+    throw new Error(
+      "start_discussion is not a listing activity. Discussions must use the discussion API, not listing creation.",
+    );
   }
 
   const supabase = await getSupabasePublic();

@@ -15,12 +15,14 @@ import { PaymentConfirmation } from "@/components/payment-confirmation";
 import { ProgressiveInfoCollector } from "@/components/progressive-info-collector";
 import { CommercialClassificationBadge } from "@/components/commercial-classification-badge";
 import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
+import { buildCanonicalPayload, type CanonicalFormState } from "@listing-shared/index";
 import styles from "./activity-workflow-renderer.module.css";
 
 type ClassificationPreviewData = {
   isCommercial: boolean;
   bracket: CommercialBracketSummary | null;
   tokenRate: number;
+  creditCost: number;
   currency: string;
   cost: number;
   creditsAvailable: number;
@@ -46,6 +48,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
   const [uploadSummary, setUploadSummary] = useState<{ success: number; failed: number } | null>(null);
   const [paymentRequired, setPaymentRequired] = useState(false);
   const [creditsAvailable, setCreditsAvailable] = useState(0);
+  const [creditCost, setCreditCost] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(false);
   const [paymentPending, setPaymentPending] = useState(false);
@@ -118,47 +121,60 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
     setSubmitting(true);
     setError(null);
     try {
-      const payload = { ...values, activity: workflow.activity };
-      console.info("[create-post] Submitting to /api/posts/create", {
-        activity: payload.activity,
-        title: payload.title,
-        category_id: payload.category_id,
-        price: payload.price,
-        price_unit: payload.price_unit,
-        quantity_available: payload.quantity_available,
-        quantity_unit: payload.quantity_unit,
-        location_id: payload.location_id,
-        locality: payload.locality,
-        description: payload.description,
-        media_file_count: selectedFiles.length,
-        media_files: selectedFiles.map((f) => ({ name: f.file.name, type: f.file.type, size: f.file.size, mediaType: f.mediaType })),
-        payload_keys: Object.keys(payload),
-      });
+      // Build the canonical payload using the same builder as mobile.
+      // This ensures web and mobile send identical data shapes.
+      // Category-specific fields (breed, age, etc.) go in type_specific,
+      // which buildCanonicalPayload nests under attributes.type_specific.
+      // This matches the mobile form's approach (parity fix).
+      const formAttributes = values.attributes ?? {};
+      const { type_specific: _stripped, ...categoryAttrs } = formAttributes;
+      const canonicalState: CanonicalFormState = {
+        category_id: values.category_id,
+        custom_category: values.custom_category,
+        title: values.title,
+        description: values.description,
+        price: values.price,
+        price_type: values.price_type,
+        price_unit: values.price_unit,
+        quantity_available: values.quantity_available,
+        quantity_unit: values.quantity_unit,
+        condition: "not_applicable",
+        location_id: values.location_id,
+        locality: values.locality,
+        attributes: {},
+        type_specific: categoryAttrs as Record<string, string | null>,
+        contact_preferences: { telephone: true, whatsapp: true },
+        images: [],
+      };
+      const payload = buildCanonicalPayload(canonicalState, "produce", workflow.activity);
 
-      const response = await fetch("/api/posts/create", {
+      console.info("[create-listing] payload being sent:", JSON.stringify(payload, null, 2));
+
+      const response = await fetch("/api/listings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        console.error("[create-post] API returned error", { status: response.status, data });
-        throw new Error(data.error ?? "Failed to create post");
+        console.error("[create-listing] server rejection:", response.status, JSON.stringify(data, null, 2));
+        const details = data.details as { path: (string | number)[]; message: string }[] | undefined;
+        if (details && details.length > 0) {
+          const msg = details.map((d) => `${d.path.join(".")}: ${d.message}`).join("; ");
+          throw new Error(msg);
+        }
+        throw new Error(data.error ?? "Failed to create listing");
       }
       const data = (await response.json()) as {
         listing: { id: string };
         paymentRequired: boolean;
-        paymentOptions?: { creditsAvailable: number; subscriptionActive: boolean };
+        paymentOptions?: { creditsAvailable: number; creditCost: number; subscriptionActive: boolean };
       };
       const listingId = data.listing.id;
-      console.info("[create-post] Post created", {
-        listingId,
-        paymentRequired: data.paymentRequired,
-        creditsAvailable: data.paymentOptions?.creditsAvailable,
-      });
 
       setPaymentRequired(data.paymentRequired);
       setCreditsAvailable(data.paymentOptions?.creditsAvailable ?? 0);
+      setCreditCost(data.paymentOptions?.creditCost ?? 0);
 
       let uploadHadFailures = false;
       if (selectedFiles.length > 0) {
@@ -368,10 +384,16 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
                   <div className={styles.publishInfo}>
                     {!paymentRequired ? (
                       <p className={styles.freeNote}>This is a community post — no payment required to publish.</p>
-                    ) : creditsAvailable > 0 ? (
+                    ) : creditsAvailable > 0 && creditCost > 0 ? (
                       <p className={styles.publishInfoText}>
                         You have <strong>{creditsAvailable}</strong> credit{creditsAvailable === 1 ? "" : "s"} available.
-                        Publishing will use one credit.
+                        Publishing will use <strong>{creditCost}</strong> credit{creditCost === 1 ? "" : "s"}.
+                        {creditsAvailable < creditCost && (
+                          <>
+                            {" "}
+                            <strong>Not enough credits</strong> — buy more or pay with M-Pesa.
+                          </>
+                        )}
                       </p>
                     ) : (
                       <p className={styles.publishInfoText}>
@@ -481,6 +503,7 @@ export function ActivityWorkflowRenderer({ workflow, categories }: ActivityWorkf
           </div>
           <PaymentConfirmation
             cost={classification.cost}
+            creditCost={classification.creditCost}
             currency={classification.currency}
             creditsAvailable={classification.creditsAvailable}
             subscriptionActive={classification.subscriptionActive}

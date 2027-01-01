@@ -7,7 +7,7 @@ export const endpoints = {
   search: "/search",
   searchNaturalLanguage: "/search/natural-language",
   listings: "/listings",
-  postsCreate: "/posts/create",
+
   listing: (id: string) => `/listings/${id}`,
   listingPublish: (id: string) => `/listings/${id}/publish`,
   listingRenew: (id: string) => `/listings/${id}/renew`,

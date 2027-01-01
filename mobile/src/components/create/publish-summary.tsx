@@ -10,11 +10,26 @@ type Props = {
   fee: number | null;
   status: "idle" | "publishing" | "pending" | "active" | "failed";
   customerMessage?: string | null;
+  creditCost?: number;
+  creditsAvailable?: number;
+  subscriptionActive?: boolean;
 };
 
-export function PublishSummary({ title, price, priceUnit, categoryName, fee, status, customerMessage }: Props) {
+export function PublishSummary({
+  title,
+  price,
+  priceUnit,
+  categoryName,
+  fee,
+  status,
+  customerMessage,
+  creditCost = 0,
+  creditsAvailable = 0,
+  subscriptionActive = false,
+}: Props) {
   const colors = useColors();
   const styles = createStyles(colors);
+  const hasEnoughCredits = creditsAvailable >= creditCost && creditCost > 0;
 
   return (
     <View style={styles.container}>
@@ -24,9 +39,30 @@ export function PublishSummary({ title, price, priceUnit, categoryName, fee, sta
         <Row label="Listing" value={title} styles={styles} />
         {categoryName ? <Row label="Category" value={categoryName} styles={styles} /> : null}
         <Row label="Price" value={`KES ${price.toLocaleString()} / ${priceUnit ?? "unit"}`} styles={styles} />
-        {fee != null && fee > 0 ? <Row label="Listing fee" value={`KES ${fee.toLocaleString()}`} highlight styles={styles} /> : null}
-        {fee === 0 ? <Row label="Listing fee" value="Free" highlight styles={styles} /> : null}
+        {subscriptionActive ? (
+          <Row label="Payment" value="Subscription covers it" highlight styles={styles} />
+        ) : fee != null && fee > 0 ? (
+          <Row label="Listing fee" value={`KES ${fee.toLocaleString()}`} highlight styles={styles} />
+        ) : fee === 0 ? (
+          <Row label="Listing fee" value="Free" highlight styles={styles} />
+        ) : null}
+        {creditCost > 0 && !subscriptionActive ? (
+          <Row label="Credits needed" value={String(creditCost)} styles={styles} />
+        ) : null}
+        {creditsAvailable > 0 && !subscriptionActive ? (
+          <Row label="Your credits" value={String(creditsAvailable)} styles={styles} />
+        ) : null}
       </View>
+
+      {creditCost > 0 && !subscriptionActive && !hasEnoughCredits ? (
+        <View style={styles.warningBox}>
+          <Text style={styles.warningText}>
+            {creditsAvailable > 0
+              ? `You have ${creditsAvailable} credits but this listing needs ${creditCost}. Buy more or pay with M-Pesa.`
+              : `You have 0 credits but this listing needs ${creditCost}. Buy credits or pay with M-Pesa.`}
+          </Text>
+        </View>
+      ) : null}
 
       {status === "pending" && customerMessage ? (
         <View style={styles.messageBox}>
@@ -79,6 +115,12 @@ const createStyles = (c: ColorTokens) => StyleSheet.create({
   label: { fontSize: typography.bodySm, fontWeight: "600", color: c.textSecondary },
   value: { fontSize: typography.bodySm, color: c.text, textAlign: "right", flex: 1 },
   valueHighlight: { fontWeight: "700", color: c.primary },
+  warningBox: {
+    padding: spacing[3],
+    borderRadius: radius.md,
+    backgroundColor: c.warningBg,
+  },
+  warningText: { fontSize: typography.bodySm, color: c.warningText },
   messageBox: {
     padding: spacing[3],
     borderRadius: radius.md,

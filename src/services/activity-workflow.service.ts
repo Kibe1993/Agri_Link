@@ -92,21 +92,7 @@ const ACTIVITY_REGISTRY: ActivityWorkflow[] = [
     defaultBracketHint: "institution_financial",
   },
   {
-    activity: "start_discussion",
-    label: "Start a Discussion",
-    description: "Ask questions, share experiences, or discuss agricultural topics",
-    icon: "MessageCircle",
-    requiresPayment: false,
-    requiresVerification: false,
-    allowsOrganisation: false,
-    allowsQuote: false,
-    requiredFields: ["title", "description"],
-    optionalFields: ["category_id", "images"],
-    verificationRequirements: [],
-    pricingImplication: "free",
-    defaultBracketHint: null,
-  },
-  {
+
     activity: "other",
     label: "Other",
     description: "Other agricultural posting activity",

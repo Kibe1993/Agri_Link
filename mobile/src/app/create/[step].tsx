@@ -2,7 +2,7 @@ import { StyleSheet, View, Text, Pressable, ScrollView, TextInput, Alert } from 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { spacing, typography, radius, layout, type ColorTokens } from "@/styles/tokens";
 import { useColors } from "@/styles/theme-context";
@@ -25,8 +25,9 @@ import {
 import type { ListingType } from "@/types/category.types";
 import { useCreateFormDraft } from "@/lib/hooks/use-create-form-draft";
 import { CATEGORY_TYPE_FIELDS, CATEGORY_TYPE_PRICE_UNITS, QUOTE_ALLOWED_TYPES } from "@/lib/category-tailored-fields.config";
+import { buildCanonicalPayload, LISTING_TYPE_ACTIVITY_MAP, type CanonicalFormState } from "@listing-shared/index";
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 6;
 
 const CATEGORY_TYPE_LABELS: Record<ListingType, {
   titlePlaceholder: string;
@@ -63,11 +64,15 @@ const CATEGORY_TYPE_LABELS: Record<ListingType, {
 export default function CreateWizardScreen() {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const params = useLocalSearchParams<{ step?: string; category?: string }>();
+  const params = useLocalSearchParams<{ step?: string; category?: string; activity?: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const initialStep = params.step ? parseInt(params.step, 10) : 0;
   const categoryType = (params.category ?? "produce") as ListingType;
+  // V10 fix: Use the activity param from the create tab instead of deriving it
+  // from categoryType via LISTING_TYPE_ACTIVITY_MAP (which only has 4 entries).
+  // The create tab passes the correct activity (e.g. sell_livestock, advertise_equipment).
+  const activityOverride = params.activity ?? null;
 
   const [step, setStep] = useState<number>(Math.min(Math.max(initialStep, 0), TOTAL_STEPS - 1));
   const [selectedCounty, setSelectedCounty] = useState<string | null>(null);
@@ -98,23 +103,39 @@ export default function CreateWizardScreen() {
     },
   });
 
-  const buildDraftInput = useCallback(
-    (data: WizardFormValues): CreateDraftInput => ({
-      category_id: data.category_id || null,
-      custom_category: data.custom_category ?? null,
-      title: data.title,
-      description: data.description ?? null,
-      price: data.price_type === "quote" ? null : (data.price ?? null),
-      price_type: data.price_type,
-      price_unit: data.price_unit ?? null,
-      quantity_available: data.quantity_available ?? null,
-      quantity_unit: data.quantity_unit ?? null,
-      condition: data.condition,
-      location_id: data.location_id ?? null,
-      attributes: data.attributes ?? {},
-      contact_preferences: data.contact_preferences,
-    }),
-    [],
+  const buildCanonicalInput = useCallback(
+    (data: WizardFormValues): CreateDraftInput & { activity: string } => {
+      const canonicalState: CanonicalFormState = {
+        category_id: data.category_id || null,
+        custom_category: data.custom_category ?? null,
+        title: data.title,
+        description: data.description ?? null,
+        price: data.price_type === "quote" ? null : (data.price ?? null),
+        price_type: data.price_type,
+        price_unit: data.price_unit ?? null,
+        quantity_available: data.quantity_available ?? null,
+        quantity_unit: data.quantity_unit ?? null,
+        condition: data.condition,
+        location_id: data.location_id ?? null,
+        locality: data.locality ?? null,
+        attributes: data.attributes ?? {},
+        type_specific: data.type_specific ?? {},
+        contact_preferences: data.contact_preferences ?? { telephone: true, whatsapp: true },
+        images: [],
+      };
+      // buildCanonicalPayload encodes all null-vs-empty, default, nesting,
+      // and activity rules (D2/D4/D5/D6/D7/D8/D9/D10/D11/D14).
+      const payload = buildCanonicalPayload(canonicalState, categoryType) as CreateDraftInput & { activity: string };
+      // V10 fix: Override the activity with the one from the create tab.
+      // buildCanonicalPayload derives from LISTING_TYPE_ACTIVITY_MAP which only
+      // has 4 entries (produce→sell_produce, products→advertise_inputs, etc.).
+      // This override ensures sell_livestock, advertise_equipment, etc. are preserved.
+      if (activityOverride) {
+        (payload as { activity: string }).activity = activityOverride;
+      }
+      return payload;
+    },
+    [categoryType],
   );
 
   const filteredCategories = useMemo(
@@ -130,7 +151,10 @@ export default function CreateWizardScreen() {
     setValue,
     formState: { errors },
   } = useForm<WizardFormValues>({
-    resolver: zodResolver(wizardFormSchema),
+    // TODO(phase-4): remove this cast — T4.2 rewrites this wizard to use the
+    // shared canonical schema with proper input/output generics. Temporary shim
+    // for the Zod v4 + @hookform/resolvers v7 bump (Phase 0).
+    resolver: zodResolver(wizardFormSchema) as unknown as Resolver<WizardFormValues>,
     defaultValues: {
       category_id: "",
       custom_category: null,
@@ -138,12 +162,14 @@ export default function CreateWizardScreen() {
       description: "",
       price: 0,
       price_type: "fixed",
-      price_unit: "kg",
+      price_unit: null,
       quantity_available: null,
-      quantity_unit: "kg",
+      quantity_unit: null,
       condition: "not_applicable",
       location_id: null,
+      locality: null,
       attributes: {},
+      type_specific: {},
       contact_preferences: { telephone: true, whatsapp: true },
       media_uris: [],
     },
@@ -179,12 +205,14 @@ export default function CreateWizardScreen() {
       setValue("title", draft.values.title);
       setValue("description", draft.values.description ?? "");
       setValue("price", draft.values.price);
-      setValue("price_unit", draft.values.price_unit ?? "kg");
+      setValue("price_unit", draft.values.price_unit ?? null);
       setValue("quantity_available", draft.values.quantity_available ?? null);
-      setValue("quantity_unit", draft.values.quantity_unit ?? "kg");
+      setValue("quantity_unit", draft.values.quantity_unit ?? null);
       setValue("condition", draft.values.condition);
       setValue("location_id", draft.values.location_id ?? null);
+      setValue("locality", draft.values.locality ?? null);
       setValue("attributes", draft.values.attributes ?? {});
+      setValue("type_specific", draft.values.type_specific ?? {});
       setValue("contact_preferences", draft.values.contact_preferences ?? { telephone: true, whatsapp: true });
       setValue("media_uris", draft.values.media_uris ?? []);
 
@@ -241,6 +269,8 @@ export default function CreateWizardScreen() {
           Alert.alert("Title required", "Title must be at least 3 characters");
           return false;
         }
+      }
+      if (currentStep === 2) {
         if (values.price_type === "fixed" && (!values.price || values.price <= 0)) {
           Alert.alert("Price required", "Price must be a positive number");
           return false;
@@ -257,22 +287,14 @@ export default function CreateWizardScreen() {
     // has a real listing ID to upload against. Without this, MediaStep receives
     // listingId=null and the upload branch is never taken — photos are only
     // stored as local file:// URIs and never reach Cloudinary/entity_media.
-    if (step === 1 && !draftId && !draftCreationInFlight.current) {
+    if (step === 3 && !draftId && !draftCreationInFlight.current) {
       draftCreationInFlight.current = true;
       const values = getValues();
       setIsPreparingDraft(true);
       try {
-        // L-14: Route through /api/posts/create for commercial classification + pricing
-        // Map mobile ListingType → web postingActivitySchema enum
-        const activityMap: Record<ListingType, string> = {
-          produce: "sell_produce",
-          products: "advertise_inputs",
-          services: "offer_service",
-          finance: "publish_institutional_offering",
-        };
-        const activity = activityMap[categoryType] ?? "sell_produce";
-        const draftInput = buildDraftInput(values);
-        const payload = { ...draftInput, activity };
+        // T4.6: POST /api/listings via converged service.
+        // buildCanonicalInput includes activity from LISTING_TYPE_ACTIVITY_MAP.
+        const payload = buildCanonicalInput(values);
         const created = await createPostMutation.mutateAsync(payload);
         setDraftId(created.listing.id);
       } catch (err) {
@@ -289,19 +311,21 @@ export default function CreateWizardScreen() {
       draftCreationInFlight.current = false;
     }
     goNext();
-  }, [step, validateStep, goNext, draftId, getValues, createPostMutation, buildDraftInput, categoryType]);
+  }, [step, validateStep, goNext, draftId, getValues, createPostMutation, buildCanonicalInput]);
 
   const onSaveDraft = useCallback(
     async (data: WizardFormValues) => {
       // Guard against double-tap on "Save Draft"
       if (draftCreationInFlight.current) return;
-      const input = buildDraftInput(data);
+      const payload = buildCanonicalInput(data);
       // If the draft was already created when entering the media step, update
       // it with the final values; otherwise create it now (fallback for a
       // deep-link directly to the review step).
       if (draftId) {
+        // Update path: strip activity (not editable post-create, not in updateListingSchema)
+        const { activity: _activity, ...updateInput } = payload;
         try {
-          await updateDraftMutation.mutate({ id: draftId, input });
+          await updateDraftMutation.mutate({ id: draftId, input: updateInput });
         } catch (err) {
           Alert.alert("Save failed", err instanceof Error ? err.message : "Unknown error");
           return;
@@ -319,15 +343,7 @@ export default function CreateWizardScreen() {
       }
       draftCreationInFlight.current = true;
       createPostMutation.mutate(
-        {
-          ...input,
-          activity: ({
-            produce: "sell_produce",
-            products: "advertise_inputs",
-            services: "offer_service",
-            finance: "publish_institutional_offering",
-          } as Record<ListingType, string>)[categoryType] ?? "sell_produce",
-        },
+        payload,
         {
           onSuccess: (result) => {
             draftCreationInFlight.current = false;
@@ -335,7 +351,14 @@ export default function CreateWizardScreen() {
             Alert.alert("Draft saved", "Your listing draft has been saved.", [
               {
                 text: "Continue to publish",
-                onPress: () => router.push({ pathname: "/create/publish", params: { id: result.listing.id } }),
+                onPress: () => router.push({
+                  pathname: "/create/publish",
+                  params: {
+                    id: result.listing.id,
+                    creditCost: String(result.paymentOptions?.creditCost ?? 0),
+                    creditsAvailable: String(result.paymentOptions?.creditsAvailable ?? 0),
+                  },
+                }),
               },
             ]);
           },
@@ -343,9 +366,9 @@ export default function CreateWizardScreen() {
             draftCreationInFlight.current = false;
             Alert.alert("Save failed", err.message);
           },
-      });
+        });
     },
-    [draftId, createPostMutation, updateDraftMutation, buildDraftInput, clearDraft, router, categoryType],
+    [draftId, createPostMutation, updateDraftMutation, buildCanonicalInput, clearDraft, router],
   );
 
   return (
@@ -374,21 +397,38 @@ export default function CreateWizardScreen() {
           <DetailsStep
             control={control}
             errors={errors}
-            counties={counties ?? []}
-            localities={localities ?? []}
-            selectedCounty={selectedCounty}
-            onSelectCounty={(id) => {
-              setSelectedCounty(id);
-              setValue("location_id", id);
-            }}
-            selectedLocality={watch("location_id") ?? null}
-            onSelectLocality={(id) => setValue("location_id", id)}
             categoryType={categoryType}
             setValue={setValue}
           />
         ) : null}
 
         {step === 2 ? (
+          <PricingStep
+            control={control}
+            errors={errors}
+            categoryType={categoryType}
+            setValue={setValue}
+          />
+        ) : null}
+
+        {step === 3 ? (
+          <LocationStep
+            control={control}
+            errors={errors}
+            counties={counties ?? []}
+            localities={localities ?? []}
+            selectedCounty={selectedCounty}
+            onSelectCounty={(id) => {
+              setSelectedCounty(id);
+              setValue("location_id", id);
+              setValue("locality", null);
+            }}
+            selectedLocality={watch("locality") ?? null}
+            onSelectLocality={(id) => setValue("locality", id)}
+          />
+        ) : null}
+
+        {step === 4 ? (
           <MediaStep
             listingId={draftId}
             uris={watchedMediaUris}
@@ -396,7 +436,7 @@ export default function CreateWizardScreen() {
           />
         ) : null}
 
-        {step === 3 ? (
+        {step === 5 ? (
           <ReviewStep
             values={getValues()}
             categoryName={selectedCategory?.name ?? "—"}
@@ -491,25 +531,19 @@ function CategoryStep({ categories, selectedId, onSelect, customCategory, onCust
   );
 }
 
-type DetailsStepProps = {
+type StepComponentProps = {
   control: ReturnType<typeof useForm<WizardFormValues>>["control"];
   errors: ReturnType<typeof useForm<WizardFormValues>>["formState"]["errors"];
-  counties: { id: string; name: string }[];
-  localities: { id: string; name: string }[];
-  selectedCounty: string | null;
-  onSelectCounty: (id: string) => void;
-  selectedLocality: string | null;
-  onSelectLocality: (id: string) => void;
   categoryType: ListingType;
   setValue: ReturnType<typeof useForm<WizardFormValues>>["setValue"];
 };
 
-function DetailsStep({ control, errors, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality, categoryType, setValue }: DetailsStepProps) {
+function DetailsStep({ control, errors, categoryType, setValue }: StepComponentProps) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const labels = CATEGORY_TYPE_LABELS[categoryType];
-  const allowsQuote = QUOTE_ALLOWED_TYPES.includes(categoryType);
   const tailoredFields = CATEGORY_TYPE_FIELDS[categoryType] ?? [];
+  const typeSpecificValues = useWatch({ control, name: "type_specific" }) ?? {};
   return (
     <View style={styles.stepContainer}>
       <Text style={styles.stepTitle}>Listing Details</Text>
@@ -553,6 +587,63 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
         />
         {errors.description ? <Text style={styles.errorText}>{errors.description.message}</Text> : null}
       </View>
+
+      <Controller
+        control={control}
+        name="condition"
+        render={({ field: { value, onChange } }) => (
+          <SelectPicker
+            label="Condition"
+            value={value}
+            options={CONDITION_OPTIONS}
+            onChange={onChange}
+          />
+        )}
+      />
+
+      {/* T4.3: Type-specific fields from shared config (D15 fix) */}
+      {tailoredFields.length > 0 ? (
+        <View style={styles.field}>
+          <Text style={styles.label}>Type-specific details</Text>
+          {tailoredFields.map((field) => {
+            const fieldValue = typeSpecificValues[field.key] ?? "";
+            return (
+              <View key={field.key} style={styles.field}>
+                <Text style={styles.label}>{field.label}</Text>
+                {field.inputType === "select" && field.options ? (
+                  <SelectPicker
+                    label={field.label}
+                    value={fieldValue}
+                    options={field.options.map((opt) => ({ value: opt, label: opt }))}
+                    onChange={(v) => setValue("type_specific", { ...typeSpecificValues, [field.key]: v })}
+                  />
+                ) : (
+                  <TextInput
+                    style={styles.input}
+                    value={fieldValue}
+                    onChangeText={(v) => setValue("type_specific", { ...typeSpecificValues, [field.key]: v })}
+                    placeholder={field.inputType === "date" ? "YYYY-MM-DD" : ""}
+                    placeholderTextColor={colors.textSecondary}
+                  />
+                )}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function PricingStep({ control, errors, categoryType, setValue }: StepComponentProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const labels = CATEGORY_TYPE_LABELS[categoryType];
+  const allowsQuote = QUOTE_ALLOWED_TYPES.includes(categoryType);
+  return (
+    <View style={styles.stepContainer}>
+      <Text style={styles.stepTitle}>Pricing & Quantity</Text>
+      <Text style={styles.stepSubtitle}>Set your price and available quantity</Text>
 
       <Controller
         control={control}
@@ -668,19 +759,28 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           />
         </View>
       </View>
+    </View>
+  );
+}
 
-      <Controller
-        control={control}
-        name="condition"
-        render={({ field: { value, onChange } }) => (
-          <SelectPicker
-            label="Condition"
-            value={value}
-            options={CONDITION_OPTIONS}
-            onChange={onChange}
-          />
-        )}
-      />
+type LocationStepProps = {
+  control: ReturnType<typeof useForm<WizardFormValues>>["control"];
+  errors: ReturnType<typeof useForm<WizardFormValues>>["formState"]["errors"];
+  counties: { id: string; name: string }[];
+  localities: { id: string; name: string }[];
+  selectedCounty: string | null;
+  onSelectCounty: (id: string) => void;
+  selectedLocality: string | null;
+  onSelectLocality: (id: string) => void;
+};
+
+function LocationStep({ control, counties, localities, selectedCounty, onSelectCounty, selectedLocality, onSelectLocality }: LocationStepProps) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  return (
+    <View style={styles.stepContainer}>
+      <Text style={styles.stepTitle}>Location & Contact</Text>
+      <Text style={styles.stepSubtitle}>Where is this listing, and how can buyers reach you?</Text>
 
       <SelectPicker
         label="County"
@@ -690,6 +790,7 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
         searchable
       />
 
+      {/* T4.4: Locality writes to `locality`, not `location_id` (D7/D14 fix) */}
       {selectedCounty && localities.length > 0 ? (
         <SelectPicker
           label="Locality"
@@ -699,7 +800,6 @@ function DetailsStep({ control, errors, counties, localities, selectedCounty, on
           searchable
         />
       ) : null}
-
 
       <View style={styles.field}>
         <Text style={styles.label}>Contact preferences</Text>

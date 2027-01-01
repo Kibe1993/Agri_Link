@@ -1,8 +1,9 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useState, useEffect } from "react";
 import type { ActivityWorkflow } from "@/types/unified-profile.types";
 import type { CategoryTreeNode, CategoryType } from "@/types/category.types";
 import { PriceTypeToggle } from "@/components/price-type-toggle";
@@ -27,20 +28,56 @@ export type FormValues = {
   attributes: Record<string, unknown>;
 };
 
-const postFormSchema = z.object({
-  title: z.string().min(3, "Title must be at least 3 characters").max(200),
-  category_id: z.string().uuid().nullable(),
-  custom_category: z.string().max(100).nullable(),
-  description: z.string().max(5000).nullable(),
-  price: z.number().min(0).nullable(),
-  price_type: z.enum(["fixed", "quote"]),
-  price_unit: z.string().max(50).nullable(),
-  quantity_available: z.number().min(0).nullable(),
-  quantity_unit: z.string().max(50).nullable(),
-  location_id: z.string().uuid().nullable(),
-  locality: z.string().max(200).nullable(),
-  attributes: z.record(z.string(), z.unknown()),
-});
+const optionalUuid = z.preprocess(
+  (v) => (v === "" ? null : v),
+  z.string().uuid().nullable(),
+);
+
+const postFormSchema = z
+  .object({
+    title: z.string().min(3, "Title must be at least 3 characters").max(200),
+    category_id: optionalUuid,
+    custom_category: z.string().max(100).nullable(),
+    description: z.string().max(5000).nullable(),
+    price: z.number().min(0).nullable(),
+    price_type: z.enum(["fixed", "quote"]),
+    price_unit: z.string().max(50).nullable(),
+    quantity_available: z.number().min(0).nullable(),
+    quantity_unit: z.string().max(50).nullable(),
+    location_id: optionalUuid,
+    locality: optionalUuid,
+    attributes: z.record(z.string(), z.unknown()),
+  })
+  .superRefine((data, ctx) => {
+    // price/quote gate: fixed ⇒ positive price
+    if (
+      data.price_type === "fixed" &&
+      (data.price === null || data.price === undefined || data.price <= 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["price"],
+        message: "Price must be a positive number when price type is fixed",
+      });
+    }
+    // category mutual-exclusivity: at least one must be present
+    const hasCategoryId = data.category_id !== null && data.category_id !== "";
+    const hasCustomCategory = data.custom_category !== null && data.custom_category !== "";
+    if (hasCategoryId && hasCustomCategory) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["custom_category"],
+        message: "Provide either a predefined category or a custom category, not both",
+      });
+    }
+    if (!hasCategoryId && !hasCustomCategory) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["category_id"],
+        message: "Select a category or type a custom one",
+      });
+    }
+  });
 
 type MinimalPostFormProps = {
   workflow: ActivityWorkflow;
@@ -65,8 +102,19 @@ export function MinimalPostForm({
   const allows = (field: string) =>
     workflow.requiredFields.includes(field) || workflow.optionalFields.includes(field);
 
+  const [counties, setCounties] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    fetch("/api/counties")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const list = data?.counties ?? data ?? [];
+        if (Array.isArray(list)) setCounties(list);
+      })
+      .catch(() => {});
+  }, []);
+
   const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm<FormValues>({
-    resolver: zodResolver(postFormSchema),
+    resolver: zodResolver(postFormSchema) as unknown as Resolver<FormValues>,
     defaultValues: {
       title: "",
       category_id: null,
@@ -246,8 +294,19 @@ export function MinimalPostForm({
 
       {allows("location_id") && (
         <div className={styles.field}>
-          <label className={styles.label} htmlFor="locality">Location{requires("location_id") && " *"}</label>
-          <input id="locality" className={styles.input} type="text" placeholder="e.g. Nakuru, Kenya" {...register("locality")} />
+          <label className={styles.label} htmlFor="location_id">County{requires("location_id") && " *"}</label>
+          <select
+            id="location_id"
+            className={styles.input}
+            {...register("location_id")}
+            defaultValue=""
+          >
+            <option value="" disabled>Select county</option>
+            {counties.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          {errors.location_id && <span className={styles.error}>{errors.location_id.message}</span>}
         </div>
       )}
 

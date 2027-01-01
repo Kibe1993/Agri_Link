@@ -514,19 +514,25 @@ export async function processCallback(rawPayload: unknown): Promise<void> {
   try {
     queryResult = await queryStkPush(parsed.checkoutRequestId);
   } catch (error) {
-    logError("payment.callback.stkquery_failed_using_callback_data", {
+    // V6 fix: Do NOT trust unverified callback data when the Daraja query fails.
+    // A forged callback during a Daraja outage could allocate credits or fulfil payments.
+    // Instead, log the error and leave the payment in pending state.
+    // The payment will be reconciled manually or via a retry job.
+    logError("payment.callback.stkquery_failed_rejecting_callback", {
       paymentId: paymentRow.id,
       checkoutRequestId: parsed.checkoutRequestId,
       error: error instanceof Error ? error.message : "unknown",
     });
-    queryResult = {
-      ResponseCode: "0",
-      ResponseDescription: parsed.resultDesc,
-      MerchantRequestID: parsed.merchantRequestId,
-      CheckoutRequestID: parsed.checkoutRequestId,
-      ResultCode: String(parsed.resultCode),
-      ResultDesc: parsed.resultDesc,
-    };
+    await logCallbackEvent({
+      paymentId: paymentRow.id,
+      checkoutRequestId: parsed.checkoutRequestId,
+      payloadHash,
+      rawPayload,
+      verified: false,
+      resultCode: String(parsed.resultCode),
+      resultDesc: `STK query failed: ${error instanceof Error ? error.message : "unknown"}. Payment left pending for manual reconciliation.`,
+    });
+    return;
   }
 
   try {
@@ -618,6 +624,7 @@ export async function refundPayment(
 ): Promise<{ reversed: boolean; mpesaReversalAttempted: boolean }> {
   const supabase = await getSupabaseServiceRole();
 
+  // Fetch and validate the payment first (pre-RPC checks).
   const { data: paymentRow, error: fetchError } = await supabase
     .from("payment")
     .select("*")
@@ -635,6 +642,7 @@ export async function refundPayment(
     throw new AuthorizationError("Payment not yet fulfilled", 422);
   }
 
+  // Step 1: Call M-Pesa B2C reversal (external HTTP call — must happen before DB update).
   let mpesaReversalAttempted = false;
 
   const env = getEnv();
@@ -657,91 +665,16 @@ export async function refundPayment(
     }
   }
 
-  const { error: updateError } = await supabase
-    .from("payment")
-    .update({
-      status: "reversed",
-      fulfilment_status: "failed",
-    })
-    .eq("id", paymentId);
+  // Step 2: Call the atomic refund_payment RPC (migration 221).
+  // This does: payment → reversed, credit → 0, credit_transaction → refund,
+  // listing → draft + authorisation_method → null, all in one transaction.
+  const { error: rpcError } = await supabase.rpc("refund_payment", {
+    p_payment_id: paymentId,
+    p_actor_profile_id: actorProfileId,
+    p_reason: reason,
+  });
 
-  if (updateError) throw new Error(`Failed to mark payment reversed: ${updateError.message}`);
-
-  if (payment.payment_purpose === "credit_bundle") {
-    const { data: creditRow } = await supabase
-      .from("listing_credit")
-      .select("id, credits_remaining")
-      .eq("payment_id", paymentId)
-      .maybeSingle();
-
-    if (creditRow) {
-      const credit = creditRow as { id: string; credits_remaining: number };
-      const { error: creditError } = await supabase
-        .from("listing_credit")
-        .update({ credits_remaining: 0 })
-        .eq("id", credit.id);
-
-      if (creditError) {
-        logError("payment.refund.credit_zero_failed", { payment_id: paymentId, credit_id: credit.id });
-      } else {
-        await supabase
-          .from("credit_transaction")
-          .insert({
-            credit_id: credit.id,
-            transaction_type: "refund",
-            amount: -credit.credits_remaining,
-          });
-      }
-    }
-  }
-
-  // NF-11 fix: Un-publish or un-feature listings when their payment is refunded.
-  // Without this, a refunded listing remains visible on the marketplace,
-  // allowing the seller to benefit from publication without paying.
-  const refundListingId =
-    payment.listing_id ??
-    (payment.payment_purpose === "credit_bundle" && payment.metadata?.listing_id
-      ? (payment.metadata.listing_id as string)
-      : null);
-
-  if (refundListingId) {
-    if (payment.payment_purpose === "featured_upgrade") {
-      // Just remove the featured flag — the listing stays published.
-      const { error: featureError } = await supabase
-        .from("listing")
-        .update({ is_featured: false })
-        .eq("id", refundListingId);
-
-      if (featureError) {
-        logError("payment.refund.unfeature_failed", {
-          payment_id: paymentId,
-          listing_id: refundListingId,
-          error: featureError.message,
-        });
-      }
-    } else {
-      // listing_fee or credit_bundle: transition back to draft.
-      const { error: statusError } = await supabase.rpc("transition_listing_status", {
-        p_actor: "system",
-        p_listing_id: refundListingId,
-        p_new_status: "draft",
-        p_reason: `Payment refunded: ${reason}`,
-      });
-
-      if (statusError) {
-        logError("payment.refund.unpublish_failed", {
-          payment_id: paymentId,
-          listing_id: refundListingId,
-          error: statusError.message,
-        });
-      } else {
-        logInfo("payment.refund.unpublished", {
-          payment_id: paymentId,
-          listing_id: refundListingId,
-        });
-      }
-    }
-  }
+  if (rpcError) throw new Error(`Refund RPC failed: ${rpcError.message}`);
 
   logInfo("payment.refund.completed", {
     payment_id: paymentId,

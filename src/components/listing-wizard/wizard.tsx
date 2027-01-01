@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { CategoryTreeNode, CategoryAttribute } from "@/types/category.types";
 import type { County } from "@/types/auth.types";
+import type { GeographicalEntity } from "@/types/geo.types";
 import type { Listing } from "@/types/listing.types";
 import { CategoryAttributeForm } from "@/components/category-attribute-form";
 import { MediaUploader } from "@/components/media-uploader";
@@ -12,7 +13,18 @@ import { FormField } from "@/components/ui/form-field";
 import type { ListingType } from "@/components/posting/listing-type-selector";
 import { ListingCardDispatcher, type DispatchableListing } from "@/components/cards/listing-card-dispatcher";
 import { PhoneNumberPrompt } from "@/components/phone-number-prompt";
+import { buildCanonicalPayload, LISTING_TYPE_ACTIVITY_MAP } from "@listing-shared/index";
+import type { CanonicalFormState, ListingType as CanonicalListingType } from "@listing-shared/index";
 import styles from "./wizard.module.css";
+
+// Web uses "institutional"; the canonical/shared type uses "finance".
+// Map at the boundary — full web rename is deferred to a later cleanup.
+const WEB_TO_CANONICAL_TYPE: Record<ListingType, CanonicalListingType> = {
+  produce: "produce",
+  products: "products",
+  services: "services",
+  institutional: "finance",
+};
 
 type WizardProps = {
   categoryTree: CategoryTreeNode[];
@@ -22,14 +34,17 @@ type WizardProps = {
 
 type FormData = {
   category_id: string;
+  custom_category: string;
   title: string;
   description: string;
   condition: "new" | "used" | "refurbished" | "not_applicable";
   price: string;
+  price_type: "fixed" | "quote";
   price_unit: string;
   quantity_available: string;
   quantity_unit: string;
   location_id: string;
+  locality: string;
   attributes: Record<string, unknown>;
   contact_preferences: { telephone: boolean; whatsapp: boolean };
   type_specific: Record<string, string>;
@@ -46,14 +61,17 @@ const STEPS = [
 
 const EMPTY_FORM: FormData = {
   category_id: "",
+  custom_category: "",
   title: "",
   description: "",
   condition: "not_applicable",
   price: "",
+  price_type: "fixed",
   price_unit: "",
   quantity_available: "",
   quantity_unit: "",
   location_id: "",
+  locality: "",
   attributes: {},
   contact_preferences: { telephone: true, whatsapp: true },
   type_specific: {},
@@ -86,14 +104,17 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
         const l = data.listing as Listing;
         setForm({
           category_id: l.category_id ?? "",
+          custom_category: l.custom_category ?? "",
           title: l.title,
           description: l.description ?? "",
           condition: l.condition,
           price: l.price ? String(l.price) : "",
+          price_type: (l as { price_type?: "fixed" | "quote" }).price_type ?? "fixed",
           price_unit: l.price_unit ?? "",
           quantity_available: l.quantity_available != null ? String(l.quantity_available) : "",
           quantity_unit: l.quantity_unit ?? "",
           location_id: l.location_id ?? "",
+          locality: (l as { locality?: string }).locality ?? "",
           attributes: l.attributes as Record<string, unknown>,
           contact_preferences: (l.contact_preferences as { telephone: boolean; whatsapp: boolean }) ?? { telephone: true, whatsapp: true },
           type_specific: (l.attributes as Record<string, unknown>)?.type_specific as Record<string, string> ?? {},
@@ -108,8 +129,17 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
 
   function handleCategorySelect(categoryId: string, attributes: CategoryAttribute[]) {
     updateField("category_id", categoryId);
+    updateField("custom_category", "");
     setCategoryAttributes(attributes);
     updateField("attributes", {});
+  }
+
+  function handleCustomCategoryChange(value: string) {
+    updateField("custom_category", value);
+    if (value) {
+      updateField("category_id", "");
+      setCategoryAttributes([]);
+    }
   }
 
   async function autoSave(): Promise<boolean> {
@@ -117,19 +147,28 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
     setSaving(true);
     setSubmitError(null);
     try {
-      const payload = {
-        category_id: form.category_id,
+      // Convert string-based FormData → CanonicalFormState → canonical payload.
+      // buildCanonicalPayload encodes all null-vs-empty, default, and nesting
+      // rules once (D4/D5/D6/D7/D8/D9/D10/D11/D14).
+      const canonicalState: CanonicalFormState = {
+        category_id: form.category_id || null,
+        custom_category: form.custom_category || null,
         title: form.title,
         description: form.description || null,
-        price: parseFloat(form.price) || 0,
+        price: form.price ? parseFloat(form.price) : null,
+        price_type: form.price_type,
         price_unit: form.price_unit || null,
         quantity_available: form.quantity_available ? parseFloat(form.quantity_available) : null,
         quantity_unit: form.quantity_unit || null,
         condition: form.condition,
         location_id: form.location_id || null,
-        attributes: { ...form.attributes, type_specific: form.type_specific },
+        locality: form.locality || null,
+        attributes: form.attributes,
+        type_specific: form.type_specific,
         contact_preferences: form.contact_preferences,
+        images: [],
       };
+      const payload = buildCanonicalPayload(canonicalState, WEB_TO_CANONICAL_TYPE[listingType]);
 
       if (!listingId) {
         const res = await fetch("/api/listings", {
@@ -170,7 +209,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
     const errs: string[] = [];
     switch (step) {
       case 0:
-        if (!form.category_id) errs.push("Please select a category");
+        if (!form.category_id && !form.custom_category.trim()) errs.push("Please select a category or enter a custom one");
         break;
       case 1:
         if (!form.title || form.title.length < 3) errs.push("Title must be at least 3 characters");
@@ -281,6 +320,8 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
             selectedId={form.category_id}
             onSelect={handleCategorySelect}
             listingType={listingType}
+            customCategory={form.custom_category}
+            onCustomCategoryChange={handleCustomCategoryChange}
           />
         )}
         {step === 1 && (
@@ -293,7 +334,7 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
           />
         )}
         {step === 2 && (
-          <PricingStep form={form} updateField={updateField} />
+          <PricingStep form={form} updateField={updateField} listingType={listingType} />
         )}
         {step === 3 && (
           <LocationStep
@@ -302,6 +343,8 @@ export function ListingWizard({ categoryTree, counties, listingType = "produce" 
             onSelect={(id) => updateField("location_id", id)}
             contactPreferences={form.contact_preferences}
             onContactChange={(prefs) => updateField("contact_preferences", prefs)}
+            locality={form.locality}
+            onLocalityChange={(value) => updateField("locality", value)}
           />
         )}
         {step === 4 && listingId && (
@@ -382,9 +425,11 @@ type CategoryStepProps = {
   selectedId: string;
   onSelect: (id: string, attributes: CategoryAttribute[]) => void;
   listingType: ListingType;
+  customCategory: string;
+  onCustomCategoryChange: (value: string) => void;
 };
 
-function CategoryStep({ categoryTree, selectedId, onSelect, listingType }: CategoryStepProps) {
+function CategoryStep({ categoryTree, selectedId, onSelect, listingType, customCategory, onCustomCategoryChange }: CategoryStepProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const categoryListingType = listingType === "institutional" ? "finance" : listingType;
   const filteredTree = categoryTree
@@ -434,6 +479,17 @@ function CategoryStep({ categoryTree, selectedId, onSelect, listingType }: Categ
           </div>
         ))}
       </div>
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>Or enter a custom category</legend>
+        <p className={styles.hint}>Can&apos;t find what you&apos;re looking for? Type your own category name.</p>
+        <input
+          className={styles.input}
+          type="text"
+          value={customCategory}
+          onChange={(e) => onCustomCategoryChange(e.target.value)}
+          placeholder="e.g. Indigenous vegetables, Beekeeping equipment"
+        />
+      </fieldset>
     </div>
   );
 }
@@ -577,12 +633,30 @@ function DetailsStep({ form, updateField, categoryAttributes, selectedCategoryNa
 type PricingStepProps = {
   form: FormData;
   updateField: <K extends keyof FormData>(key: K, value: FormData[K]) => void;
+  listingType: ListingType;
 };
 
-function PricingStep({ form, updateField }: PricingStepProps) {
+function PricingStep({ form, updateField, listingType }: PricingStepProps) {
+  const quoteAllowed = listingType === "services" || listingType === "institutional";
   return (
     <div className={styles.stepContent}>
       <h2 className={styles.stepTitle}>Pricing & quantity</h2>
+      {quoteAllowed && (
+        <div className={styles.fieldRow}>
+          <label className={styles.field}>
+            <span className={styles.label}>Price type</span>
+            <select
+              className={styles.select}
+              value={form.price_type}
+              onChange={(e) => updateField("price_type", e.target.value as "fixed" | "quote")}
+            >
+              <option value="fixed">Fixed Price</option>
+              <option value="quote">Request Quote</option>
+            </select>
+          </label>
+        </div>
+      )}
+      {form.price_type === "fixed" && (
       <div className={styles.fieldRow}>
         <label className={styles.field}>
           <span className={styles.label}>Price (KES)</span>
@@ -607,6 +681,7 @@ function PricingStep({ form, updateField }: PricingStepProps) {
           />
         </label>
       </div>
+      )}
       <div className={styles.fieldRow}>
         <label className={styles.field}>
           <span className={styles.label}>Quantity available</span>
@@ -641,9 +716,27 @@ type LocationStepProps = {
   onSelect: (id: string) => void;
   contactPreferences: { telephone: boolean; whatsapp: boolean };
   onContactChange: (prefs: { telephone: boolean; whatsapp: boolean }) => void;
+  locality: string;
+  onLocalityChange: (value: string) => void;
 };
 
-function LocationStep({ counties, selectedId, onSelect, contactPreferences, onContactChange }: LocationStepProps) {
+function LocationStep({ counties, selectedId, onSelect, contactPreferences, onContactChange, locality, onLocalityChange }: LocationStepProps) {
+  const [localities, setLocalities] = useState<GeographicalEntity[]>([]);
+  const [loadingLocalities, setLoadingLocalities] = useState(false);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setLocalities([]);
+      return;
+    }
+    setLoadingLocalities(true);
+    fetch(`/api/geo-entities?entity_type=locality&parent_id=${selectedId}`)
+      .then((res) => (res.ok ? res.json() : { entities: [] }))
+      .then((data: { entities: GeographicalEntity[] }) => setLocalities(data.entities ?? []))
+      .catch(() => setLocalities([]))
+      .finally(() => setLoadingLocalities(false));
+  }, [selectedId]);
+
   return (
     <div className={styles.stepContent}>
       <h2 className={styles.stepTitle}>Location & contact</h2>
@@ -652,7 +745,10 @@ function LocationStep({ counties, selectedId, onSelect, contactPreferences, onCo
         <select
           className={styles.select}
           value={selectedId}
-          onChange={(e) => onSelect(e.target.value)}
+          onChange={(e) => {
+            onSelect(e.target.value);
+            onLocalityChange("");
+          }}
         >
           <option value="" disabled>Select county</option>
           {counties.map((c) => (
@@ -660,6 +756,22 @@ function LocationStep({ counties, selectedId, onSelect, contactPreferences, onCo
           ))}
         </select>
       </label>
+      {selectedId && (
+        <label className={styles.field}>
+          <span className={styles.label}>Locality (optional)</span>
+          <select
+            className={styles.select}
+            value={locality}
+            onChange={(e) => onLocalityChange(e.target.value)}
+            disabled={loadingLocalities}
+          >
+            <option value="">Select locality</option>
+            {localities.map((loc) => (
+              <option key={loc.id} value={loc.id}>{loc.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Contact preferences</legend>
         <p className={styles.hint}>Choose how buyers can contact you.</p>
